@@ -1,0 +1,227 @@
+name: CD
+
+# A tag, and nothing else. `workflow_dispatch` is deliberately absent: the version this publishes
+# is read from the tag, so a manual run would have to invent one, and a coordinate published under
+# a version no tag points at is not reproducible from the repository.
+on:
+  push:
+    tags: ['v*']
+
+# Read-only, as in `build.yml` and for the same reason. Nothing here writes to the repository --
+# the credentials this job needs are the portal's and the signing key's, and both arrive as
+# secrets rather than through the token.
+permissions:
+  contents: read
+
+# Two tags pushed close together must not publish concurrently. All three keys below are
+# load-bearing, and two of them guard different runs:
+#
+#  - `cancel-in-progress: false` protects the *running* release. By the time a second tag arrives
+#    the first may already have been released, and Central neither re-uploads nor deletes, so
+#    there is nothing to roll back to.
+#  - `queue: max` protects the *pending* ones, which that flag does not. The default `single`
+#    holds ONE pending run and cancels it when a third tag arrives, so pushing `v0.1.0`, `v0.1.1`,
+#    `v0.1.2` in quick succession would drop `v0.1.1` entirely -- and since this workflow releases
+#    rather than stopping at an upload, a dropped run is a release that silently never happens. A
+#    cancelled run sends no failure notification. `max` queues up to 100 and runs them in order,
+#    as `uny/autograph` does. actionlint 1.7.12 does not know the key; `.github/actionlint.yaml`
+#    says why that one message is ignored, and when to stop ignoring it.
+#
+# If a run is cancelled anyway, recovering it is a re-run from the Actions UI, NOT a re-push of the
+# tag: `git push` of a tag the remote already has reports "Everything up-to-date" and delivers no
+# event, so nothing restarts. If the run is past its retention window and no longer re-runnable,
+# `git push --delete origin <tag>` and push it again -- deleting first is what makes the second
+# push a new event. What does not work is the plain re-push, and `workflow_dispatch` is absent
+# (see above), so those two are the whole list.
+concurrency:
+  group: release
+  cancel-in-progress: false
+  queue: max
+
+# Actions pinned to a commit, matching `build.yml`. To move one deliberately:
+#
+#   gh api repos/<owner>/<repo>/commits/<tag> --jq .sha
+#
+jobs:
+  publish:
+    # macOS, because the Apple targets are silently *skipped* on Linux --
+    # `kotlin.native.ignoreDisabledTargets=true` turns them off rather than failing -- and a
+    # release that skipped them would upload a catalogue of variants with three missing and no
+    # error to say so.
+    runs-on: macos-15
+    timeout-minutes: 90
+
+    # `release`, the name `uny/autograph` and `uny/koog-firebase` already use, and where their
+    # Maven Central and GPG secrets already live. The name is not cosmetic: an `environment:` that
+    # names one which does not exist gates nothing, and a secret set on a *different* environment
+    # is simply absent here. Matching the convention means one set of names to remember across
+    # three libraries, and it is why the secret names below are `GPG_*` rather than the plugin's
+    # own property names.
+    #
+    # A human, between the tag and the secrets.
+    #
+    # Charset-checking the tag closes the injection path, but not this one: the job checks out the
+    # tagged commit and runs *its* Gradle scripts, so anyone who can push a `v*` tag can point it
+    # at an unreviewed commit whose `settings.gradle.kts` reads `signingInMemoryKey` out of the
+    # environment. No amount of quoting helps -- the build script is the payload. An environment
+    # with required reviewers is what holds the secrets back until someone approves the run, and
+    # it is the right gate for a step that is irreversible: Central never re-uploads and never
+    # deletes, so a bad `0.1.0` is not fixed, it is abandoned.
+    #
+    # Job-scoped rather than step-scoped because that is the only scope GitHub offers, and it is
+    # the one we want anyway: approval comes before the build, not after 35 minutes of it.
+    #
+    # The environment itself is a repository setting, not this file. Until `release` exists under
+    # Settings -> Environments with at least one required reviewer, this line names an environment
+    # that gates nothing -- which is the state `uny/koog-firebase` is in today: a `release`
+    # environment carrying the secrets, with no protection rules on it at all.
+    environment: release
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6 # v6.0.1
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@9c971963bec38e04b3d30dcc455b5382be2fdbfb # v6.3.0
+
+      # The tag is the version. `v0.1.0` publishes `0.1.0`; nothing else decides it.
+      #
+      # Checked against a charset before it is used, because a tag name is attacker-shaped input:
+      # `git check-ref-format` forbids space and control characters but permits `$ ( ) ; | & ' "`
+      # and a backtick, so `v1.0.0;$(...)` is a pushable tag that matches the `v*` filter above.
+      # Every use below quotes the value as well -- this is the belt to that pair of braces --
+      # and the charset is also what a Central coordinate may contain, so a tag that fails here
+      # would not have produced a usable version anyway.
+      - name: Read the version from the tag
+        id: version
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          case "$version" in
+            "" | *[!0-9A-Za-z.-]* )
+              echo "Refusing tag '$GITHUB_REF_NAME': a version must be non-empty [0-9A-Za-z.-]" >&2
+              exit 1
+              ;;
+          esac
+          echo "value=$version" >> "$GITHUB_OUTPUT"
+
+      # Every secret this job needs, checked before the build rather than at the step that uses
+      # it. The checks live in a script because this workflow runs only on a release tag and so
+      # can never be exercised by CI -- the script can be, and is, on every PR
+      # (`check-release-credentials.test.sh`). `release-dry-run.yml` calls the same file against a
+      # key it generates, so what a rehearsal accepts is what a release accepts. The script's own
+      # header says what each check is for and which of them is policy rather than need.
+      - name: Check the release credentials are present
+        env:
+          MAVEN_CENTRAL_USERNAME: ${{ secrets.MAVEN_CENTRAL_USERNAME }}
+          MAVEN_CENTRAL_PASSWORD: ${{ secrets.MAVEN_CENTRAL_PASSWORD }}
+          GPG_KEY_ID: ${{ secrets.GPG_KEY_ID }}
+          GPG_PRIVATE_KEY: ${{ secrets.GPG_PRIVATE_KEY }}
+          GPG_PASSPHRASE: ${{ secrets.GPG_PASSPHRASE }}
+        run: sh .github/scripts/check-release-credentials.sh
+
+      # The full suite before anything leaves the machine. A release is the one build where
+      # "the tests passed on the PR" is not enough: the tag may point at a merge the PR never had.
+      # `:buildSrc:test` by name, as in `build.yml`: `build` does not reach it.
+      #
+      # `--console=plain`, `tee` and the step after: the same guard `build.yml` runs, for the same
+      # reason -- a SKIPPED `checkKotlinAbi` exits 0 (#90). `pipefail`, or `tee` would hide a
+      # failed build.
+      - name: Verify
+        run: >
+          set -o pipefail;
+          ./gradlew build checkKotlinAbi :buildSrc:test --console=plain --stacktrace
+          | tee "${RUNNER_TEMP}/gradle-build.log"
+
+      - name: Check the ABI check executed
+        run: sh .github/scripts/check-abi-ran.sh "${RUNNER_TEMP}/gradle-build.log" .
+
+      # Publish locally first, and consume it. This is the gate -- see `smoke-test/README.md`.
+      # Publishing to Maven Central is irreversible: a version is never re-uploaded and never
+      # deleted, so a broken publication is fixed only by burning the number. The smoke test is
+      # what stops that reaching the portal.
+      #
+      # The signing key is needed *here*, not only at the upload. `signAllPublications()` is
+      # exempt for a `-SNAPSHOT` version, not for a local publish: at a release version the
+      # `sign*Publication` tasks run under `publishToMavenLocal` too, and without a signatory
+      # they fail. Measured on 2026-09-06 at tip efc2ba5, no key present:
+      #
+      #   $ ./gradlew :a2ui-core:publishToMavenLocal -PVERSION_NAME=0.1.0-reviewprobe
+      #   > Task :a2ui-core:signAndroidPublication FAILED
+      #   > No configured signatory
+      #
+      # and the same command at `0.1.0-reviewprobe-SNAPSHOT` succeeds with every `sign*` task
+      # SKIPPED -- which is why publishing snapshots by hand never showed this. Passing the key
+      # here is also what makes the KDoc in the three modules true: a missing or malformed secret
+      # now fails before the 35-minute mark rather than at the upload.
+      - name: Publish to the local repository
+        env:
+          VERSION: ${{ steps.version.outputs.value }}
+          ORG_GRADLE_PROJECT_signingInMemoryKey: ${{ secrets.GPG_PRIVATE_KEY }}
+          ORG_GRADLE_PROJECT_signingInMemoryKeyId: ${{ secrets.GPG_KEY_ID }}
+          ORG_GRADLE_PROJECT_signingInMemoryKeyPassword: ${{ secrets.GPG_PASSPHRASE }}
+        run: ./gradlew publishToMavenLocal -PVERSION_NAME="$VERSION" --stacktrace
+
+      # `-p`, so the separate build runs under this repository's wrapper rather than carrying a
+      # second copy of `gradle-wrapper.jar` to keep pinned. It is still a separate build: its own
+      # `settings.gradle.kts` is what makes the dependency resolve by coordinate.
+      #
+      # `compileAll` is the smoke build's own aggregate: `checkPublishedSets` and `checkKlibFloor`,
+      # then one compile per target it declares, derived from its `kotlin {}` block rather than
+      # listed here. This step used to name the eight tasks by hand, which was one of the places
+      # a target added to the library had to be added again (#53); now the list lives in one
+      # place, and `checkPublishedSets` reads the `.module` files the publish above wrote and
+      # fails if they name a module or target the smoke build does not. `checkKlibFloor` reads
+      # each published klib's manifest and fails if the compiler that built it is not the
+      # catalog's Kotlin -- the floor the README states, which nothing else here reads (#90).
+      #
+      # The aggregate picks `compileCommonMainKotlinMetadata`, not `compileKotlinMetadata`. The
+      # latter exists as a task but is disabled under the hierarchical source-set model and can
+      # never run -- measured at tip efc2ba5, and `--rerun-tasks` does not force it:
+      #
+      #   > Task :compileKotlinMetadata SKIPPED
+      #   Skipping task ':compileKotlinMetadata' as task onlyIf 'Task satisfies onlyIf spec' is false.
+      #
+      # Naming it compiled nothing, so the metadata variant -- the one a consumer's own
+      # `commonMain` resolves -- was the single published variant this gate did not cover.
+      - name: Resolve it as a consumer would
+        env:
+          VERSION: ${{ steps.version.outputs.value }}
+        run: ./gradlew -p smoke-test compileAll -Pa2uiVersion="$VERSION" --stacktrace
+
+      # The last look before anything leaves the machine. A publication that declared no `.asc`
+      # -- `signAllPublications()` removed or made conditional -- passes the local publish and the
+      # consumer gate above, and would fail only in Central's validation after the full build and
+      # a portal round-trip. The same script `release-dry-run.yml` runs, aimed at the default
+      # local repository the publish above wrote to -- narrowed to this library's group, so that
+      # anything else a runner image happens to hold under `~/.m2` is not mistaken for a
+      # publication of ours. A group directory that is not there fails the POM count, loudly.
+      - name: Check every published file is signed
+        run: sh .github/scripts/check-published-signed.sh "$HOME/.m2/repository/dev/ynagai/a2ui"
+
+      # Uploads, validates, and releases once Central's validation passes. A deployment that fails
+      # validation is not released: drop it in the Central Portal, delete and re-push the tag, same
+      # version. The human gate is the `release` environment above, before any of this runs. The
+      # Portal's Publish button was a second one while no version had gone out; after `0.1.0`,
+      # `0.2.0` and `0.2.1` it only held each release until someone pressed it.
+      - name: Upload and release to Maven Central
+        env:
+          VERSION: ${{ steps.version.outputs.value }}
+          ORG_GRADLE_PROJECT_mavenCentralUsername: ${{ secrets.MAVEN_CENTRAL_USERNAME }}
+          ORG_GRADLE_PROJECT_mavenCentralPassword: ${{ secrets.MAVEN_CENTRAL_PASSWORD }}
+          ORG_GRADLE_PROJECT_signingInMemoryKey: ${{ secrets.GPG_PRIVATE_KEY }}
+          ORG_GRADLE_PROJECT_signingInMemoryKeyId: ${{ secrets.GPG_KEY_ID }}
+          ORG_GRADLE_PROJECT_signingInMemoryKeyPassword: ${{ secrets.GPG_PASSPHRASE }}
+        run: ./gradlew publishAndReleaseToMavenCentral -PVERSION_NAME="$VERSION" --stacktrace
+
+      - name: Upload reports
+        if: failure()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: reports-release
+          path: '**/build/reports/**'
+          retention-days: 7

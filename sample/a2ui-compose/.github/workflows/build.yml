@@ -1,0 +1,357 @@
+name: build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# What the token may do, and how long it sticks around. Nothing here writes to the repository --
+# the jobs check out, build, and upload a failure artifact, and that upload authenticates with the
+# runtime token rather than this one -- and no step runs an authenticated git command, which is why
+# every checkout below also drops the credential rather than leaving it in `.git/config` for the
+# length of a build that runs this repository's own Gradle scripts and yarn-resolved npm packages.
+#
+# The repository default is already read-only; written down rather than relied upon, because a
+# default is a setting someone can change without touching this file.
+permissions:
+  contents: read
+
+# Actions are pinned to a commit, not to `@v5`. A major-version tag is a moving pointer the action's
+# owner can repoint at any commit, and these run with the repository checked out; the trailing
+# comment is the release that commit was, since the hash alone says nothing about how old it is.
+# To move one deliberately:
+#
+#   gh api repos/<owner>/<repo>/commits/<tag> --jq .sha
+#
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+# Three Gradle jobs rather than one, split by *backend* rather than by module or by test. (Two
+# more jobs are outside this accounting: `scripts` runs no Gradle at all, and `smoke` publishes
+# the library and builds a separate consumer against it -- see each.)
+#
+# 58% of this build's wall-clock is linking test binaries; running the tests themselves is 6% and
+# compiling is under 2%. The unit of cost is therefore "one test executable per target", not "one
+# test", which is why the split is by target and why filtering tests would not have helped.
+#
+# The three shares are close to even -- JS 10.2m, wasmJs 11.1m, Apple 9.5m of a 35m build -- and
+# splitting JS from wasmJs is what makes the difference: they are 60% of the build between them, so
+# a two-job "Apple / everything else" split would have left one job holding 21 of the 35 minutes.
+#
+# The union of the three jobs' task graphs is the task graph of the single `build checkKotlinAbi`
+# this replaces -- 1126 tasks, verified with `--dry-run` and a set difference -- plus `:buildSrc:test`,
+# which `build` does not reach (see the Apple job). Nothing stopped being verified. Re-run that
+# check when changing any of the command lines below:
+#
+#   ./gradlew <job's arguments> --dry-run | grep -oE '^:[a-zA-Z0-9:_-]+' | sort -u
+#
+# and confirm the three results still cover `./gradlew build checkKotlinAbi --dry-run`.
+
+jobs:
+  # Everything that is not a web backend: the Apple targets, JVM, Android, the metadata and
+  # publication artifacts, and the public API check.
+  #
+  # macOS, because on Linux the Apple targets are silently skipped -- `kotlin.native.ignoreDisabledTargets=true`
+  # turns them off rather than failing -- and a green build that skipped them says nothing.
+  #
+  # `checkKotlinAbi` belongs here for the same reason and not merely by convenience: the checked-in
+  # klib dump covers `[iosArm64, iosSimulatorArm64, js, macosArm64, wasmJs]`, so on Linux the
+  # regenerated dump would be missing three targets and the check would compare against something
+  # the build cannot produce.
+  apple:
+    runs-on: macos-15
+    timeout-minutes: 45
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6 # v6.0.1
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@9c971963bec38e04b3d30dcc455b5382be2fdbfb # v6.3.0
+
+      # `build` minus the two web backends' test executables and production bundles, which the
+      # other two jobs own. The web *libraries* are still compiled here, because `assemble` builds
+      # them and they are cheap -- it is the executables that cost.
+      #
+      # `:buildSrc:test` by name: since Gradle 8 the root build assembles `buildSrc` with `jar`, so
+      # its tests neither run nor compile unless asked for. Without this line the embedder's tests
+      # would be green on every PR by never executing.
+      #
+      # `--console=plain` and the `tee`, for the step after this one: the ABI check is opt-in on
+      # Kotlin 2.3 and a SKIPPED `checkKotlinAbi` exits 0 like an executed one (#90), so the task
+      # outcomes are kept for a script to read. `pipefail`, because the default shell is `bash -e`
+      # without it, and `tee` would otherwise turn a failed build into a green step.
+      - name: Build
+        run: >
+          set -o pipefail;
+          ./gradlew build checkKotlinAbi :buildSrc:test
+          -x jsTest -x jsBrowserTest -x wasmJsTest -x wasmJsBrowserTest
+          -x jsBrowserDistribution -x wasmJsBrowserDistribution
+          -x compileProductionExecutableKotlinJs
+          -x compileProductionExecutableKotlinWasmJs
+          -x compileProductionExecutableKotlinWasmJsOptimize
+          --console=plain --stacktrace
+          | tee "${RUNNER_TEMP}/gradle-build.log"
+
+      # Reads the log above and fails unless every module with an `api/` dump had its
+      # `checkKotlinAbi` execute -- the guard `enabled.set(true)` in each module has nothing else
+      # for. The script's header says what counts as executed; `check-abi-ran.test.sh` runs it in
+      # both directions in the `scripts` job.
+      - name: Check the ABI check executed
+        run: sh .github/scripts/check-abi-ran.sh "${RUNNER_TEMP}/gradle-build.log" .
+
+      - name: Upload reports
+        if: failure()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: reports-apple
+          path: '**/build/reports/**'
+          retention-days: 7
+
+  # Kotlin/JS: the browser tests and the production bundle.
+  #
+  # Ubuntu rather than macOS, and safely so: this job names only JS tasks, so there is no Apple
+  # target for the runner to skip. If one were named and the target were disabled, Gradle would
+  # fail with an unknown task rather than pass having done nothing -- which is the property that
+  # makes splitting off a Linux runner safe at all.
+  js:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6 # v6.0.1
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@9c971963bec38e04b3d30dcc455b5382be2fdbfb # v6.3.0
+
+      - name: Test
+        run: ./gradlew jsTest jsBrowserDistribution --stacktrace
+
+      - name: Upload reports
+        if: failure()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: reports-js
+          path: '**/build/reports/**'
+          retention-days: 7
+
+  # Kotlin/Wasm: the browser tests and the production bundle. The heaviest single share, and the
+  # only place the Compose UI tests run in a browser -- the JS harness cannot boot Skiko, so those
+  # tests are excluded from the `js` target's source set.
+  wasm:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6 # v6.0.1
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@9c971963bec38e04b3d30dcc455b5382be2fdbfb # v6.3.0
+
+      - name: Test
+        run: ./gradlew wasmJsTest wasmJsBrowserDistribution --stacktrace
+
+      - name: Upload reports
+        if: failure()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: reports-wasm
+          path: '**/build/reports/**'
+          retention-days: 7
+
+  # The consumer smoke test, on every PR rather than first on a tag.
+  #
+  # `smoke-test/` is a separate build that nothing above configures: it is not in the root
+  # `settings.gradle.kts`, so a `Smoke.kt` that no longer compiles -- a symbol renamed, with the
+  # `api/` dump regenerated so `checkKotlinAbi` stays green -- would first be noticed by `cd.yml`,
+  # aborting a release after its 35-minute build. Safe in direction, since the abort comes before
+  # the upload, but the guard's own correctness should not be checked first on the one run where
+  # checking it is most expensive (#53).
+  #
+  # The publish and the consumer that `cd.yml` runs between its build and its upload -- not its
+  # signature check, which has nothing to check here -- with three differences.
+  #
+  # The version is a `-SNAPSHOT`. `signAllPublications()` skips every `sign*` task for a snapshot
+  # and runs them for anything else, and this job holds no key, so a release version would fail
+  # with `No configured signatory` -- `cd.yml`'s comment on its publish step has the measurement.
+  # Signing is `release-dry-run.yml`'s to rehearse; what this job proves is that the publication
+  # configures and resolves.
+  #
+  # The consumer runs two of the eight tasks `cd.yml` names: the `jvm` compile, and the common
+  # metadata one. Two rather than one because they resolve different files. `compileKotlinJvm`
+  # follows each `.module` to the `-jvm` jar and never opens the metadata jar the coordinate
+  # itself carries; `compileCommonMainKotlinMetadata` compiles `Smoke.kt` against that jar, which
+  # is what a consumer's own `commonMain` resolves. Measured on 2026-09-20 with `a2ui-core`'s
+  # metadata jar replaced by an empty one: the jvm compile stays green, the metadata compile fails
+  # on `Smoke.kt` with `Unresolved reference 'core'`. Seconds, on top of the jvm compile. The
+  # per-target half -- the six platform variants -- stays with the release path, where the eight
+  # compilations are worth their minutes: a variant published wrong is caught by `cd.yml`'s
+  # consumer before the upload, so what it costs there is the tag and the 35-minute build, not
+  # the version number.
+  #
+  # Its own job rather than two more steps on `apple`, which already holds the critical path:
+  # nothing here links a test executable, so it is a few minutes of compile beside `apple` rather
+  # than on top of it -- and a consumer that cannot resolve is reported as that, not as a Kotlin
+  # failure. macOS, for the reason `apple` gives: on Linux the Apple targets are silently skipped,
+  # and the `.module` files published here would list fewer variants than a release does.
+  #
+  # `-Dmaven.repo.local` under the runner's temp for both steps, as `release-dry-run.yml` does and
+  # for its reason: the consumer must resolve what *this* run published, and `~/.m2` on a warm
+  # runner could answer with something older. `smoke-test/settings.gradle.kts` binds the group to
+  # `mavenLocal()` exclusively, so pointed at an empty directory the consumer fails to resolve --
+  # measured on 2026-09-20: `Could not find dev.ynagai.a2ui:a2ui-core:0.0.0-smoke-SNAPSHOT`.
+  smoke:
+    runs-on: macos-15
+    timeout-minutes: 30
+    env:
+      # Any version ending in `-SNAPSHOT` would do; this one cannot be mistaken for a release, and
+      # is passed explicitly so that a `VERSION_NAME` bumped to a release number in
+      # `gradle.properties` does not turn this job into a signing failure.
+      SMOKE_VERSION: 0.0.0-smoke-SNAPSHOT
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6 # v6.0.1
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@9c971963bec38e04b3d30dcc455b5382be2fdbfb # v6.3.0
+
+      - name: Publish every module to a local repository
+        run: >
+          ./gradlew publishToMavenLocal -PVERSION_NAME="$SMOKE_VERSION"
+          -Dmaven.repo.local="${RUNNER_TEMP}/smoke-m2" --stacktrace
+
+      # `checkPublishedSets` as well: it reads the `.module` files the publish above wrote and
+      # fails if they name a module or target `smoke-test/build.gradle.kts` does not, so the
+      # addition direction of #53 is caught on the PR that adds the target rather than by a
+      # release run. `checkKlibFloor` for the same reason: it reads each published klib's
+      # manifest and fails if the compiler that built it is not the catalog's Kotlin, which is
+      # the floor the README states (#90). Milliseconds each, and macOS is the runner where the
+      # publish writes every variant. The two compiles stay named by hand: they are the
+      # deliberate subset, not a copy of the release list, which is `compileAll`'s to derive.
+      - name: Resolve it as a consumer would
+        run: >
+          ./gradlew -p smoke-test checkPublishedSets checkKlibFloor
+          compileCommonMainKotlinMetadata compileKotlinJvm
+          -Pa2uiVersion="$SMOKE_VERSION" -Dmaven.repo.local="${RUNNER_TEMP}/smoke-m2" --stacktrace
+
+      - name: Upload reports
+        if: failure()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: reports-smoke
+          path: '**/build/reports/**'
+          retention-days: 7
+
+  # The shell that CI otherwise never reaches, and the workflow files themselves.
+  #
+  # `cd.yml` runs only on a `v*` tag, so the scripts it stands on -- the credential check in front
+  # of an irreversible publish, the signature check behind it -- would first execute during a real
+  # release. Their `.test.sh` files execute them here instead, on every PR. A glob rather than a
+  # list, so a script added beside them with a test is covered by adding the test and nothing else:
+  # `check-published-signed.test.sh` arrived in #67 with no step to run it, and had never run in CI
+  # until this one. Seconds either way, and deliberately not folded into `apple`: a shell
+  # regression should not be reported as a Kotlin failure.
+  #
+  # Both runners, because this shell only ever *executes* on macOS -- `cd.yml` and
+  # `release-dry-run.yml` are both `macos-15` -- while ubuntu is where a contributor's shell
+  # instincts come from. Testing only on ubuntu would leave BSD `find`/`sed` and bash 3.2
+  # unexercised, so a GNU-only construct added later (`grep -P`, `sed -i` without a suffix,
+  # `readlink -f`) would stay green here and fail for the first time during the release this gate
+  # exists to protect.
+  #
+  # `actionlint` on one of the two, for the YAML around the scripts: expression types, `needs:`
+  # names, runner labels, and -- through `shellcheck`, which it finds on the runner's PATH -- every
+  # `run:` block, including the ones in the two workflows this job cannot otherwise execute. Two
+  # of the defects #54's review found by hand were in a `run:` block and both passed `actionlint`
+  # and `shellcheck`, which is why the tests above exist as well; this catches the class of
+  # mistake they do not, a workflow that GitHub would refuse or misread.
+  #
+  # Fetched as a release tarball checked against a sha256 rather than through a wrapper action:
+  # the wrapper would be one more third party's code running with the repository checked out, and
+  # the pin below is to the bytes, which is stricter than a commit. Recorded from the release's
+  # own `actionlint_<version>_checksums.txt`, and cross-checked against an independent download.
+  # To move it: fetch the new tarball, verify it the same way, and replace both values.
+  scripts:
+    name: scripts (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-15]
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Test every release script
+        # Every file runs even after one fails, so a PR that breaks two scripts is reported as
+        # breaking two, and each group is closed whatever its test did.
+        run: |
+          failed=0
+          for test in .github/scripts/*.test.sh; do
+            echo "::group::$test"
+            sh "$test" || failed=1
+            echo "::endgroup::"
+          done
+          exit "$failed"
+
+      - name: Lint the workflows
+        if: runner.os == 'Linux'
+        env:
+          ACTIONLINT_VERSION: 1.7.12
+          ACTIONLINT_SHA256: 8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8
+        run: |
+          curl -fsSL -o "${RUNNER_TEMP}/actionlint.tar.gz" \
+            "https://github.com/rhysd/actionlint/releases/download/v${ACTIONLINT_VERSION}/actionlint_${ACTIONLINT_VERSION}_linux_amd64.tar.gz"
+          echo "${ACTIONLINT_SHA256}  ${RUNNER_TEMP}/actionlint.tar.gz" | sha256sum -c -
+          tar -xzf "${RUNNER_TEMP}/actionlint.tar.gz" -C "${RUNNER_TEMP}" actionlint
+          "${RUNNER_TEMP}/actionlint" -color
+
+  # One check to require, so that a branch rule naming `build` keeps meaning "all of it".
+  #
+  # `always()` with an explicit result test rather than the default: without it a cancelled or
+  # skipped upstream job leaves this one skipped, and a skipped required check reads as satisfied.
+  #
+  # Every job is named twice below, in `needs:` and in the test, and both are load-bearing: a job
+  # added to `needs:` alone is waited for and then ignored, since `always()` runs this step whatever
+  # the result was.
+  build:
+    needs: [apple, js, wasm, smoke, scripts]
+    if: always()
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check the three backends, the smoke test and the scripts passed
+        run: |
+          echo "apple=${{ needs.apple.result }} js=${{ needs.js.result }} wasm=${{ needs.wasm.result }} smoke=${{ needs.smoke.result }} scripts=${{ needs.scripts.result }}"
+          [ "${{ needs.apple.result }}" = "success" ] \
+            && [ "${{ needs.js.result }}" = "success" ] \
+            && [ "${{ needs.wasm.result }}" = "success" ] \
+            && [ "${{ needs.smoke.result }}" = "success" ] \
+            && [ "${{ needs.scripts.result }}" = "success" ]

@@ -1,0 +1,4 @@
+ac85854a3e4497c86fdff83275ab14e0f298267a 2026-09-02
+AOSP path: androidx-main:a2ui
+source: github.com/androidx/androidx (androidx-main mirror)
+tree: 3e6a793c0fe934f3abfbdc65297915c7f4a7dbdd
