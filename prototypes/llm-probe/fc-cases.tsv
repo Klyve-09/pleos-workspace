@@ -1,0 +1,41 @@
+# lang	utterance	expected_function	expected_arg_substring(- = none)
+ko	평창에서 쉬자	select_stop	평창
+ko	횡성휴게소 들르자	select_stop	횡성
+ko	다음 휴게소는 건너뛰어	skip_stop	-
+ko	이번 정차는 패스	skip_stop	-
+ko	충전 80퍼까지	set_charge_target	80
+ko	배터리 90프로까지 충전해	set_charge_target	90
+ko	남은 거 읽어줘	read_summary	-
+ko	지금 상황 요약해서 말해줘	read_summary	-
+ko	간식 사기 추가해	add_checklist_item	간식
+ko	체크리스트에 화장실 넣어줘	add_checklist_item	화장실
+ko	물 사는 거 목록에 추가	add_checklist_item	물
+ko	강릉역으로 안내해줘	start_navigation	강릉역
+ko	경포대로 가자	start_navigation	경포대
+ko	이 카드 닫아	dismiss_card	-
+ko	됐어 치워줘	dismiss_card	-
+ko	문막휴게소에서 멈추자	select_stop	문막
+ko	다음 거 그냥 지나가	skip_stop	-
+ko	주문진항 길 찾아줘	start_navigation	주문진
+ko	얼마나 남았는지 알려줘	read_summary	-
+ko	충전은 70퍼센트면 돼	set_charge_target	70
+en	Let's rest at Pyeongchang	select_stop	Pyeongchang
+en	Let's stop by Hoengseong rest area	select_stop	Hoengseong
+en	Skip the next rest area	skip_stop	-
+en	Pass on this stop	skip_stop	-
+en	Charge up to 80 percent	set_charge_target	80
+en	Charge the battery to 90%	set_charge_target	90
+en	Read me what's left	read_summary	-
+en	Summarize the current status for me	read_summary	-
+en	Add buying snacks	add_checklist_item	snack
+en	Put restroom on the checklist	add_checklist_item	restroom
+en	Add buying water to the list	add_checklist_item	water
+en	Navigate to Gangneung Station	start_navigation	Gangneung
+en	Let's go to Gyeongpodae	start_navigation	Gyeongpodae
+en	Close this card	dismiss_card	-
+en	Okay, dismiss it	dismiss_card	-
+en	Let's stop at Munmak rest area	select_stop	Munmak
+en	Just drive past the next one	skip_stop	-
+en	Find the way to Jumunjin Port	start_navigation	Jumunjin
+en	Tell me how much is left	read_summary	-
+en	70 percent charge is enough	set_charge_target	70
