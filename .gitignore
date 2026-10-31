@@ -28,8 +28,3 @@ captures/
 
 # 원격 샘플의 로컬 설정
 sample/A2UI-Android/android_compose/local.properties
-
-# 팀 내부 논의 기록 (팀원 개인정보 포함, 공개 저장소에 올리지 않음)
-/docs/research/idea-comparison.md
-/docs/research/inquiry-drafts.md
-/docs/research/pleos-sdk-gaps.md
