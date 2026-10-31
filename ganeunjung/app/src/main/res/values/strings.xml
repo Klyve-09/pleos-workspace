@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Ganeunjung</string>
+    <string name="app_description">Your family travel companion</string>
+    <string name="journey_ready_title">Get ready for your journey</string>
+    <string name="journey_ready_body">No journey has started yet.\nWe will help you prepare for a comfortable trip together.</string>
+    <string name="card_loading">Preparing your journey</string>
+</resources>

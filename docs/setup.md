@@ -2,6 +2,21 @@
 
 이 노트북에서 공식 Vehicle SDK 샘플을 빌드하고 Pleos Connect 전용 에뮬레이터에서 실행할 수 있도록 설정했습니다.
 
+## 메인 앱 — ganeunjung
+
+제출용 메인 프로젝트는 `ganeunjung/`, 앱 모듈은 `ganeunjung/app/`입니다. Android Studio에서 `ganeunjung/`을 엽니다. 프로젝트 구조와 릴리스 서명·APK 내보내기는 [메인 프로젝트 안내](../ganeunjung/README.md)를 봅니다.
+
+```sh
+# 저장소 루트에서 실행
+./ganeunjung/gradlew -p ganeunjung :app:assembleDebug :app:lintDebug
+adb install -r ganeunjung/app/build/outputs/apk/debug/app-debug.apk
+adb shell am start -n dev.pleosws.ganeunjung/.MainActivity
+```
+
+메인 앱은 A2UI와 함께 빌드하기 위해 Gradle 9.8.0 / AGP 9.4.1 / Kotlin 2.4.20 / compileSdk 37.1을 사용합니다. JDK 17과 Android SDK Platform 37.1, Build Tools 36.0.0이 필요하며, 실행 대상은 Pleos Connect API 34입니다. SDK 경로는 `ANDROID_HOME` 또는 `ganeunjung/local.properties`의 `sdk.dir`로 설정합니다. macOS 기본 SDK 경로는 `~/Library/Android/sdk`, Linux는 `~/Android/Sdk`입니다.
+
+아래는 기존 공식 샘플의 환경과 검증 기록입니다. `scripts/run-sample.sh`는 샘플용이며, 메인 앱에는 위 명령을 사용합니다.
+
 ## 실행
 
 앱 런처에서 **Android Studio (Pleos)** 를 실행하면 샘플 프로젝트가 열립니다. 터미널에서는 다음 명령을 사용합니다.

@@ -1,0 +1,32 @@
+[versions]
+# Use the A2UI sample toolchain so cards and Pleos SDKs build in the same app.
+agp = "9.4.1"
+kotlin = "2.4.20"
+a2ui = "1.0.0-alpha01"
+material3 = "1.5.0-alpha28"
+composeUi = "1.12.0"
+coreKtx = "1.16.0"
+activityCompose = "1.13.0"
+lifecycle = "2.11.0"
+vehicle = "2.3.2"
+naviHelper = "3.0.5"
+fusedLocation = "1.1.3"
+
+[libraries]
+androidx-core-ktx = { module = "androidx.core:core-ktx", version.ref = "coreKtx" }
+androidx-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "activityCompose" }
+androidx-lifecycle-runtime-compose = { module = "androidx.lifecycle:lifecycle-runtime-compose", version.ref = "lifecycle" }
+androidx-lifecycle-viewmodel-compose = { module = "androidx.lifecycle:lifecycle-viewmodel-compose", version.ref = "lifecycle" }
+androidx-compose-material3 = { module = "androidx.compose.material3:material3", version.ref = "material3" }
+androidx-compose-ui-tooling = { module = "androidx.compose.ui:ui-tooling", version.ref = "composeUi" }
+androidx-compose-ui-tooling-preview = { module = "androidx.compose.ui:ui-tooling-preview", version.ref = "composeUi" }
+a2ui-compose-runtime = { module = "androidx.a2ui.compose:compose-runtime", version.ref = "a2ui" }
+a2ui-compose-ui = { module = "androidx.a2ui.compose:compose-ui", version.ref = "a2ui" }
+a2ui-material3 = { module = "androidx.compose.material3:material3-a2ui", version.ref = "a2ui" }
+pleos-vehicle = { module = "ai.pleos.playground:Vehicle", version.ref = "vehicle" }
+pleos-navi-helper = { module = "ai.pleos.playground:NaviHelper", version.ref = "naviHelper" }
+pleos-fused-location = { module = "ai.pleos.playground:FusedLocation", version.ref = "fusedLocation" }
+
+[plugins]
+android-application = { id = "com.android.application", version.ref = "agp" }
+kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
