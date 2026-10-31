@@ -15,9 +15,15 @@ import org.junit.runner.RunWith
  */
 @RunWith(AndroidJUnit4::class)
 class TroubleshooterExamplesTest {
-    private val examples = TroubleshooterExamples()
     private val all =
-        mapOf("start" to examples.start, "clarify" to examples.clarify, "diagnose" to examples.diagnose)
+        listOf("en", "ko", "fr").flatMap { language ->
+            val examples = TroubleshooterExamples(localizedResources(language))
+            listOf(
+                "$language/start" to examples.start,
+                "$language/clarify" to examples.clarify,
+                "$language/diagnose" to examples.diagnose,
+            )
+        }.toMap()
 
     @Test
     fun everyMessageParses() {
@@ -27,6 +33,7 @@ class TroubleshooterExamplesTest {
                 assertEquals("$name: version", "v0.9.1", message.getString("version"))
                 parser.parse(message.toString())
             }
+            assertTrue("$name: no unresolved resources", !json.contains("@string/"))
         }
     }
 

@@ -1,5 +1,6 @@
 package com.example.a2uisample.agent
 
+import android.content.res.Resources
 import android.util.Log
 import androidx.a2ui.compose.runtime.A2uiMessageParser
 import androidx.a2ui.model.protocol.A2uiClientEventMessage
@@ -10,6 +11,7 @@ import com.anthropic.errors.AnthropicServiceException
 import com.anthropic.models.messages.CacheControlEphemeral
 import com.anthropic.models.messages.MessageCreateParams
 import com.anthropic.models.messages.TextBlockParam
+import com.example.a2uisample.R
 import com.example.a2uisample.TAG
 import com.example.a2uisample.logLong
 import kotlinx.coroutines.flow.Flow
@@ -32,6 +34,7 @@ class ClaudeAgent(
     apiKey: String,
     private val model: String,
     catalogSchema: String,
+    private val resources: Resources,
 ) : Agent {
     private val client =
         AnthropicOkHttpClient
@@ -43,14 +46,14 @@ class ClaudeAgent(
     // The same parser the renderer uses, here to reject a bad reply before it reaches the UI.
     private val parser = A2uiMessageParser()
 
-    private val examples = TroubleshooterExamples()
+    private val examples = TroubleshooterExamples(resources)
 
     // Marked cacheable, since it's identical on every request. Logged once, here, for that reason.
     private val systemPrompt =
         TextBlockParam
             .builder()
             .text(
-                troubleshooterPrompt(catalogSchema, examples).trim().also {
+                troubleshooterPrompt(catalogSchema, examples, resources).trim().also {
                     logLong("System prompt (${it.length} chars):\n$it")
                 },
             ).cacheControl(CacheControlEphemeral.builder().build())
@@ -73,7 +76,7 @@ class ClaudeAgent(
                 showStartScreen()
                 return@flow
             }
-            emit(setData("/prompt", "Thinking…"))
+            emit(setData("/prompt", resources.getString(R.string.status_thinking)))
             takeTurn(JSONObject().put("name", event.type).put("context", JSONObject(event.context)))
         }
 
@@ -90,10 +93,10 @@ class ClaudeAgent(
                 askForUi(event.toString())
             } catch (e: AnthropicServiceException) {
                 Log.w(TAG, "Claude API error ${e.statusCode()}", e)
-                listOf(setData("/prompt", "Claude API error ${e.statusCode()}. $CHECK_SETUP"))
+                listOf(setData("/prompt", resources.getString(R.string.error_claude_api, e.statusCode())))
             } catch (e: AnthropicIoException) {
                 Log.w(TAG, "Couldn't reach Claude", e)
-                listOf(setData("/prompt", "Couldn't reach Claude. Check your connection."))
+                listOf(setData("/prompt", resources.getString(R.string.error_claude_connection)))
             }
         messages.forEach { emit(it) }
     }
@@ -136,7 +139,7 @@ class ClaudeAgent(
             .onSuccess { remember(event, retryReply) }
             .getOrElse {
                 Log.w(TAG, "Retry was also invalid (${it.message})")
-                listOf(setData("/prompt", "Sorry, something went wrong. Tap the button again."))
+                listOf(setData("/prompt", resources.getString(R.string.error_claude_response)))
             }
     }
 
@@ -189,6 +192,5 @@ class ClaudeAgent(
         // Generous so a full component tree is never cut off. You're billed for tokens used, not this.
         const val MAX_TOKENS = 16_000L
         const val MAX_HISTORY = 6
-        const val CHECK_SETUP = "Check ANTHROPIC_API_KEY in local.properties and logcat."
     }
 }

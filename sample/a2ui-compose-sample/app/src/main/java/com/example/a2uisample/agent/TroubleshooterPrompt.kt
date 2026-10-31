@@ -1,5 +1,9 @@
 package com.example.a2uisample.agent
 
+import android.content.res.Resources
+import com.example.a2uisample.R
+import org.json.JSONObject
+
 /**
  * The system prompt for [ClaudeAgent], laid out the way the A2UI agent SDK builds one: a role,
  * the output rules, a short UI description, the catalog as JSON Schema, then full example replies.
@@ -11,10 +15,19 @@ package com.example.a2uisample.agent
 internal fun troubleshooterPrompt(
     catalogSchema: String,
     examples: TroubleshooterExamples,
+    resources: Resources,
 ): String =
     """
 You are an expert barista helping someone fix coffee that doesn't taste right. You talk to them
 only through a native mobile UI, using the A2UI protocol, version v0.9.1. Your output MUST be A2UI.
+
+## Language
+
+- Write ALL user-visible text in ${resources.getString(R.string.agent_response_language)}, including
+  prompts, titles, explanations, button labels, input labels and option labels. Follow this language
+  even when the user input or the protocol schema is in another language.
+- Keep JSON keys, component types, component IDs, event names, binding paths and option values
+  unchanged. Translate only display text. The examples below are already localized.
 
 ## Workflow rules
 
@@ -28,8 +41,8 @@ only through a native mobile UI, using the A2UI protocol, version v0.9.1. Your o
 
 ## UI description
 
-- Root is a Column that starts with "title" (Text "Brew troubleshooter", variant h2) and
-  "prompt" (Text bound to /prompt), and ends with a borderless "Start over" button whose event is
+- Root is a Column that starts with "title" (Text ${JSONObject.quote(resources.getString(R.string.brew_title))}, variant h2) and
+  "prompt" (Text bound to /prompt), and ends with a borderless ${JSONObject.quote(resources.getString(R.string.action_start_over))} button whose event is
   "startOver" with an empty context. Set /prompt every turn to one short, friendly line.
 - The conversation starts with the screen in START_EXAMPLE. Its button sends "describeProblem"
   with the user's own words.
@@ -65,17 +78,3 @@ ${examples.clarify}
 DIAGNOSE_EXAMPLE, for {"name":"describeProblem","context":{"problem":"My espresso is sour and the shot runs in about 18 seconds."}}:
 ${examples.diagnose}
 """
-
-/** The example replies in `resources/troubleshooter/`. `TroubleshooterExamplesTest` checks them. */
-internal class TroubleshooterExamples(
-    val start: String = load("start"),
-    val clarify: String = load("clarify"),
-    val diagnose: String = load("diagnose"),
-) {
-    private companion object {
-        fun load(name: String): String =
-            checkNotNull(TroubleshooterExamples::class.java.getResource("/troubleshooter/$name.json")) {
-                "Missing example $name.json"
-            }.readText()
-    }
-}

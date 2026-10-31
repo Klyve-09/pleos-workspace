@@ -1,5 +1,6 @@
 package com.example.a2uisample.ui
 
+import android.content.res.Resources
 import android.util.Log
 import androidx.a2ui.compose.runtime.A2uiMessageParser
 import androidx.a2ui.compose.ui.A2uiMessageProcessor
@@ -26,7 +27,7 @@ import kotlinx.coroutines.launch
 import org.json.JSONException
 import org.json.JSONObject
 
-class AgenticUiViewModel : ViewModel() {
+class AgenticUiViewModel(resources: Resources) : ViewModel() {
     // Parses raw JSON strings into typed A2UI protocol messages.
     private val parser = A2uiMessageParser()
 
@@ -45,7 +46,7 @@ class AgenticUiViewModel : ViewModel() {
 
     // The agent gets the catalog as JSON Schema, so an LLM agent's prompt matches what renders.
     private val agent: Agent =
-        createAgent(catalogSchema = catalog.toJsonSchemaString()).also {
+        createAgent(catalogSchema = catalog.toJsonSchemaString(), resources = resources).also {
             Log.i(TAG, "Agent: ${it::class.simpleName}")
         }
 

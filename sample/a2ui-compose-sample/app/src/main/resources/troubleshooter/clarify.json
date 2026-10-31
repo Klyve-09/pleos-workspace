@@ -4,7 +4,7 @@
     "updateDataModel": {
       "surfaceId": "main",
       "path": "/prompt",
-      "value": "Happy to help. Two quick questions so I can narrow it down."
+      "value": "@string/brew_clarify_prompt"
     }
   },
   {
@@ -25,34 +25,34 @@
           "component": "Column",
           "children": ["title", "prompt", "method_picker", "taste_picker", "answers_send", "start_over"]
         },
-        { "id": "title", "component": "Text", "text": "Brew troubleshooter", "variant": "h2" },
+        { "id": "title", "component": "Text", "text": "@string/brew_title", "variant": "h2" },
         { "id": "prompt", "component": "Text", "text": { "path": "/prompt" } },
         {
           "id": "method_picker",
           "component": "ChoicePicker",
-          "label": "How do you brew it?",
+          "label": "@string/brew_method_label",
           "variant": "mutuallyExclusive",
           "options": [
-            { "label": "Espresso", "value": "espresso" },
-            { "label": "Pour-over", "value": "pourOver" },
-            { "label": "French press", "value": "frenchPress" },
-            { "label": "Drip machine", "value": "drip" },
-            { "label": "Cold brew", "value": "coldBrew" }
+            { "label": "@string/brew_method_espresso", "value": "espresso" },
+            { "label": "@string/brew_method_pour_over", "value": "pourOver" },
+            { "label": "@string/brew_method_french_press", "value": "frenchPress" },
+            { "label": "@string/brew_method_drip", "value": "drip" },
+            { "label": "@string/brew_method_cold_brew", "value": "coldBrew" }
           ],
           "value": { "path": "/answers/method" }
         },
         {
           "id": "taste_picker",
           "component": "ChoicePicker",
-          "label": "How does it taste?",
+          "label": "@string/brew_taste_label",
           "variant": "multipleSelection",
           "displayStyle": "chips",
           "options": [
-            { "label": "Sour", "value": "sour" },
-            { "label": "Bitter", "value": "bitter" },
-            { "label": "Weak or watery", "value": "weak" },
-            { "label": "Dry or harsh", "value": "astringent" },
-            { "label": "Flat or stale", "value": "flat" }
+            { "label": "@string/brew_taste_sour", "value": "sour" },
+            { "label": "@string/brew_taste_bitter", "value": "bitter" },
+            { "label": "@string/brew_taste_weak", "value": "weak" },
+            { "label": "@string/brew_taste_astringent", "value": "astringent" },
+            { "label": "@string/brew_taste_flat", "value": "flat" }
           ],
           "value": { "path": "/answers/taste" }
         },
@@ -68,7 +68,7 @@
             }
           }
         },
-        { "id": "answers_send_label", "component": "Text", "text": "Next" },
+        { "id": "answers_send_label", "component": "Text", "text": "@string/action_next" },
         {
           "id": "start_over",
           "component": "Button",
@@ -76,7 +76,7 @@
           "variant": "borderless",
           "action": { "event": { "name": "startOver", "context": {} } }
         },
-        { "id": "start_over_label", "component": "Text", "text": "Start over" }
+        { "id": "start_over_label", "component": "Text", "text": "@string/action_start_over" }
       ]
     }
   }

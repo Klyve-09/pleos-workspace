@@ -4,7 +4,7 @@
     "updateDataModel": {
       "surfaceId": "main",
       "value": {
-        "prompt": "Tell me what's off about your coffee, and how you brew it.",
+        "prompt": "@string/brew_start_prompt",
         "problem": ""
       }
     }
@@ -15,12 +15,12 @@
       "surfaceId": "main",
       "components": [
         { "id": "root", "component": "Column", "children": ["title", "prompt", "problem_field", "problem_send"] },
-        { "id": "title", "component": "Text", "text": "Brew troubleshooter", "variant": "h2" },
+        { "id": "title", "component": "Text", "text": "@string/brew_title", "variant": "h2" },
         { "id": "prompt", "component": "Text", "text": { "path": "/prompt" } },
         {
           "id": "problem_field",
           "component": "TextField",
-          "label": "What's going wrong?",
+          "label": "@string/brew_problem_label",
           "variant": "longText",
           "value": { "path": "/problem" }
         },
@@ -31,7 +31,7 @@
           "variant": "primary",
           "action": { "event": { "name": "describeProblem", "context": { "problem": { "path": "/problem" } } } }
         },
-        { "id": "problem_send_label", "component": "Text", "text": "Diagnose" }
+        { "id": "problem_send_label", "component": "Text", "text": "@string/brew_diagnose" }
       ]
     }
   }
