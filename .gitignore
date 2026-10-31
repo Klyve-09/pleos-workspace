@@ -1,1 +1,30 @@
+# 로컬 설치 파일과 실행 기록
+/downloads/
+/logs/
+
+# 공식 샘플 클론 (참고용, 별도 git 저장소)
+/samples/
+
+# 제출 서류 (서명한 동의서, 팀원 연락처 등 개인정보)
+/submission/
+
+# 릴리스 서명
+keystore.properties
+*.jks
+*.keystore
+
+# Android / Gradle
+.gradle/
+.kotlin/
+.idea/
+**/build/
+local.properties
+*.iml
+.cxx/
+captures/
+
+# 빌드된 브리지 실행 파일 (소스로 다시 빌드)
+/tools/host-display-bridge/host-display-bridge
+
+# 원격 샘플의 로컬 설정
 sample/A2UI-Android/android_compose/local.properties
