@@ -1,0 +1,63 @@
+{
+  "packageName": "dev.pleosws.gleosample",
+  "appDescription": "Sample Radio is a demonstration app for switching radio bands, searching a small local station catalog, and selecting radio frequencies without playing broadcast audio.",
+  "invokeWord": "샘플라디오",
+  "version": "1.0.0",
+  "actionCalls": [
+    {
+      "type": "function",
+      "function": {
+        "name": "SWITCH_SAMPLE_BAND",
+        "description": "Switch the Sample Radio demonstration to the requested FM or AM band.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "band": {
+              "type": "string",
+              "enum": ["FM", "AM"],
+              "description": "The radio band to select."
+            }
+          },
+          "required": ["band"]
+        },
+        "component": "service"
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "SEARCH_SAMPLE_STATION",
+        "description": "Search the Sample Radio demonstration station catalog by station name, band, or frequency.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "searchTerm": {
+              "type": "string",
+              "description": "The station name, radio band, or frequency to search for."
+            }
+          },
+          "required": ["searchTerm"]
+        },
+        "component": "activity"
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "PLAY_SAMPLE_FREQUENCY",
+        "description": "Select a frequency in the Sample Radio demonstration without playing broadcast audio.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "frequency": {
+              "type": "number",
+              "description": "The FM frequency in MHz or kHz, or the AM frequency in kHz."
+            }
+          },
+          "required": ["frequency"]
+        },
+        "component": "service"
+      }
+    }
+  ]
+}

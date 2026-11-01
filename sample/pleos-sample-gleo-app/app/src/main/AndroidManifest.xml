@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-feature android:name="android.hardware.type.automotive" android:required="false" />
+    <queries>
+        <package android:name="ai.umos.ambientai" />
+    </queries>
+    <application
+        android:allowBackup="false"
+        android:icon="@drawable/ic_sample_radio"
+        android:label="@string/app_name"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.GleoSample">
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:launchMode="singleTop"
+            android:resizeableActivity="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="SEARCH_SAMPLE_STATION" />
+                <action android:name="${applicationId}.SEARCH_SAMPLE_STATION" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+        <!-- Gleo component="service" uses sendBroadcast(), not startService(). -->
+        <receiver android:name=".gleo.GleoActionReceiver" android:exported="true">
+            <intent-filter>
+                <action android:name="SWITCH_SAMPLE_BAND" />
+                <action android:name="${applicationId}.SWITCH_SAMPLE_BAND" />
+                <action android:name="PLAY_SAMPLE_FREQUENCY" />
+                <action android:name="${applicationId}.PLAY_SAMPLE_FREQUENCY" />
+            </intent-filter>
+        </receiver>
+    </application>
+</manifest>
