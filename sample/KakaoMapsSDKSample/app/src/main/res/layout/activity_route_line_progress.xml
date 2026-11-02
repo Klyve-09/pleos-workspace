@@ -1,0 +1,114 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    android:orientation="vertical"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <HorizontalScrollView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content">
+
+        <LinearLayout
+            android:orientation="vertical"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:padding="@dimen/padding_10">
+
+            <androidx.appcompat.widget.AppCompatCheckBox
+                android:id="@+id/ck_progress_animation"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginRight="@dimen/padding_1"
+                android:text="1. Progress Animation"
+                android:textSize="@dimen/title_16"
+                android:textColor="@color/black"
+                android:textStyle="bold"
+                android:onClick="onCheckBoxClicked" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="2. RouteLine ProgressTo"
+                android:textSize="@dimen/title_16"
+                android:textColor="@color/black"
+                android:textStyle="bold"
+                android:layout_marginTop="@dimen/padding_10"
+                android:paddingLeft="@dimen/padding_10"/>
+            <LinearLayout
+                android:orientation="horizontal"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:paddingLeft="@dimen/padding_1"
+                android:gravity="center">
+
+                <TextView
+                    android:text="-1.0"
+                    android:textSize="@dimen/title_16"
+                    android:textColor="@color/black"
+                    android:textStyle="bold"
+                    android:layout_marginRight="10dp"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content" />
+
+                <!--                <androidx.appcompat.widget.AppCompatSeekBar-->
+                <!--                    android:id="@+id/sb_route_line_progress"-->
+                <!--                    android:layout_width="200dp"-->
+                <!--                    android:layout_height="wrap_content"-->
+                <!--                    android:progress="50"-->
+                <!--                    android:max="100"/>-->
+
+                <com.google.android.material.slider.Slider
+                    android:id="@+id/slider_progress"
+                    android:layout_width="250dp"
+                    android:layout_height="wrap_content"
+                    android:valueFrom="0f"
+                    android:valueTo="200f"
+                    android:value="100"
+                    android:stepSize="1" />
+
+                <TextView
+                    android:text="1.0"
+                    android:textSize="@dimen/title_16"
+                    android:textColor="@color/black"
+                    android:textStyle="bold"
+                    android:layout_marginLeft="10dp"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content" />
+            </LinearLayout>
+
+        </LinearLayout>
+    </HorizontalScrollView>
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:background="@color/mapview_divider"/>
+
+    <RelativeLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent">
+
+        <com.kakao.vectormap.MapView
+            android:id="@+id/map_view"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent" />
+
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:background="@color/translucent"
+            android:layout_alignParentBottom="true"
+            android:padding="5dp">
+            <TextView
+                android:id="@+id/tv_camera_state"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:textColor="@color/black"
+                android:textSize="@dimen/desc_14"/>
+        </LinearLayout>
+    </RelativeLayout>
+
+</LinearLayout>
