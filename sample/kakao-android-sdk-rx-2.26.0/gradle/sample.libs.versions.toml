@@ -1,0 +1,19 @@
+# SDK 호환성 테스트를 위해 샘플앱에서는 높은 버전 라이브러리 사용
+[versions]
+androidxCore = "1.13.1"
+androidxAppCompat = "1.6.1"
+androidxConstraintLayout = "2.2.1"
+androidxViewPager2 = "1.1.0"
+material = "1.13.0"
+
+circleImageView = "3.0.1"
+
+[libraries]
+androidx-core-ktx = { module = "androidx.core:core-ktx", version.ref = "androidxCore" }
+androidx-appcompat = { module = "androidx.appcompat:appcompat", version.ref = "androidxAppCompat" }
+androidx-constraintlayout = { module = "androidx.constraintlayout:constraintlayout", version.ref = "androidxConstraintLayout" }
+androidx-viewpager2 = { module = "androidx.viewpager2:viewpager2", version.ref = "androidxViewPager2" }
+
+material = { module = "com.google.android.material:material", version.ref = "material" }
+
+circleimageview = { module = "de.hdodenhof:circleimageview", version.ref = "circleImageView" }

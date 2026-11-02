@@ -26,12 +26,15 @@ cd ~/pleos-workspace
 ./scripts/open-studio.sh
 ```
 
-에뮬레이터를 종료했다면 별도 터미널에서 실행합니다.
+에뮬레이터를 종료했다면 저장소 루트의 별도 터미널에서 실행합니다.
 
 ```bash
-cd ~/pleos-workspace
 ./scripts/start-emulator.sh
 ```
+
+스크립트는 macOS에서 `~/Library/Android/sdk`와 `~/.android/avd`, Linux에서 `~/Android/Sdk`와 `${XDG_CONFIG_HOME:-~/.config}/.android/avd`를 기본으로 사용합니다. 기존 `ANDROID_HOME`(또는 `ANDROID_SDK_ROOT`), `ANDROID_USER_HOME`, `ANDROID_AVD_HOME`, `JAVA_HOME` 설정이 있으면 유지합니다. macOS의 JDK는 설정이 없을 때 `/usr/libexec/java_home -v 17`로 찾습니다.
+
+설치된 AVD 중 `Pleos_Connect_v2_1` 또는 `Pleos_Connect_v2.1.0`을 자동으로 선택합니다. 다른 이름으로 만들었다면 `PLEOS_AVD_NAME="AVD 이름" ./scripts/start-emulator.sh`로 지정합니다. Pleos VHAL을 위해 항상 Cold boot로 실행합니다.
 
 부팅이 끝난 뒤 샘플을 빌드·설치·실행합니다.
 
@@ -49,7 +52,7 @@ adb -s emulator-5554 forward tcp:8088 tcp:8088
 
 Android Studio의 실행 대상은 **Pleos Connect v2.1.0** 또는 **Pleos_Connect_v2_1** 을 선택합니다. 일반 휴대폰 에뮬레이터에는 Pleos Vehicle Service가 없습니다.
 
-## 설치 구성
+## 기존 Linux 설치 구성
 
 - Android Studio Rabbit 1, 2026.2.1.8: `~/.local/share/pleos/android-studio`
 - 빌드 JDK: Eclipse Temurin 17.0.21, `~/.local/share/pleos/jdk-17`
