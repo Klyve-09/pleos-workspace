@@ -12,6 +12,12 @@ dependencyResolutionManagement {
         mavenCentral()
 
         maven {
+            url 'https://devrepo.kakaomobility.com/repository/kakao-mobility-android-knsdk-public/'
+        }
+        maven {
+            url 'https://nexus-playground.pleos.ai/repository/maven-releases/'
+        }
+        maven {
             url 'https://devrepo.kakao.com/nexus/repository/kakaomap-releases/'
             // url 'https://devrepo.kakao.com/nexus/repository/kakaomap-snapshots/'
         }

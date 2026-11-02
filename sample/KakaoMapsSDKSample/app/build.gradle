@@ -10,11 +10,12 @@ if (localPropertiesFile.isFile()) {
 def kakaoNativeAppKey = localProperties.getProperty('kakao.nativeAppKey', 'your_app_key')
 
 android {
-    compileSdk 33
+    namespace 'com.kakao.maps.open.android'
+    compileSdk 35
 
     defaultConfig {
         applicationId "com.kakao.maps.open.android"
-        minSdk 23
+        minSdk 26
         targetSdk 33
         versionCode 1
         versionName "1.0"
@@ -34,6 +35,10 @@ android {
         sourceCompatibility JavaVersion.VERSION_1_8
         targetCompatibility JavaVersion.VERSION_1_8
     }
+    buildFeatures {
+        viewBinding true
+        buildConfig true
+    }
 }
 
 dependencies {
@@ -47,4 +52,9 @@ dependencies {
     implementation 'com.google.android.gms:play-services-location:21.3.0'
 
     implementation 'com.kakao.maps.open:android:2.12.8'
+    implementation('com.kakaomobility.knsdk:knsdk_ui:1.12.8-hotfix05') {
+        // KMLocation publishes a test-only dependency as a runtime dependency.
+        exclude group: 'androidx.test.ext', module: 'junit-ktx'
+    }
+    implementation 'ai.pleos.playground:FusedLocation:1.1.3'
 }

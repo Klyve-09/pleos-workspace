@@ -3,8 +3,28 @@ package com.kakao.maps.open.android;
 import android.app.Application;
 
 import com.kakao.vectormap.KakaoMapSdk;
+import com.kakaomobility.knsdk.KNSDK;
+
+import java.io.File;
 
 public class MapApplication extends Application {
+    private boolean navigationInstalled;
+    private boolean navigationAuthenticated;
+
+    public synchronized void installNavigationSdk() {
+        if (!navigationInstalled) {
+            KNSDK.INSTANCE.install(this, new File(getFilesDir(), "KakaoNaviTutorial").getPath());
+            navigationInstalled = true;
+        }
+    }
+
+    public boolean isNavigationAuthenticated() {
+        return navigationAuthenticated;
+    }
+
+    public void setNavigationAuthenticated(boolean authenticated) {
+        navigationAuthenticated = authenticated;
+    }
 
     @Override
     public void onCreate() {

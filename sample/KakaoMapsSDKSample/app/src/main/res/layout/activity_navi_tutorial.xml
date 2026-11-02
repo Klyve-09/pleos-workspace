@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#FFFFFF"
+    android:orientation="vertical">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:paddingHorizontal="16dp">
+
+        <Button
+            android:id="@+id/navi_back"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="목록" />
+
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="16dp"
+            android:layout_weight="1"
+            android:text="카카오내비 튜토리얼 · Pleos GPS"
+            android:textColor="#222222"
+            android:textSize="20sp" />
+
+        <Button
+            android:id="@+id/navi_start"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="인증하고 안내 시작" />
+
+        <Button
+            android:id="@+id/navi_stop"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="12dp"
+            android:enabled="false"
+            android:text="안내 종료" />
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/navi_status"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:paddingHorizontal="16dp"
+        android:paddingVertical="4dp"
+        android:text="Pleos GPS를 받은 뒤 안내를 시작할 수 있습니다."
+        android:textColor="#222222"
+        android:textSize="16sp" />
+
+    <TextView
+        android:id="@+id/navi_location"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:paddingHorizontal="16dp"
+        android:paddingBottom="8dp"
+        android:text="위치 입력: Pleos FusedLocation"
+        android:textColor="#555555"
+        android:textSize="14sp" />
+
+    <FrameLayout
+        android:id="@+id/navi_container"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1" />
+</LinearLayout>

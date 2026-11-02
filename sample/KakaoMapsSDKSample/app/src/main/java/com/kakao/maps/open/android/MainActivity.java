@@ -14,6 +14,8 @@ import com.kakao.maps.open.android.etc.EtcDemoListActivity;
 import com.kakao.maps.open.android.kakaomap.KakaoMapDemoListActivity;
 import com.kakao.maps.open.android.label.LabelDemoListActivity;
 import com.kakao.maps.open.android.mapwidget.InfoWindowOverviewActivity;
+import com.kakao.maps.open.android.navigation.NaviTutorialActivity;
+import com.kakao.maps.open.android.navigation.CustomNaviActivity;
 import com.kakao.maps.open.android.route.RouteLineDemoListActivity;
 import com.kakao.maps.open.android.shape.ShapeDemoListActivity;
 
@@ -33,6 +35,8 @@ public class MainActivity extends AppCompatActivity implements MainListAdapter.O
         view.addItemDecoration(new ListItemDecoration(2, 50, true));
 
         List<MainListItem> items = new ArrayList<>();
+        items.add(new MainListItem("Navigation", "카카오내비 기본 화면 · Pleos GPS", NaviTutorialActivity.class));
+        items.add(new MainListItem("Navigation Custom", "2번 방식 · 직접 구성한 화면 · Pleos GPS", CustomNaviActivity.class));
         items.add(new MainListItem("KakaoMap", "다양한 옵션으로 지도 시작, 크기 등 설정하기", KakaoMapDemoListActivity.class));
         items.add(new MainListItem("Camera", "카메라 확대/축소, 방향, 각도 설정을 통해 지도 움직이기", CameraDemoListActivity.class));
         items.add(new MainListItem("Label", "지도에 Label 그리기", LabelDemoListActivity.class));
