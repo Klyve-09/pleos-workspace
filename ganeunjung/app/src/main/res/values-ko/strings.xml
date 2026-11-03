@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">가는중</string>
-    <string name="app_description">가족의 여정을 함께</string>
+    <string name="app_description">이동 상황에 맞는 추천</string>
     <string name="journey_ready_title">여정을 준비해요</string>
     <string name="journey_ready_body">아직 시작한 여정이 없어요.\n함께 가는 길을 편안하게 준비할게요.</string>
     <string name="card_loading">여정을 준비하고 있어요</string>

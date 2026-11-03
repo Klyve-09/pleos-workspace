@@ -3,9 +3,6 @@
 /downloads/
 /logs/
 
-# 공식 샘플 클론 (참고용, 별도 git 저장소)
-/samples/
-
 # 제출 서류 (서명한 동의서, 팀원 연락처 등 개인정보)
 /submission/
 
@@ -29,3 +26,6 @@ captures/
 
 # 원격 샘플의 로컬 설정
 sample/A2UI-Android/android_compose/local.properties
+sample/androidify/gradle/gradle-daemon-jvm.properties
+.gitignore
+sample/droidkaigi2026-a2ui/a2ui-compose-labs/gradle/gradle-daemon-jvm.properties

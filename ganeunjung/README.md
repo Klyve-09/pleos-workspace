@@ -75,7 +75,7 @@ keyAlias=<로컬에서 설정>
 keyPassword=<로컬에서 설정>
 ```
 
-`storeFile`은 절대 경로, `~/`로 시작하는 경로, 저장소 루트 기준 상대 경로를 지원합니다. 키스토어 보관 위치는 저장소 규칙의 `~/.local/share/pleos/release/`를 사용합니다.
+`storeFile`은 절대 경로, `~/`로 시작하는 경로, 저장소 루트 기준 상대 경로를 지원합니다.
 
 ```sh
 # 서명 설정이 없으면 unsigned APK로 빌드 검증만 합니다.

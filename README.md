@@ -1,6 +1,6 @@
 # 가는중
 
-가족이 장거리를 이동할 때 거리와 차량 상태에 맞춰 필요한 일을 제안하는 차량용 앱입니다.
+가는중은 여행이나 출근처럼 지금 이동 상황에 맞는 내용을 추천하는 차량용 맞춤 추천 앱입니다.
 
 현대자동차그룹 차량용 앱 개발 공모전 출품작입니다. Pleos Connect에서 동작합니다.
 
@@ -8,18 +8,14 @@
 
 ## APK
 
-- 제출용: `apk/팀명_가는중_release.apk` (릴리스 서명과 팀명 설정 후 생성)
-- 개발용: `ganeunjung/app/build/outputs/apk/debug/app-debug.apk`
+현재는 debug APK로만 빌드합니다. 빌드 결과는 `ganeunjung/app/build/outputs/apk/debug/app-debug.apk`에 생성되며 git에는 포함되지 않습니다.
 
-제출용 release APK는 아직 없습니다. 서명 설정과 빌드 방법은 [메인 프로젝트 안내](ganeunjung/README.md)를 봅니다.
+release APK는 아직 없습니다. 서명 설정과 빌드 방법은 [메인 프로젝트 안내](ganeunjung/README.md)를 봅니다.
 
 ## 실행 방법
 
 1. Pleos Connect v2.1.0 에뮬레이터(Android 14, API 34)를 Cold boot로 실행합니다.
-2. `adb install -r apk/팀명_가는중_release.apk`로 설치합니다.
-3. 앱 런처에서 **가는중**을 실행합니다.
-
-소스에서 빌드하려면 다음 명령을 사용합니다.
+2. 아래 명령으로 debug APK를 빌드하고 설치한 뒤 실행합니다. 앱 런처에서 **가는중**을 눌러 실행할 수도 있습니다.
 
 ```bash
 cd ganeunjung
