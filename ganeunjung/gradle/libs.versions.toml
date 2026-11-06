@@ -8,6 +8,7 @@ composeBom = "2026.09.00"
 # A2UI alpha01 requires Compose 1.13.0-alpha03; align preview and tests with that runtime.
 composeUi = "1.13.0-alpha03"
 coreKtx = "1.19.1"
+splashscreen = "1.2.0"
 activityCompose = "1.13.0"
 lifecycle = "2.11.0"
 vehicle = "2.3.2"
@@ -19,6 +20,7 @@ testRunner = "1.7.0"
 
 [libraries]
 androidx-core-ktx = { module = "androidx.core:core-ktx", version.ref = "coreKtx" }
+androidx-core-splashscreen = { module = "androidx.core:core-splashscreen", version.ref = "splashscreen" }
 androidx-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "activityCompose" }
 androidx-lifecycle-runtime-compose = { module = "androidx.lifecycle:lifecycle-runtime-compose", version.ref = "lifecycle" }
 androidx-lifecycle-viewmodel-compose = { module = "androidx.lifecycle:lifecycle-viewmodel-compose", version.ref = "lifecycle" }

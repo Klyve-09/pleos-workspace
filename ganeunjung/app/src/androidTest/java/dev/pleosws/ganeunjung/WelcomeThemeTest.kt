@@ -24,6 +24,19 @@ class WelcomeThemeTest {
     val compose = createAndroidComposeRule<MainActivity>()
 
     @Test
+    fun recreatingActivityReturnsToWelcomeAfterStartup() {
+        compose.waitUntil(timeoutMillis = 10_000) {
+            compose.onAllNodesWithTag("welcome-a2ui").fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.activityRule.scenario.recreate()
+        compose.waitUntil(timeoutMillis = 10_000) {
+            compose.onAllNodesWithTag("welcome-a2ui").fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onNodeWithTag("welcome-a2ui").assertIsDisplayed()
+        compose.onNodeWithText(compose.activity.getString(R.string.journey_ready_title)).assertIsDisplayed()
+    }
+
+    @Test
     fun sharedScreenPresentationKeepsTheWelcomeA2uiContentReadable() {
         val title = compose.activity.getString(R.string.journey_ready_title)
         compose.waitUntil(timeoutMillis = 10_000) {

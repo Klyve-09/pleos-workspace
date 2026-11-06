@@ -2,6 +2,55 @@
 
 현재 공통 디자인 소스는 저장소 루트의 `pleos/designsystem/`에 있으며, 가는중과 디자인 카탈로그가 `:pleos:designsystem`으로 함께 사용합니다. [공통 모듈 안내](../../pleos/designsystem/README.md)와 [ADR 0006](../../docs/adr/0006-shared-pleos-modules.md)을 봅니다. 아래의 이전 검증 기록에 나오는 `core:designsystem`과 AAR 경로는 당시 구조입니다.
 
+## 스플래시 화면 — 2026-11-07
+
+Gallery·Androidify의 시스템 스플래시/앱 내부 벡터 재생 구조를 참고해 가는중 전용 시작 화면을 추가했습니다. `core-splashscreen` 1.2.0, `Theme.Ganeunjung.Starting`, 경로를 그리고 출발점을 표시하는 900ms 벡터를 사용합니다. 코드와 리소스는 앱의 `startup/`과 `res/`에 두며 샘플 프로젝트에 의존하지 않습니다.
+
+- 일반 Android 12 이상은 시스템 재생 후 180ms 페이드로 종료합니다. 시스템 재생이 시작되면 그 아래 앱 재생을 끝내 반복을 피합니다. 종료 리스너가 생략되면 1.5초 후 앱 화면으로 진행합니다.
+- Android 9~11과 차량 기기는 `AppSplashScreen`에서 같은 벡터를 직접 재생합니다. 차량 런처의 시작 창 표시 여부에 의존하지 않습니다. 완료 콜백과 2초 타임아웃을 사용하고 화면 해제 시 콜백과 애니메이션을 정리합니다.
+- `StartupViewModel`로 화면 재생성과 새 프로세스의 태스크 복원을 구분합니다. 화면 회전에는 반복하지 않고, 프로세스를 종료했다 다시 실행하면 스플래시를 재생합니다.
+- 스플래시가 끝난 뒤 메인을 조립하므로 기존 하늘색 배경 진입 효과가 이어집니다. 시스템 애니메이션이 꺼져 있으면 앱 스플래시를 생략합니다. 주간·야간 배경은 앱 테마와 같습니다.
+
+```sh
+source scripts/env.sh
+ANDROID_SERIAL=emulator-5554 ./ganeunjung/gradlew -p ganeunjung --no-daemon --max-workers=2 \
+  :app:assembleDebug :app:lintDebug :app:connectedDebugAndroidTest
+```
+
+- **BUILD SUCCESSFUL**. Lint 오류 0개, 기존 경고 13개입니다.
+- Pleos 에뮬레이터 UI 테스트 **2개 통과**: 기존 A2UI 표시·폰트·간격 검증과 Activity 재생성 후 메인 표시를 확인했습니다.
+- Galaxy Tab SM-T725N / Android 11(API 30), Pleos Connect v2.1.0 / Android 14(API 34)에서 최종 APK를 설치했습니다. 강제 종료 후 주간·야간 실행 녹화에서 경로 애니메이션과 메인 배경 효과가 순서대로 보이는 것을 확인했습니다.
+- 두 기기 모두 `animator_duration_scale=0`에서 메인으로 진행하며 앱 크래시와 A2UI 오류 로그가 없었습니다. 검증 후 주간·기본 애니메이션 배율 1.0으로 두고 최종 APK를 실행했습니다.
+
+실행 검증은 앱 내부 재생 경로입니다. 일반 Android 12 이상 기기의 네이티브 스플래시 재생과 API 28~29는 이번 실행 범위에 포함하지 않았습니다. 로그·녹화·원본 화면은 `/tmp/ganeunjung-splash/`에 보관했습니다.
+
+![주간 스플래시](screenshots/splash-light.png)
+
+![야간 스플래시](screenshots/splash-dark.png)
+
+## 메인 배경 진입 애니메이션 — 2026-11-07
+
+메인 화면의 카드 뒤에 둥근 마름모 벡터 배경을 추가했습니다. `ui/home/HomeBackground.kt`에서 진입 시 2초 동안 회전 40°→0°, 크기 40%→100%, 투명도 0→100%를 적용하고 멈춥니다. 공통 테마의 파란색(`informativePositive`)을 12% 불투명도로 사용하며 35dp 블러를 적용합니다.
+
+배경은 스크롤 콘텐츠와 분리하고 창의 짧은 변을 기준으로 크기를 계산합니다. 벡터와 화면 조립은 앱에 두며, 샘플 프로젝트 의존성과 공통 디자인 모듈 변경은 없습니다. 장식 이미지는 접근성 읽기 대상에서 제외했습니다.
+
+```sh
+source scripts/env.sh
+ANDROID_SERIAL=emulator-5554 ./ganeunjung/gradlew -p ganeunjung --no-daemon --max-workers=2 \
+  :app:assembleDebug :app:lintDebug :app:connectedDebugAndroidTest
+```
+
+- **BUILD SUCCESSFUL**. 기존 메인 화면 UI 테스트 1개 통과: A2UI 카드 표시, 공통 폰트·글자 크기·제목 간격을 확인했습니다.
+- Lint 오류 0개, 기존 경고 13개입니다.
+- Pleos Connect v2.1.0 / API 34 / 2560×1440 / density 160에서 설치·실행했습니다. 앱 창 1682×1210에서 주간·야간 배경과 카드·글자의 표시를 확인했습니다.
+- 진입 녹화에서 회전·확대·등장 후 배경이 멈추는 것을 확인했습니다. 테마 확인 후 에뮬레이터는 원래 주간 설정으로 복원했습니다.
+
+다른 창 크기와 API 28~30의 블러 대체 표시는 이번 실행 검증 범위에 포함하지 않았습니다. 빌드 로그·진입 녹화·원본 화면은 `/tmp/ganeunjung-home-background/`에 보관했습니다.
+
+![주간 메인 배경](screenshots/home-background-light.png)
+
+![야간 메인 배경](screenshots/home-background-dark.png)
+
 ## 공통 라이브러리 통합 — 2026-11-07
 
 `pleos/designsystem` 통합 후 가는중의 debug 빌드·Lint, 공통 색상 단위 테스트 5개와 Pleos 에뮬레이터 UI 테스트 1개가 통과했습니다. Lint 오류는 0개이며 앱 경고 13개, 공통 모듈 경고 0개입니다. 디자인 샘플도 같은 소스로 빌드·검증했습니다. 명령과 두 소비자의 결과, 실제 실행·폰트 번들 확인은 [공통 모듈 검증 기록](../../pleos/designsystem/docs/verification.md)을 봅니다.

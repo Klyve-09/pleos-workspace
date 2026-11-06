@@ -1,6 +1,7 @@
 package dev.pleosws.ganeunjung.ui
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -27,6 +28,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.pleosws.designsystem.theme.PleosSpacing
 import dev.pleosws.designsystem.theme.PleosTextStyles
 import dev.pleosws.ganeunjung.R
+import dev.pleosws.ganeunjung.ui.home.HomeBackground
 import dev.pleosws.ganeunjung.ui.home.HomeViewModel
 
 @Composable
@@ -42,47 +44,50 @@ fun GaneunjungApp(viewModel: HomeViewModel = viewModel()) {
     }
 
     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-        Column(
-            modifier = Modifier
-                .safeDrawingPadding()
-                .verticalScroll(rememberScrollState())
-                .padding(PleosSpacing.panel),
-            verticalArrangement = Arrangement.spacedBy(PleosSpacing.section),
-        ) {
-            Column(verticalArrangement = Arrangement.spacedBy(PleosSpacing.heading)) {
-                Text(stringResource(R.string.app_name), style = PleosTextStyles.heading)
-                Text(
-                    stringResource(R.string.app_description),
-                    style = PleosTextStyles.supporting,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = MaterialTheme.shapes.large,
-                color = MaterialTheme.colorScheme.surface,
+        Box(modifier = Modifier.fillMaxSize()) {
+            HomeBackground()
+            Column(
+                modifier = Modifier
+                    .safeDrawingPadding()
+                    .verticalScroll(rememberScrollState())
+                    .padding(PleosSpacing.panel),
+                verticalArrangement = Arrangement.spacedBy(PleosSpacing.section),
             ) {
-                Column(
-                    modifier = Modifier.padding(PleosSpacing.panel),
-                    verticalArrangement = Arrangement.spacedBy(PleosSpacing.paragraph),
+                Column(verticalArrangement = Arrangement.spacedBy(PleosSpacing.heading)) {
+                    Text(stringResource(R.string.app_name), style = PleosTextStyles.heading)
+                    Text(
+                        stringResource(R.string.app_description),
+                        style = PleosTextStyles.supporting,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = MaterialTheme.shapes.large,
+                    color = MaterialTheme.colorScheme.surface,
                 ) {
-                    when {
-                        hasRenderingError -> {
-                            Text(
-                                welcomeTitle,
-                                style = PleosTextStyles.section,
+                    Column(
+                        modifier = Modifier.padding(PleosSpacing.panel),
+                        verticalArrangement = Arrangement.spacedBy(PleosSpacing.paragraph),
+                    ) {
+                        when {
+                            hasRenderingError -> {
+                                Text(
+                                    welcomeTitle,
+                                    style = PleosTextStyles.section,
+                                )
+                                Text(
+                                    welcomeBody,
+                                    style = PleosTextStyles.body,
+                                )
+                            }
+                            surfaces.isEmpty() -> CircularProgressIndicator(
+                                modifier = Modifier.semantics { contentDescription = loadingDescription },
                             )
-                            Text(
-                                welcomeBody,
-                                style = PleosTextStyles.body,
-                            )
-                        }
-                        surfaces.isEmpty() -> CircularProgressIndicator(
-                            modifier = Modifier.semantics { contentDescription = loadingDescription },
-                        )
-                        else -> surfaces.forEach { surface ->
-                            key(surface.id) {
-                                A2uiSurface(surfaceModel = surface, modifier = Modifier.testTag("welcome-a2ui"))
+                            else -> surfaces.forEach { surface ->
+                                key(surface.id) {
+                                    A2uiSurface(surfaceModel = surface, modifier = Modifier.testTag("welcome-a2ui"))
+                                }
                             }
                         }
                     }
