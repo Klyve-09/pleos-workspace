@@ -25,10 +25,14 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import com.android.developers.androidify.navigation.MainNavigation
+import com.android.developers.androidify.startup.LegacySplashScreen
 import com.android.developers.androidify.theme.AndroidifyTheme
 import com.android.developers.androidify.util.LocalOcclusion
 import dagger.hilt.android.AndroidEntryPoint
@@ -48,6 +52,9 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             AndroidifyTheme {
+                var showLegacySplash by rememberSaveable {
+                    mutableStateOf(Build.VERSION.SDK_INT < Build.VERSION_CODES.S)
+                }
                 enableEdgeToEdge(
                     statusBarStyle = SystemBarStyle.light(
                         Color.Transparent.toArgb(),
@@ -59,7 +66,11 @@ class MainActivity : ComponentActivity() {
                     ),
                 )
                 CompositionLocalProvider(LocalOcclusion provides isWindowOccluded) {
-                    MainNavigation()
+                    if (showLegacySplash) {
+                        LegacySplashScreen(onFinished = { showLegacySplash = false })
+                    } else {
+                        MainNavigation()
+                    }
                 }
             }
         }
