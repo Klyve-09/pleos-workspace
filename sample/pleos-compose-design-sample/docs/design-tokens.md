@@ -20,6 +20,7 @@
 - `primary`와 `secondary`는 가독성 있는 중립 강조색을 사용합니다. Basic 버튼의 5% alpha 채움은 전용 `buttonBasic`/`neutral`에 유지하며 Material의 전경 역할 `secondary`로 쓰지 않습니다.
 - `tertiary`, `error`, 활성 `outline`은 원본 positive·negative·보조 텍스트에서 출발합니다. 기본 표면·화면 배경·`surface_high` 세 배경에서 각각 4.5:1을 만족할 때까지 주간은 진한 중립색, 야간은 흰색 방향으로 최소 단계 보정합니다. 채움 위 글자색은 밝고 어두운 대비색 중 더 읽기 쉬운 색을 선택합니다. 비활성 상태와 장식 경계는 별도 역할입니다.
 - Material의 `surfaceDim`/`surfaceBright`/`surfaceContainer*`도 Pleos 중립 척도로 명시해 기본 Material 색상이 섞이지 않도록 합니다.
+- 테마가 바뀌어도 유지되는 Material의 `*Fixed` 역할 12개도 명시합니다. 주간 팔레트의 중립 표면·파랑과 대비색을 재사용하며, 값이 주간·야간에 같고 콘텐츠 쌍이 4.5:1을 만족하는지 검사합니다. 이 연결은 Material 확장 정책입니다.
 - 모서리 역할 extraSmall/small/medium/large/extraLarge는 16/16/24/32/32dp로 연결합니다. 기존 컨트롤에서 가져온 샘플 공통 정책이며, 공식 문서의 모든 컴포넌트가 이 역할을 강제한다는 뜻은 아닙니다.
 - 기본 Typography 크기·행간은 아래 표를 유지합니다. Expressive 강조 역할도 Asta Sans·같은 크기·행간을 사용하며, Headline/Title 800, Body 700, Label 500으로 강조합니다. Body/Label의 숫자 굵기는 Material 역할을 위한 샘플 확장값이며 공식 Strong의 숫자 해석으로 주장하지 않습니다.
 - 초기 모션은 `MotionScheme.standard()`입니다. 주행 허용이나 시선 유도 애니메이션을 테마가 결정하지 않습니다.

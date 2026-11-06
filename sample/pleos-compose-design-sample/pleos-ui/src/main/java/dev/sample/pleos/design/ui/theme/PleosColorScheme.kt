@@ -18,6 +18,8 @@ private fun materialColors(darkTheme: Boolean): ColorScheme {
     val tertiary = readableAccent(colors.informativePositive, accentTarget, surfaces)
     val error = readableAccent(colors.error, accentTarget, surfaces)
     val outline = readableAccent(colors.onSurfaceTertiary, accentTarget, surfaces)
+    // Material fixed roles keep the same values across day/night; use the guide's light palette.
+    val fixed = pleosColors(darkTheme = false)
     val base = if (darkTheme) darkColorScheme() else lightColorScheme()
     return base.copy(
         primary = colors.primary,
@@ -57,6 +59,18 @@ private fun materialColors(darkTheme: Boolean): ColorScheme {
         errorContainer = colors.error.copy(alpha = .12f),
         onErrorContainer = colors.onSurface,
         scrim = StaticDark,
+        primaryFixed = fixed.surfaceVariant,
+        primaryFixedDim = fixed.surfaceAccent,
+        onPrimaryFixed = StaticDark,
+        onPrimaryFixedVariant = fixed.primary,
+        secondaryFixed = fixed.surfaceVariant,
+        secondaryFixedDim = fixed.surfaceAccent,
+        onSecondaryFixed = StaticDark,
+        onSecondaryFixedVariant = fixed.primary,
+        tertiaryFixed = fixed.informativePositive,
+        tertiaryFixedDim = lerp(fixed.informativePositive, StaticDark, .10f),
+        onTertiaryFixed = StaticLight,
+        onTertiaryFixedVariant = StaticLight,
     )
 }
 

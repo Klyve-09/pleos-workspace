@@ -1,6 +1,6 @@
 # ganeunjung — 가는중 Android 프로젝트
 
-Android Studio에서 이 폴더를 엽니다. 프로젝트 이름은 `ganeunjung`, 모듈은 `app`, 앱 ID는 `dev.pleosws.ganeunjung`입니다. `sample/`과 `prototypes/`의 파일을 빌드에 참조하지 않는 독립 프로젝트입니다.
+Android Studio에서 이 폴더를 엽니다. 프로젝트 이름은 `ganeunjung`, 앱 모듈은 `app`, 공통 디자인 모듈은 `core:designsystem`, 앱 ID는 `dev.pleosws.ganeunjung`입니다. `sample/`과 `prototypes/`의 파일을 빌드에 참조하지 않는 독립 프로젝트입니다.
 
 ## 빌드·실행
 
@@ -22,6 +22,12 @@ adb shell am start -n dev.pleosws.ganeunjung/.MainActivity
 ```
 
 실행 대상은 Pleos Connect v2.1.0(API 34) 에뮬레이터입니다. `compileSdk 37.1`은 A2UI의 빌드 요구사항이며, `minSdk 28`과 `targetSdk 35`는 별도로 유지합니다. APK에 ABI 필터를 두지 않아 arm64와 x86_64 에뮬레이터에서 같은 앱 코드를 사용합니다.
+
+디자인 기반은 검증한 Pleos 디자인 샘플에서 옮긴 `core:designsystem`입니다. Compose BOM 2026.09.00과 Material 3 1.5.0-rc01을 사용하며, `MaterialExpressiveTheme`에 원본 팔레트·대비 보정·Asta Sans·모서리·standard 모션을 연결합니다. Material 3 RC는 안정 버전과 구분합니다.
+
+A2UI는 기존 1.0.0-alpha01과 메시지·액션 범위를 유지합니다. 이 라이브러리의 최소 의존성으로 Compose UI·Foundation·Runtime·Animation은 BOM 기본값보다 높은 1.13.0-alpha03이 선택됩니다. Preview·Tooling·UI 테스트도 이 버전에 맞춥니다. 최신 A2UI API로의 전환과 개별 Pleos 컴포넌트 연결은 후속 단계입니다.
+
+디자인 이관의 빌드·테스트·실행 결과는 [검증 기록](docs/verification.md)을 봅니다.
 
 ## 언어 리소스
 
@@ -47,8 +53,14 @@ ganeunjung/
 │       │       ├── cards/WelcomeCardMessages.kt
 │       │       ├── home/HomeViewModel.kt
 │       │       └── theme/GaneunjungTheme.kt
-│       ├── assets/licenses/AstaSans-OFL.txt
 │       └── res/
+├── core/designsystem/
+│   ├── build.gradle.kts
+│   └── src/
+│       ├── main/java/dev/pleosws/designsystem/theme/
+│       ├── main/res/font/asta_sans_variable.ttf
+│       ├── main/assets/licenses/AstaSans-OFL.txt
+│       └── test/
 ├── gradle/libs.versions.toml
 ├── gradle/wrapper/
 ├── build.gradle.kts
@@ -60,7 +72,8 @@ ganeunjung/
 - `PleosSession`: Vehicle·NaviHelper 연결과 정리, 권한이 이미 허용된 경우의 FusedLocation 연결을 담당합니다. SDK별 초기화 실패를 따로 처리합니다. 위치 권한 요청, 신호 조회·구독, 차량 제어, 모의 GPS 주입은 하지 않습니다.
 - `HomeViewModel`: A2UI 메시지 처리와 카드 상태를 관리합니다. 앱이 조립한 로컬 환영 카드를 렌더링하며, 렌더링 오류 시 기본 Compose 텍스트를 표시합니다.
 - `WelcomeCardMessages`: A2UI v0.9.1 메시지를 조립합니다. 모델이 UI를 생성하지 않는 [ADR 0001](../docs/adr/0001-judgment-pipeline.md)을 따릅니다.
-- `GaneunjungTheme`: Pleos Compose 디자인 샘플을 참고한 독립 테마입니다. 주간·야간 색상과 Asta Sans를 사용하며, 폰트 라이선스를 APK에 포함합니다.
+- `GaneunjungTheme`: 앱 내부 공통 모듈의 `PleosTheme`을 감쌉니다. 원본 색상과 Material 역할을 분리하고, 주간·야간 색상·기본/강조 Asta Sans·모서리·모션을 공유합니다. 기존 A2UI 텍스트도 이 테마를 상속합니다.
+- `core:designsystem`: Vehicle·A2UI와 독립적인 Android 라이브러리입니다. 필요한 테마 기반만 샘플에서 옮겼으며, 폰트와 OFL 라이선스를 APK에 제공합니다. [모듈 안내](core/designsystem/README.md)를 봅니다.
 
 현재 화면은 시작한 여정이 없는 상태만 보여 줍니다. 규칙 엔진, Jev 중계 서버, 여정·차량 데이터 모델, 경로 선택, 음성, 주행 중 화면 제한은 이후 기능에서 구현합니다. 주행 허용을 뜻하는 `distractionOptimized`는 선언하지 않았습니다. 기능을 추가할 때는 루트 [GLOSSARY](../GLOSSARY.md)와 [ADR](../docs/adr/)을 따릅니다.
 

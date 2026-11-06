@@ -19,3 +19,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "ganeunjung"
 include(":app")
+include(":core:designsystem")

@@ -19,6 +19,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -79,7 +80,9 @@ fun GaneunjungApp(viewModel: HomeViewModel = viewModel()) {
                             modifier = Modifier.semantics { contentDescription = loadingDescription },
                         )
                         else -> surfaces.forEach { surface ->
-                            key(surface.id) { A2uiSurface(surfaceModel = surface) }
+                            key(surface.id) {
+                                A2uiSurface(surfaceModel = surface, modifier = Modifier.testTag("welcome-a2ui"))
+                            }
                         }
                     }
                 }

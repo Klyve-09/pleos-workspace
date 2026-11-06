@@ -13,6 +13,8 @@ adb shell am start -n dev.pleosws.ganeunjung/.MainActivity
 
 메인 앱은 A2UI와 함께 빌드하기 위해 Gradle 9.8.0 / AGP 9.4.1 / Kotlin 2.4.20 / compileSdk 37.1을 사용합니다. JDK 17과 Android SDK Platform 37.1, Build Tools 36.0.0이 필요하며, 실행 대상은 Pleos Connect API 34입니다. SDK 경로는 `ANDROID_HOME` 또는 `ganeunjung/local.properties`의 `sdk.dir`로 설정합니다. macOS 기본 SDK 경로는 `~/Library/Android/sdk`, Linux는 `~/Android/Sdk`입니다.
 
+공통 Expressive 테마는 앱 내부의 `core:designsystem` 모듈에 있습니다. 디자인 샘플에서 검증한 기반을 코드로 옮겼으며 `sample/`을 빌드로 참조하지 않습니다. 이관 범위와 검증 결과는 [가는중 검증 기록](../ganeunjung/docs/verification.md)을 봅니다.
+
 공식 Vehicle 샘플과 Compose 디자인 샘플도 Gradle 9.8.0 / AGP 9.4.1 / Kotlin Compose plugin 2.4.20 / compileSdk 37.1 / JDK 17로 정렬했습니다. Pleos 문서가 요구하는 minSdk 28 이상을 적용하고, targetSdk 35와 실행 대상 API 34는 별도로 유지합니다. Vehicle SDK는 공식 문서의 2.3.2입니다. Compose BOM 2026.09.00을 공통으로 사용하며 Vehicle 샘플은 안정 Material 3 1.4.0, 디자인 샘플은 Expressive API를 위한 Material 3 1.5.0-rc01을 사용합니다. 각 샘플의 `docs/verification.md`에 검증 결과가 있습니다.
 
 아래는 공식 샘플의 실행 방법과 기존 검증 기록입니다. `scripts/run-sample.sh`는 샘플용이며, 메인 앱에는 위 명령을 사용합니다.
