@@ -13,7 +13,9 @@ adb shell am start -n dev.pleosws.ganeunjung/.MainActivity
 
 메인 앱은 A2UI와 함께 빌드하기 위해 Gradle 9.8.0 / AGP 9.4.1 / Kotlin 2.4.20 / compileSdk 37.1을 사용합니다. JDK 17과 Android SDK Platform 37.1, Build Tools 36.0.0이 필요하며, 실행 대상은 Pleos Connect API 34입니다. SDK 경로는 `ANDROID_HOME` 또는 `ganeunjung/local.properties`의 `sdk.dir`로 설정합니다. macOS 기본 SDK 경로는 `~/Library/Android/sdk`, Linux는 `~/Android/Sdk`입니다.
 
-아래는 기존 공식 샘플의 환경과 검증 기록입니다. `scripts/run-sample.sh`는 샘플용이며, 메인 앱에는 위 명령을 사용합니다.
+공식 Vehicle 샘플과 Compose 디자인 샘플도 Gradle 9.8.0 / AGP 9.4.1 / Kotlin Compose plugin 2.4.20 / compileSdk 37.1 / JDK 17로 정렬했습니다. Pleos 문서가 요구하는 minSdk 28 이상을 적용하고, targetSdk 35와 실행 대상 API 34는 별도로 유지합니다. Vehicle SDK는 공식 문서의 2.3.2입니다. Compose BOM 2026.09.00을 공통으로 사용하며 Vehicle 샘플은 안정 Material 3 1.4.0, 디자인 샘플은 Expressive API를 위한 Material 3 1.5.0-rc01을 사용합니다. 각 샘플의 `docs/verification.md`에 검증 결과가 있습니다.
+
+아래는 공식 샘플의 실행 방법과 기존 검증 기록입니다. `scripts/run-sample.sh`는 샘플용이며, 메인 앱에는 위 명령을 사용합니다.
 
 ## 실행
 
@@ -46,7 +48,7 @@ Android Studio의 실행 대상은 **Pleos Connect v2.1.0** 또는 **Pleos_Conne
 
 ## 설정 시 주의할 점
 
-Android Studio에 포함된 Java 25는 이 샘플의 Gradle 8.10.2와 호환되지 않습니다. IDE 자체는 기본 런타임으로 실행하고, **Settings → Build, Execution, Deployment → Build Tools → Gradle → Gradle JDK**는 `temurin-17`을 사용합니다.
+검증한 Gradle 실행 환경은 JDK 17입니다. IDE 자체는 기본 런타임으로 실행하고, **Settings → Build, Execution, Deployment → Build Tools → Gradle → Gradle JDK**는 `temurin-17`을 사용합니다.
 
 Pleos VHAL을 사용하려면 Cold boot가 필요합니다. 제공한 실행 스크립트는 Quick Boot 스냅샷 복원을 사용하지 않습니다.
 

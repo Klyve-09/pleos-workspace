@@ -32,7 +32,7 @@ fun PleosTextField(
         supportingText = supportingText?.let { { Text(it, style = MaterialTheme.typography.labelSmall) } },
         colors = OutlinedTextFieldDefaults.colors(
             focusedTextColor = colors.onSurface, unfocusedTextColor = colors.onSurface,
-            focusedBorderColor = colors.onSurface, unfocusedBorderColor = colors.border,
+            focusedBorderColor = colors.onSurface, unfocusedBorderColor = MaterialTheme.colorScheme.outline,
             cursorColor = colors.onSurface,
             focusedContainerColor = colors.surface, unfocusedContainerColor = colors.surface,
         ),

@@ -89,14 +89,20 @@ read was 0; no test subscriptions were left running.
 
 ## Requirements
 
-- Android Studio with Android SDK Platform 35
+- Android Studio with Android SDK Platform 37.1 and Build Tools 36.0.0
 - JDK 17
-- Android 6.0 (API 23) or later
+- Android 9 (API 28) or later, as required by the Pleos development environment guide
 - A Pleos device or emulator containing a compatible Vehicle Service
 - Vehicle SDK `2.3.2`
 
 The app cannot exercise vehicle properties on a standard Android phone image because
 Pleos Vehicle Service is not available there.
+
+### Workspace dependency baseline (2026-11-06)
+
+This local copy follows the [official Pleos environment requirements](https://document.pleos.ai/docs/connect/guide/getting-started/application-development/setup-connect-sdk-emulator) and [Vehicle SDK dependency guide](https://document.pleos.ai/docs/pleos-only/connect-sdk-pleos/Vehicle/project-setup). The guide requires minSdk 28 or later and specifies Vehicle 2.3.2; these take precedence over older values in the upstream sample.
+
+The build uses Gradle 9.8.0, AGP 9.4.1 with built-in Kotlin, Kotlin Compose plugin/reflection 2.4.20, and JDK/JVM 17. AndroidX Core 1.19.1, Lifecycle 2.11.0, Activity 1.13.0, and stable Compose BOM 2026.09.00 (Compose 1.12.1 / Material 3 1.4.0) are pinned. `compileSdk 37.1` satisfies these libraries' build requirements; `targetSdk 35` and the Pleos Connect v2.1.0 / API 34 runtime remain separate settings. M3 Expressive is introduced in the separate Compose design sample.
 
 ## Dependency
 

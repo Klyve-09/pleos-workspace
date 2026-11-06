@@ -40,7 +40,7 @@ fun PleosSwitch(
             checked = checked, onCheckedChange = null, enabled = enabled,
             colors = SwitchDefaults.colors(
                 checkedTrackColor = colors.primary, checkedThumbColor = colors.onPrimary,
-                uncheckedTrackColor = colors.neutral, uncheckedBorderColor = colors.border,
+                uncheckedTrackColor = colors.neutral, uncheckedBorderColor = MaterialTheme.colorScheme.outline,
                 uncheckedThumbColor = colors.onSurfaceVariant,
             ),
         )

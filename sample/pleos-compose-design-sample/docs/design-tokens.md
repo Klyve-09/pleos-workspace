@@ -11,7 +11,20 @@
 - [Button 표](https://document.pleos.ai/assets/images/system-color-button-7fe4b0136b1e45f7264ce44b7297c896.png), [Text 표](https://document.pleos.ai/assets/images/system-color-text-e7366a153c7953a16d9d7939a9ce2b25.png)
 - [Informative 표](https://document.pleos.ai/assets/images/system-color-informative-ef19e6a5596f00f102603ca3413577e3.png)
 
-확인일: 2026-10-30.
+원본 확인일: 2026-10-30. Material 역할 보완: 2026-11-06.
+
+## Material 3 Expressive 적용 규칙 (2026-11-06)
+
+`PleosColors.kt`의 원본 HEX·별칭과 `PleosTheme.colors`는 보존합니다. `PleosColorScheme.kt`는 Material 역할을 따로 정의합니다. 공식 색상표와 일치하는 원시 색을 모든 배경의 글자색으로 사용할 수 있다는 의미는 아닙니다.
+
+- `primary`와 `secondary`는 가독성 있는 중립 강조색을 사용합니다. Basic 버튼의 5% alpha 채움은 전용 `buttonBasic`/`neutral`에 유지하며 Material의 전경 역할 `secondary`로 쓰지 않습니다.
+- `tertiary`, `error`, 활성 `outline`은 원본 positive·negative·보조 텍스트에서 출발합니다. 기본 표면·화면 배경·`surface_high` 세 배경에서 각각 4.5:1을 만족할 때까지 주간은 진한 중립색, 야간은 흰색 방향으로 최소 단계 보정합니다. 채움 위 글자색은 밝고 어두운 대비색 중 더 읽기 쉬운 색을 선택합니다. 비활성 상태와 장식 경계는 별도 역할입니다.
+- Material의 `surfaceDim`/`surfaceBright`/`surfaceContainer*`도 Pleos 중립 척도로 명시해 기본 Material 색상이 섞이지 않도록 합니다.
+- 모서리 역할 extraSmall/small/medium/large/extraLarge는 16/16/24/32/32dp로 연결합니다. 기존 컨트롤에서 가져온 샘플 공통 정책이며, 공식 문서의 모든 컴포넌트가 이 역할을 강제한다는 뜻은 아닙니다.
+- 기본 Typography 크기·행간은 아래 표를 유지합니다. Expressive 강조 역할도 Asta Sans·같은 크기·행간을 사용하며, Headline/Title 800, Body 700, Label 500으로 강조합니다. Body/Label의 숫자 굵기는 Material 역할을 위한 샘플 확장값이며 공식 Strong의 숫자 해석으로 주장하지 않습니다.
+- 초기 모션은 `MotionScheme.standard()`입니다. 주행 허용이나 시선 유도 애니메이션을 테마가 결정하지 않습니다.
+
+색상 대비는 `PleosColorSchemeTest`에서 주간·야간의 콘텐츠 쌍과 위 세 표면의 accent 전경을 검사합니다. 임의의 모든 배경·투명도 조합이나 실제 디스플레이의 물리 가독성을 보장하는 검증은 아닙니다.
 
 ## 원시 팔레트
 

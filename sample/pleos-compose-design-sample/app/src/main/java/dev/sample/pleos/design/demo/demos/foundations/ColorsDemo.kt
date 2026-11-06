@@ -30,6 +30,7 @@ private data class InspectedColor(
     val token: String,
     val color: Color,
     val use: String,
+    val expression: String = "PleosTheme.colors.$name",
 )
 
 @Composable
@@ -37,6 +38,7 @@ fun ColorsDemo() {
     var groupIndex by rememberSaveable { mutableIntStateOf(0) }
     var roleIndex by rememberSaveable { mutableIntStateOf(0) }
     val colors = PleosTheme.colors
+    val material = MaterialTheme.colorScheme
     val groups = listOf(
         listOf(
             InspectedColor("background", "배경", "background_primary → basic_50", colors.background, "화면의 기본 배경"),
@@ -62,6 +64,12 @@ fun ColorsDemo() {
             InspectedColor("error", "오류", "informative_negative → error · 샘플 역할", colors.error, "오류와 부정 상태"),
             InspectedColor("informativeAutonomousDriving", "자율주행", "informative_autonomous_driving", colors.informativeAutonomousDriving, "자율주행 상태 강조"),
         ),
+        listOf(
+            InspectedColor("error", "오류 글자·아이콘", "원본 negative에서 콘텐츠 대비 보정", material.error, "기본·배경·높은 표면에서 4.5:1 이상", "MaterialTheme.colorScheme.error"),
+            InspectedColor("tertiary", "강조 글자·아이콘", "원본 positive에서 콘텐츠 대비 보정", material.tertiary, "기본·배경·높은 표면에서 4.5:1 이상", "MaterialTheme.colorScheme.tertiary"),
+            InspectedColor("outline", "입력·선택 경계", "원본 보조 텍스트에서 콘텐츠 대비 보정", material.outline, "활성 입력·선택 컨트롤의 경계", "MaterialTheme.colorScheme.outline"),
+            InspectedColor("surfaceContainer", "Material 표면", "surface_high → Material 표면 역할", material.surfaceContainer, "Material 컴포넌트의 중립 표면", "MaterialTheme.colorScheme.surfaceContainer"),
+        ),
     )
     val roles = groups[groupIndex]
     val role = roles[roleIndex]
@@ -69,7 +77,7 @@ fun ColorsDemo() {
 
     DemoWorkbench(
         code = """
-            val color = PleosTheme.colors.${role.name}
+            val color = ${role.expression}
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -91,7 +99,7 @@ fun ColorsDemo() {
                     .background(role.color, RoundedCornerShape(16.dp))
                     .testTag("preview-color"),
             )
-            EventLabel("PleosTheme.colors.${role.name}")
+            EventLabel(role.expression)
             EventLabel("토큰: ${role.token}")
             EventLabel("ARGB: $hex · Alpha ${(role.color.alpha * 100).toInt()}%", Modifier.testTag("color-state"))
             EventLabel(role.use)
@@ -99,7 +107,7 @@ fun ColorsDemo() {
         controls = {
             ChoiceControl(
                 label = "역할 그룹",
-                options = listOf("표면", "텍스트", "버튼", "상태"),
+                options = listOf("표면", "텍스트", "버튼", "상태", "Material 적용"),
                 selectedIndex = groupIndex,
                 onSelected = {
                     groupIndex = it

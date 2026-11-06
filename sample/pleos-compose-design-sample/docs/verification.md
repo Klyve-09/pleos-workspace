@@ -1,6 +1,80 @@
 # 빌드 및 실행 확인
 
-확인일: 2026-10-30.
+최근 확인일: 2026-11-06. 아래 항목은 날짜별 검증 이력입니다.
+
+## Pleos 공식 환경 정렬과 Expressive 테마 보완 (2026-11-06)
+
+공식 Vehicle 샘플 갱신을 검증한 뒤 같은 Gradle 9.8.0 / AGP 9.4.1 / Kotlin Compose plugin 2.4.20 / JDK·JVM 17 / compileSdk 37.1 환경을 적용했습니다. minSdk 28과 targetSdk 35는 유지합니다. Compose BOM 2026.09.00으로 UI·Foundation·Runtime·Animation·Tooling 1.12.1을 선택하며, Expressive 공개 API를 위해 Material 3 1.5.0-rc01을 명시합니다. RC는 안정 버전과 구분합니다.
+
+- 공식 원본 팔레트(`PleosColors.kt`)와 Material 역할(`PleosColorScheme.kt`)을 분리했습니다. 활성 accent 전경의 대비를 보완하고, Material 표면 역할 전체를 중립 색상으로 지정했습니다.
+- Asta Sans를 기본·강조 Typography에 적용하고, 기존 컨트롤의 모서리 16/24/32dp를 공통 Shape 역할에 연결했습니다. 모션은 `MotionScheme.standard()`입니다.
+- Text Field·Checkbox·Switch의 활성 경계에 가독성 있는 outline을 적용했습니다. Colors의 ‘Material 적용’ 그룹과 Typography의 ‘Expressive 강조’에서 값을 확인할 수 있습니다.
+- 새 컴포넌트와 A2UI 연결은 추가하지 않았습니다. 25개 가이드 항목의 기존 부분 구현·어댑터·미구현 구분을 유지합니다.
+
+### 검증 결과
+
+- 앱·Android 테스트 APK·라이브러리 AAR 빌드와 앱·라이브러리 Lint: **성공**. Lint 오류 0, 앱 경고 2/정보 5, 라이브러리 경고 0입니다.
+- 주간·야간 콘텐츠 색상 쌍과 기본 표면·배경·높은 표면의 accent 전경을 검사하는 단위 테스트 **4개 통과**.
+- Pleos Connect v2.1.0 / API 34, `emulator-5554`에서 UI 테스트 **8개 통과, 실패 0, 건너뜀 0**. 기존 7개 동작과 Material 색상·강조 글꼴 확인, 화면 이동 후 상태 보존·초기화를 검증했습니다.
+- 새 UI 테스트의 첫 실행에서는 부분 문자열 비교 옵션 누락으로 1개가 실패했습니다. 실제 강조 스타일은 정상 표시됐고, 검사 옵션을 수정한 최종 전체 실행은 통과했습니다.
+- 캡처에서 색상 적용값, 강조 글꼴, 오류 입력 화면의 배치·가독성을 확인했습니다. 오류 색상은 실제 렌더링 픽셀도 보정된 역할 색과 일치합니다.
+
+검증 범위는 1682×1210 앱 창과 기본 글꼴 배율입니다. 다양한 창 크기·접근성 배율·공식 Figma 원본과의 일치 검증은 별도입니다. 최신 빌드·의존성·테스트 로그는 `/tmp/pleos-alignment-20261106/design-*`에 있습니다.
+
+![Material 적용 색상](screenshots/ssot-material-colors.png)
+
+![Expressive 강조 글꼴](screenshots/ssot-expressive-typography.png)
+
+## Material 3 Expressive 테마 기반 전환 (2026-11-06)
+
+기존 `PleosTheme`을 `MaterialExpressiveTheme`에 연결했습니다. Pleos 색상 매핑과 Asta Sans Typography를 유지하고, 상위 Material Shapes와 `MotionScheme.standard()`를 명시했습니다. 컴포넌트 API·데모·테스트 코드는 변경하지 않았으며 A2UI와 새 컴포넌트도 추가하지 않았습니다.
+
+### 빌드 환경과 의존성
+
+- 유지: Gradle 8.10.2, AGP 8.8.2, Kotlin/Compose compiler plugin 2.0.0, JDK 17, compile/target SDK 35, min SDK 28.
+- Compose BOM: 2025.08.01. 앱·라이브러리·Android 테스트에 같은 BOM을 적용했습니다.
+- Material 3: 1.5.0-alpha08을 앱과 라이브러리에 명시했습니다. Expressive 테마 API를 제공하는 알파 버전입니다.
+- 앱 `debugRuntimeClasspath`의 실제 선택 결과: UI·Foundation·Runtime·Animation·Tooling 1.9.0, Material 3 1.5.0-alpha08, Kotlin stdlib 2.0.21. 상위 Compose 버전이나 A2UI 의존성 유입은 없습니다.
+
+```sh
+./gradlew --no-daemon --max-workers=2 \
+  :app:assembleDebug :app:assembleDebugAndroidTest :pleos-ui:assembleDebug \
+  :app:lintDebug :pleos-ui:lintDebug
+ANDROID_SERIAL=emulator-5554 ./gradlew --no-daemon --max-workers=2 \
+  :app:connectedDebugAndroidTest
+```
+
+- 앱 APK·테스트 APK·라이브러리 AAR 빌드: **BUILD SUCCESSFUL**.
+- Lint: 앱 오류 0/경고 10, 라이브러리 오류 0/경고 2. 경고는 SDK·의존성 버전 안내이며, 앱에는 상태 boxing 관련 정보 5건도 표시됩니다.
+- 컴파일 시 기존 `LocalClipboardManager` 사용에 대한 deprecated 경고가 있습니다. 이번 테마 전환에서 해당 API는 변경하지 않았습니다.
+
+### 기능 확인
+
+동일한 Pleos Connect v2.1.0 / API 34 에뮬레이터에서 변경 전·후를 확인했습니다. 디스플레이는 2560×1440 / 160 DPI이고, 앱 영역은 1682×1210입니다. 실제 기기가 함께 연결되어 있어 테스트 대상을 `emulator-5554`로 제한했습니다.
+
+- 변경 전: 기존 UI 테스트 **7개 통과**.
+- 변경 후 최종 전체 실행: **7개 통과, 실패 0, 건너뜀 0**.
+- 검색·필터·상세 화면·뒤로가기·설정 보존과 초기화, 버튼·토글·입력 필드·체크박스·스위치·탭·Slider preset, 주간/야간 전환과 로딩 중 버튼 차단을 확인했습니다.
+- 추가 터치 확인: Slider를 직접 드래그해 50→73으로 값이 바뀌고, 비활성화 후 드래그에서는 값이 유지됐습니다. Switch도 실제 터치로 켜짐/꺼짐을 확인했습니다.
+
+변경 후 최초 실행에서는 버튼 로딩 테스트가 두 번째 클릭의 Compose root 조회에서 한 번 실패했습니다(`No compose hierarchies found`). 로그에 테스트 Activity의 차량 윈도 재배치와 PAUSED/STOPPED 전환이 있어 일시적인 창 생명주기 경쟁으로 추정합니다. 해당 테스트 단독 재실행과 이후 전체 7개 재실행은 모두 통과했습니다. 제품 코드나 테스트의 대기·검증 조건을 바꾸지는 않았습니다.
+
+### 전후 화면과 남은 차이
+
+같은 에뮬레이터에서 변경 전·후 이미지를 수집해 비교했습니다. 아래 이미지는 왼쪽이 변경 전, 오른쪽이 변경 후입니다.
+
+- 버튼의 크기·모서리·색상·글자 배치와 주간/야간 테마를 유지했습니다.
+- 카탈로그와 상세 화면의 구조·조작을 유지했고, 확인한 화면에 겹침이나 잘림은 없습니다.
+- Material 기본 Slider는 얇은 track/원형 thumb에서 두꺼운 track/세로 thumb로 바뀌었습니다. 입력 필드와 검색창의 기본 여백·라벨 배치도 일부 달라졌습니다. 이는 Material 버전 변경에 따른 차이로, 화면이 픽셀 단위로 동일한 결과는 아닙니다.
+- 이번에는 기존 Material 어댑터의 내부 형상을 별도로 재구현하지 않았습니다. 컴포넌트별 시각 규격 조정은 다음 검토 대상으로 남깁니다.
+
+![버튼 전후 비교](screenshots/expressive-button-comparison.png)
+
+![입력 필드 전후 비교](screenshots/expressive-field-comparison.png)
+
+![Slider·Switch 주간/야간 전후 비교](screenshots/expressive-controls-comparison.png)
+
+이번 비교는 위 에뮬레이터 창과 기본 글꼴 배율에서 수행했습니다. 작은 창·큰 접근성 글꼴과 공식 Figma 원본의 일치 검증은 별도 범위입니다.
 
 ## 개별 컴포넌트 카탈로그 검증 (2026-10-31)
 

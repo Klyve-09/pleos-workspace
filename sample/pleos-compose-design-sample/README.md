@@ -4,7 +4,7 @@ Pleos Connect의 공개 디자인 가이드를 바탕으로 **Compose 테마 + �
 
 ## 프로젝트 열기와 실행
 
-Android Studio에서 이 폴더를 열고 `app` 구성을 실행합니다. Android SDK 35, Gradle JVM 17 또는 21, 최소 Android 9(API 28)이 필요합니다. Kotlin/Java 출력은 JVM 17을 대상으로 합니다. Studio의 기본 JVM 25는 이 Gradle 버전과 호환되지 않으므로 JVM 선택창에서 21을 선택하면 됩니다. Pleos Connect API 34 에뮬레이터와 일반 Android 기기에서 실행할 수 있습니다.
+Android Studio에서 이 폴더를 열고 `app` 구성을 실행합니다. Android SDK Platform 37.1, Build Tools 36.0.0, Gradle JDK 17, 최소 Android 9(API 28)이 필요합니다. Kotlin/Java 출력은 JVM 17을 대상으로 합니다. Pleos Connect v2.1.0 / API 34 에뮬레이터와 일반 Android 기기에서 실행할 수 있습니다.
 
 ```sh
 ./gradlew :app:assembleDebug :pleos-ui:assembleDebug :app:lintDebug
@@ -15,7 +15,11 @@ ANDROID_SERIAL=emulator-5554 ./gradlew :app:connectedDebugAndroidTest
 - APK: `app/build/outputs/apk/debug/app-debug.apk`
 - 재사용 가능한 AAR: `pleos-ui/build/outputs/aar/pleos-ui-debug.aar`
 - 앱 ID: `dev.sample.pleos.design.demo`
-- Gradle 8.10.2 / AGP 8.8.2 / Kotlin 2.0.0 / Compose BOM 2024.04.01
+- Gradle 9.8.0 / AGP 9.4.1 / Kotlin Compose plugin 2.4.20 / Compose BOM 2026.09.00 / Material 3 1.5.0-rc01
+
+`PleosTheme`은 Material 3 Expressive 기반입니다. Pleos 원본 팔레트와 Material 색상 역할을 분리하고, 기본·강조 Typography 모두 Asta Sans를 사용합니다. 모서리는 기존 컨트롤의 16/24/32dp를 Material 역할에 연결하며, 초기 모션은 `MotionScheme.standard()`를 사용합니다. Colors의 ‘Material 적용’ 그룹과 Typography의 ‘Expressive 강조’에서 적용값을 확인할 수 있습니다. A2UI와 새 컴포넌트는 추가하지 않았습니다.
+
+공식 Vehicle 샘플과 빌드 환경·안정 Compose BOM을 맞추고, Expressive 공개 API를 제공하는 Material 3의 최신 RC를 명시했습니다. RC는 안정 버전과 구분합니다. Material 어댑터의 기본 외형은 버전에 따라 달라질 수 있으며, 검증 결과는 [검증 기록](docs/verification.md)을 참고하세요.
 
 ## 모듈 구조
 
@@ -29,7 +33,9 @@ ANDROID_SERIAL=emulator-5554 ./gradlew :app:connectedDebugAndroidTest
 ```text
 pleos-ui/src/main/java/dev/sample/pleos/design/ui/
 ├── theme/
-│   └── PleosTheme.kt
+│   ├── PleosColors.kt            # 공식 원본 팔레트·의미 토큰
+│   ├── PleosColorScheme.kt       # Material 역할·대비 보정
+│   └── PleosTheme.kt             # 글꼴·기본/강조 Typography·모서리·모션
 └── components/
     ├── actions/
     │   ├── PleosButton.kt          # Basic button + 버튼 위계

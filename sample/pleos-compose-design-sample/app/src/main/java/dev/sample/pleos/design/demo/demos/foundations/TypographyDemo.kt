@@ -2,6 +2,7 @@ package dev.sample.pleos.design.demo.demos.foundations
 
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -15,6 +16,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import dev.sample.pleos.design.demo.catalog.ui.ChoiceControl
+import dev.sample.pleos.design.demo.catalog.ui.BooleanControl
 import dev.sample.pleos.design.demo.catalog.ui.DemoWorkbench
 import dev.sample.pleos.design.demo.catalog.ui.EventLabel
 import dev.sample.pleos.design.ui.theme.PleosTheme
@@ -25,8 +27,10 @@ private val TypographySamples = listOf(
     "Pleos와 함께하는 드라이브 123",
 )
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun TypographyDemo() {
+    var emphasized by rememberSaveable { mutableStateOf(false) }
     var categoryIndex by rememberSaveable { mutableIntStateOf(0) }
     var sizeIndex by rememberSaveable { mutableIntStateOf(0) }
     var sampleIndex by rememberSaveable { mutableIntStateOf(0) }
@@ -45,8 +49,14 @@ fun TypographyDemo() {
         else -> listOf("labelMedium", "labelSmall")
     }
     val sizeNames = if (categoryIndex == 3) listOf("Medium", "Small") else listOf("Large", "Medium", "Small")
-    val style = styles[sizeIndex]
-    val styleName = styleNames[sizeIndex]
+    val emphasizedStyles = when (categoryIndex) {
+        0 -> listOf(typography.headlineLargeEmphasized, typography.headlineMediumEmphasized, typography.headlineSmallEmphasized)
+        1 -> listOf(typography.titleLargeEmphasized, typography.titleMediumEmphasized, typography.titleSmallEmphasized)
+        2 -> listOf(typography.bodyLargeEmphasized, typography.bodyMediumEmphasized, typography.bodySmallEmphasized)
+        else -> listOf(typography.labelMediumEmphasized, typography.labelSmallEmphasized)
+    }
+    val style = if (emphasized) emphasizedStyles[sizeIndex] else styles[sizeIndex]
+    val styleName = styleNames[sizeIndex] + if (emphasized) "Emphasized" else ""
     val compactStyle = MaterialTheme.typography.bodySmall.copy(fontSize = 16.sp, lineHeight = 22.sp)
     val escapedText = sampleText
         .replace("\\", "\\\\")
@@ -69,6 +79,7 @@ fun TypographyDemo() {
             sizeIndex = 0
             sampleIndex = 0
             sampleText = TypographySamples[0]
+            emphasized = false
         },
         preview = {
             Text(
@@ -84,6 +95,7 @@ fun TypographyDemo() {
             EventLabel("Asta Sans · 시스템 글꼴 배율을 따릅니다.")
         },
         controls = {
+            BooleanControl("Expressive 강조", emphasized, { emphasized = it }, "control-typography-emphasis")
             ChoiceControl(
                 label = "스타일 분류",
                 options = listOf("Headline", "Title", "Body", "Label"),

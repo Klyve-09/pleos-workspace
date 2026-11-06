@@ -210,6 +210,31 @@ class DesignLabTest {
         compose.onNodeWithTag("theme-cycle").performClick().assertTextEquals("시스템")
     }
 
+    @Test
+    fun materialColorsAndExpressiveTypographyCanBeInspectedAndReset() {
+        openDetail("colors")
+        choose("control-color-group-4")
+        reveal(hasText("MaterialTheme.colorScheme.error"))
+        compose.onNodeWithText("MaterialTheme.colorScheme.error").assertExists()
+        saveScreenshot("material-colors.png")
+        backToCatalog()
+
+        openDetail("typography")
+        tapDetail("control-typography-emphasis")
+        reveal(hasTestTag("typography-state"))
+        compose.onNodeWithTag("typography-state").assertTextContains("headlineLargeEmphasized", substring = true)
+        saveScreenshot("expressive-typography.png")
+        backToCatalog()
+        openDetail("typography")
+        reveal(hasTestTag("control-typography-emphasis"))
+        compose.onNodeWithTag("control-typography-emphasis").assertIsOn()
+        tapDetail("reset-demo")
+        reveal(hasTestTag("control-typography-emphasis"))
+        compose.onNodeWithTag("control-typography-emphasis").assertIsOff()
+        reveal(hasTestTag("typography-state"))
+        compose.onNodeWithTag("typography-state").assertTextContains("headlineLarge ·", substring = true)
+    }
+
     private fun search(query: String) {
         compose.onNodeWithTag("catalog-search").performTextReplacement(query)
         closeSoftKeyboard()

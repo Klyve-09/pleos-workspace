@@ -34,3 +34,5 @@
 - Material 3 기반 switch/slider 등 어댑터와 앱용 패널은 테마 재사용 예시입니다. 해당 요소를 공식 Pleos 컴포넌트의 정확한 구현이라고 해석하면 안 됩니다.
 - Checkbox의 48dp control, 12dp radius, green 활성색은 위 SVG를 따릅니다. 체크 glyph는 Canvas로 직접 그린 근사 형태이며, 체크 표시의 대비를 위해 어두운 색을 선택했습니다. 가이드 그림의 밝은 체크 표시와 다릅니다. Box Tabs의 원형 corner smoothing과 Toggle의 selected shadow도 기본 Compose shape/elevation으로 근사합니다.
 - 샘플의 spacing, responsive layout, 추가 interaction, 임의 accent 사용은 데모 앱의 선택입니다. 위 표에 명시된 출처 수치와 구분해서 변경할 수 있습니다.
+
+2026-11-06 보완: 활성 Text Field·미선택 Checkbox·미선택 Switch의 경계는 `MaterialTheme.colorScheme.outline`을 사용합니다. 이는 기본 콘텐츠 표면에서 4.5:1 대비를 확보하기 위한 샘플의 역할 매핑이며, 원본 SVG의 모든 stroke 색을 그대로 재현한 결과로 주장하지 않습니다. 원본 팔레트와 Material 적용색의 차이는 [디자인 토큰](design-tokens.md)에 기록합니다.

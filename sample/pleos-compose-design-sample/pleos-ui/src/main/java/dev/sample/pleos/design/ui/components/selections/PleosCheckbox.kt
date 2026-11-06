@@ -33,6 +33,7 @@ fun PleosCheckbox(
     enabled: Boolean = true,
 ) {
     val colors = PleosTheme.colors
+    val outline = MaterialTheme.colorScheme.outline
     Row(
         modifier.fillMaxWidth().heightIn(min = 72.dp)
             .toggleable(checked, enabled = enabled, role = Role.Checkbox, onValueChange = onCheckedChange)
@@ -42,7 +43,7 @@ fun PleosCheckbox(
     ) {
         Canvas(Modifier.size(48.dp).alpha(if (enabled) 1f else .38f)) {
             drawRoundRect(
-                color = if (checked) colors.informativeActive else colors.border,
+                color = if (checked) colors.informativeActive else outline,
                 cornerRadius = CornerRadius(12.dp.toPx()),
                 style = if (checked) androidx.compose.ui.graphics.drawscope.Fill else Stroke(2.dp.toPx()),
             )
