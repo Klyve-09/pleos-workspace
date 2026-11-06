@@ -25,6 +25,8 @@ adb shell am start -n dev.pleosws.ganeunjung/.MainActivity
 
 디자인 기반은 검증한 Pleos 디자인 샘플에서 옮긴 `core:designsystem`입니다. Compose BOM 2026.09.00과 Material 3 1.5.0-rc01을 사용하며, `MaterialExpressiveTheme`에 원본 팔레트·대비 보정·Asta Sans·모서리·standard 모션을 연결합니다. Material 3 RC는 안정 버전과 구분합니다.
 
+카탈로그에서 확대한 화면용 글자·행간과 문단 간격도 공통 모듈의 `PleosTextStyles`·`PleosSpacing`으로 제공합니다. 앱 제목·설명과 오류 대체 화면에서 사용하며, 역할별 크기와 사용 예는 [모듈 안내](core/designsystem/README.md#화면용-글자와-간격)를 봅니다.
+
 A2UI는 기존 1.0.0-alpha01과 메시지·액션 범위를 유지합니다. 이 라이브러리의 최소 의존성으로 Compose UI·Foundation·Runtime·Animation은 BOM 기본값보다 높은 1.13.0-alpha03이 선택됩니다. Preview·Tooling·UI 테스트도 이 버전에 맞춥니다. 최신 A2UI API로의 전환과 개별 Pleos 컴포넌트 연결은 후속 단계입니다.
 
 디자인 이관의 빌드·테스트·실행 결과는 [검증 기록](docs/verification.md)을 봅니다.

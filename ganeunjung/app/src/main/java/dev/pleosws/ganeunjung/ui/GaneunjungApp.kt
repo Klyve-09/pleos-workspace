@@ -22,9 +22,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import dev.pleosws.designsystem.theme.PleosSpacing
+import dev.pleosws.designsystem.theme.PleosTextStyles
 import dev.pleosws.ganeunjung.R
 import dev.pleosws.ganeunjung.ui.home.HomeViewModel
 
@@ -45,14 +46,14 @@ fun GaneunjungApp(viewModel: HomeViewModel = viewModel()) {
             modifier = Modifier
                 .safeDrawingPadding()
                 .verticalScroll(rememberScrollState())
-                .padding(32.dp),
-            verticalArrangement = Arrangement.spacedBy(24.dp),
+                .padding(PleosSpacing.panel),
+            verticalArrangement = Arrangement.spacedBy(PleosSpacing.section),
         ) {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(stringResource(R.string.app_name), style = MaterialTheme.typography.titleLarge)
+            Column(verticalArrangement = Arrangement.spacedBy(PleosSpacing.heading)) {
+                Text(stringResource(R.string.app_name), style = PleosTextStyles.heading)
                 Text(
                     stringResource(R.string.app_description),
-                    style = MaterialTheme.typography.labelLarge,
+                    style = PleosTextStyles.supporting,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
@@ -62,18 +63,18 @@ fun GaneunjungApp(viewModel: HomeViewModel = viewModel()) {
                 color = MaterialTheme.colorScheme.surface,
             ) {
                 Column(
-                    modifier = Modifier.padding(32.dp),
-                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                    modifier = Modifier.padding(PleosSpacing.panel),
+                    verticalArrangement = Arrangement.spacedBy(PleosSpacing.paragraph),
                 ) {
                     when {
                         hasRenderingError -> {
                             Text(
                                 welcomeTitle,
-                                style = MaterialTheme.typography.headlineSmall,
+                                style = PleosTextStyles.section,
                             )
                             Text(
                                 welcomeBody,
-                                style = MaterialTheme.typography.bodyMedium,
+                                style = PleosTextStyles.body,
                             )
                         }
                         surfaces.isEmpty() -> CircularProgressIndicator(

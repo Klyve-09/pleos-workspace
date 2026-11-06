@@ -2,6 +2,38 @@
 
 최근 확인일: 2026-11-06. 아래 항목은 날짜별 검증 이력입니다.
 
+## Pleos 설정 앱 기준 글자·문장 간격 보완 (2026-11-06)
+
+기준은 에뮬레이터에 설치된 Pleos 설정 앱과 [Typography](https://document.pleos.ai/docs/connect/guide/docs-design/foundations/typography)·[Iconography](https://document.pleos.ai/docs/connect/guide/docs-design/foundations/contents-creation/iconography) 가이드입니다. 동일한 2560×1440 / 160 DPI 화면에서 비교했습니다. 설정 앱의 메뉴 텍스트 영역은 높이 약 36px, 제목 영역은 약 64px였습니다. 기존 카탈로그 메뉴는 19sp 고정값으로 낮춰 쓰고 있었습니다.
+
+카탈로그 전용 `CatalogPresentation.kt`에 표시 규칙을 모았습니다. 아래 값은 앱의 표시 역할이며, 라이브러리 컴포넌트와 Typography 미리보기의 원본 규격을 바꾸는 값은 아닙니다.
+
+| 역할 | 글자 크기 / 행간 |
+| --- | --- |
+| 화면 제목 | 56 / 72sp |
+| 분류·카드·패널 제목 | 36 / 48sp |
+| 메뉴·검색 입력·설정 | 32 / 44sp |
+| 설명·이벤트 문장 | 28 / 42sp |
+| 상태·선택 항목 | 26 / 36sp |
+| 코드 | 26 / 40sp |
+
+- 제목–설명 16dp, 문단 24dp, 패널 32dp, 큰 구역 40dp로 간격을 구분했습니다. 메뉴 행과 카드 여백도 함께 넓혔습니다.
+- 검색·뒤로가기·이동 아이콘은 48dp 그리드를 사용합니다. 버튼 예제는 Medium/Large 48dp, Small 32dp입니다. 필터는 기존 48dp Checkbox를 재사용하며, 설정 스위치는 시각 크기와 배치 공간을 함께 확보했습니다.
+- 글자 크기에 맞춰 메뉴 폭을 360dp로 넓혔습니다. 좁은 창은 한 열 배치와 가로 스크롤 선택 항목을 사용합니다. 한 화면에 보이는 항목 수보다 글자의 가독성을 우선합니다.
+
+### 검증 결과
+
+- 앱·테스트 APK 빌드와 Lint **성공**. Lint 오류 0, 기존 경고 2/정보 5입니다.
+- Pleos Connect v2.1.0 / API 34 (`emulator-5554`)에서 최종 UI 테스트 **9개 통과, 실패 0, 건너뜀 0**. 검색·필터·뒤로가기·상태 보존·초기화·개별 컴포넌트 조작·주간/야간 전환을 확인했습니다.
+- 추가 테스트는 628×855dp 제약 뷰포트와 독립적인 fontScale 1.3 Context를 사용합니다. 실제 TextLayoutResult의 입력 배율을 확인하고, 검색·양쪽 아이콘이 있는 버튼 조작·설정 접근·복귀를 검사했습니다. 이는 Compose 레이아웃 시험이며 시스템 창 자체의 크기를 변경한 시험은 아닙니다.
+- 최종 APK 재설치·실행 성공. 실제 표시된 카탈로그 제목 영역 높이는 66px, 메뉴는 38px로 설정 앱과 가까운 크기를 확인했습니다. 이 영역 높이를 원시 fontSize와 동일한 단위로 해석하지 않습니다.
+- 기본 창과 제한된 뷰포트의 캡처를 확인했습니다. 상세의 아래쪽 내용은 세로 스크롤, 긴 선택 항목·코드는 가로 스크롤로 접근합니다.
+- 기기 전체 해상도·density·글꼴 설정은 그대로입니다. 로그와 원본 화면은 `/tmp/pleos-readability-20261106/`에 있습니다.
+
+![설정 앱 기준으로 조정한 카탈로그](screenshots/vehicle-settings-scale-catalog.png)
+
+![글자와 문단 간격을 조정한 상세 화면](screenshots/vehicle-settings-scale-detail.png)
+
 ## Pleos 공식 환경 정렬과 Expressive 테마 보완 (2026-11-06)
 
 공식 Vehicle 샘플 갱신을 검증한 뒤 같은 Gradle 9.8.0 / AGP 9.4.1 / Kotlin Compose plugin 2.4.20 / JDK·JVM 17 / compileSdk 37.1 환경을 적용했습니다. minSdk 28과 targetSdk 35는 유지합니다. Compose BOM 2026.09.00으로 UI·Foundation·Runtime·Animation·Tooling 1.12.1을 선택하며, Expressive 공개 API를 위해 Material 3 1.5.0-rc01을 명시합니다. RC는 안정 버전과 구분합니다.

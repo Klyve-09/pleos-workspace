@@ -1,4 +1,30 @@
-# 공통 Expressive 테마 적용 — 2026-11-06
+# 공통 디자인 기반 검증
+
+## 화면용 글자·간격 공통화 — 2026-11-07
+
+디자인 카탈로그에서 Pleos 설정 앱과 비교해 보완한 글자·행간과 문단 간격을 `core:designsystem`의 `PleosPresentation.kt`로 옮겼습니다.
+
+- 공개 API: `PleosTextStyles.heading/section/body/supporting/caption/code`, `PleosSpacing.heading/paragraph/panel/section`. 크기와 사용 예는 [모듈 안내](../core/designsystem/README.md#화면용-글자와-간격)에 있습니다.
+- 가는중의 화면 제목·설명, 큰 구역 사이 간격, 카드 안쪽 여백과 오류 대체 화면에 연결했습니다. 기존 A2UI 카드의 내부 Text/Column 스타일·간격은 SDK 기본 구현을 유지합니다.
+- 라이브러리 AAR의 `classes.jar`에 두 공개 API 클래스가 포함된 것을 확인했습니다. 카탈로그 전용 메뉴 폭과 반응형 분기점, Vehicle·A2UI 의존성은 공통 모듈에 추가하지 않았습니다.
+
+```sh
+ANDROID_SERIAL=emulator-5554 ./gradlew --no-daemon --max-workers=2 \
+  :app:assembleDebug :app:lintDebug \
+  :core:designsystem:assembleDebug :core:designsystem:testDebugUnitTest \
+  :core:designsystem:lintDebug :app:connectedDebugAndroidTest
+```
+
+- **BUILD SUCCESSFUL**. 공통 테마 단위 테스트 **5개**, 실제 앱 UI 테스트 **1개** 통과.
+- UI 테스트에서 A2UI 카드 표시·Asta Sans 상속을 확인하고, 화면 제목과 설명의 실제 TextLayoutResult 및 제목–설명 사이 간격을 검증했습니다.
+- Lint 오류 0. 앱 경고 13개와 공통 모듈 경고 0개로 이전 결과와 같습니다.
+- Pleos Connect v2.1.0 / API 34 / 2560×1440 / density 160 에뮬레이터에 최종 APK를 설치·실행했습니다. 실제 화면의 제목·설명과 기존 카드에 겹침·잘림이 없음을 확인했습니다. 다른 창 크기와 글꼴 배율은 이번 검증 범위에 포함하지 않았습니다.
+
+로그·UI 계층·원본 화면: `/tmp/pleos-shared-presentation-20261107/`.
+
+![공통 글자와 간격을 적용한 가는중 화면](screenshots/shared-presentation-home.png)
+
+## 공통 Expressive 테마 적용 — 2026-11-06
 
 검증한 Pleos 디자인 샘플의 테마 기반을 앱 내부 `core:designsystem`으로 옮겼습니다. 샘플과 패키지·R 참조를 제외한 테마 소스가 같으며, `sample/` 빌드 참조는 없습니다. 앱의 `GaneunjungTheme`이 공통 `PleosTheme`을 감쌉니다.
 
@@ -8,7 +34,7 @@
 - Material 3 1.5.0-rc01 / Compose BOM 2026.09.00 / Core 1.19.1을 사용합니다. A2UI 1.0.0-alpha01의 최소 의존성에 따라 UI·Foundation·Runtime·Animation·Tooling은 1.13.0-alpha03을 선택합니다. RC·알파 사용과 최신 버전 알림을 안정 버전 적용 완료로 해석하지 않습니다.
 - Vehicle 2.3.2 / NaviHelper 3.0.5 / FusedLocation 1.1.3, Gradle 9.8.0 / AGP 9.4.1 / Kotlin Compose plugin 2.4.20 / JDK·JVM 17, compileSdk 37.1 / targetSdk 35 / minSdk 28을 유지합니다.
 
-## 검증
+### 검증
 
 ```sh
 ANDROID_SERIAL=emulator-5554 ./gradlew --no-daemon --max-workers=2 \

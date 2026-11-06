@@ -2,6 +2,17 @@ package dev.sample.pleos.design.demo
 
 import android.graphics.Bitmap
 import android.util.Base64
+import android.content.res.Configuration
+import android.view.ContextThemeWrapper
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertHasNoClickAction
@@ -34,8 +45,10 @@ import androidx.test.platform.app.InstrumentationRegistry
 import java.io.ByteArrayOutputStream
 import java.io.File
 import org.junit.Rule
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import dev.sample.pleos.design.demo.catalog.CatalogApp
 
 /** Navigates the catalog and exercises isolated component demos on narrow and wide windows. */
 @RunWith(AndroidJUnit4::class)
@@ -233,6 +246,41 @@ class DesignLabTest {
         compose.onNodeWithTag("control-typography-emphasis").assertIsOff()
         reveal(hasTestTag("typography-state"))
         compose.onNodeWithTag("typography-state").assertTextContains("headlineLarge ·", substring = true)
+    }
+
+    @Test
+    fun narrowCatalogWithLargerTextKeepsSearchAndControlsReachable() {
+        compose.runOnUiThread {
+            val configuration = Configuration(compose.activity.resources.configuration).apply { fontScale = 1.3f }
+            val context = ContextThemeWrapper(compose.activity, compose.activity.theme).apply {
+                applyOverrideConfiguration(configuration)
+            }
+            val view = ComposeView(context).apply {
+                setContent {
+                    Box(Modifier.fillMaxSize()) {
+                        Box(Modifier.requiredSize(628.dp, 855.dp)) { CatalogApp() }
+                    }
+                }
+            }
+            compose.activity.setContentView(view)
+        }
+        compose.onNodeWithTag("catalog-title").performSemanticsAction(SemanticsActions.GetTextLayoutResult) { getLayout ->
+            val layouts = mutableListOf<TextLayoutResult>()
+            assertTrue(getLayout(layouts))
+            assertTrue("The rendered text must use the larger font configuration", layouts.single().layoutInput.density.fontScale >= 1.29f)
+        }
+        compose.onNodeWithTag("category-all").assertExists()
+        search("Basic button")
+        saveScreenshot("catalog-narrow-large-font.png")
+        openDetail("basic-button")
+        tapDetail("control-leading")
+        tapDetail("control-trailing")
+        tapDetail("preview-button")
+        reveal(hasTestTag("button-count"))
+        compose.onNodeWithTag("button-count").assertTextEquals("클릭 1회")
+        saveScreenshot("button-narrow-large-font.png")
+        backToCatalog()
+        compose.onNodeWithTag("catalog-search").assertTextContains("Basic button")
     }
 
     private fun search(query: String) {

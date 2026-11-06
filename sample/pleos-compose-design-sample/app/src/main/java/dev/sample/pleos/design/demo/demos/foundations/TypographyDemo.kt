@@ -1,7 +1,7 @@
 package dev.sample.pleos.design.demo.demos.foundations
 
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -14,9 +14,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.sp
 import dev.sample.pleos.design.demo.catalog.ui.ChoiceControl
 import dev.sample.pleos.design.demo.catalog.ui.BooleanControl
+import dev.sample.pleos.design.demo.catalog.ui.CatalogTypography
+import dev.sample.pleos.design.demo.catalog.ui.CatalogLayout
 import dev.sample.pleos.design.demo.catalog.ui.DemoWorkbench
 import dev.sample.pleos.design.demo.catalog.ui.EventLabel
 import dev.sample.pleos.design.ui.theme.PleosTheme
@@ -57,7 +58,7 @@ fun TypographyDemo() {
     }
     val style = if (emphasized) emphasizedStyles[sizeIndex] else styles[sizeIndex]
     val styleName = styleNames[sizeIndex] + if (emphasized) "Emphasized" else ""
-    val compactStyle = MaterialTheme.typography.bodySmall.copy(fontSize = 16.sp, lineHeight = 22.sp)
+    val compactStyle = CatalogTypography.body
     val escapedText = sampleText
         .replace("\\", "\\\\")
         .replace("\"", "\\\"")
@@ -129,7 +130,7 @@ fun TypographyDemo() {
                 label = { Text("미리보기 문구", style = compactStyle) },
                 textStyle = compactStyle,
                 maxLines = 3,
-                modifier = Modifier.fillMaxWidth().testTag("control-sample-text"),
+                modifier = Modifier.fillMaxWidth().heightIn(min = CatalogLayout.touchTarget).testTag("control-sample-text"),
             )
         },
     )

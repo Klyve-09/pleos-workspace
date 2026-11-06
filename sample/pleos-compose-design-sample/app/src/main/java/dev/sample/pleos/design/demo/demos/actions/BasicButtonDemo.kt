@@ -1,7 +1,8 @@
 package dev.sample.pleos.design.demo.demos.actions
 
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.Text
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -11,6 +12,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.unit.dp
+import dev.sample.pleos.design.demo.R
 import dev.sample.pleos.design.demo.catalog.ui.BooleanControl
 import dev.sample.pleos.design.demo.catalog.ui.ChoiceControl
 import dev.sample.pleos.design.demo.catalog.ui.DemoWorkbench
@@ -31,6 +35,7 @@ fun BasicButtonDemo() {
     var lastEvent by rememberSaveable { mutableStateOf("버튼을 눌러보세요.") }
     val size = PleosControlSize.entries[sizeIndex]
     val style = PleosButtonStyle.entries[styleIndex]
+    val iconSize = if (size == PleosControlSize.Small) 32.dp else 48.dp
     val code = """
         var clickCount by rememberSaveable { mutableIntStateOf(0) }
         PleosButton(
@@ -41,8 +46,8 @@ fun BasicButtonDemo() {
             style = PleosButtonStyle.${style.name},
             enabled = $enabled,
             loading = $loading,
-            leadingIcon = ${if (leading) "{ Text(\"＋\") }" else "null"},
-            trailingIcon = ${if (trailing) "{ Text(\"›\") }" else "null"},
+            leadingIcon = ${if (leading) "{ Icon(painterResource(R.drawable.ic_catalog_add), null, Modifier.size(${iconSize.value.toInt()}.dp)) }" else "null"},
+            trailingIcon = ${if (trailing) "{ Icon(painterResource(R.drawable.ic_catalog_forward), null, Modifier.size(${iconSize.value.toInt()}.dp)) }" else "null"},
         )
     """.trimIndent()
 
@@ -71,10 +76,10 @@ fun BasicButtonDemo() {
                 enabled = enabled,
                 loading = loading,
                 leadingIcon = if (leading) {
-                    { Text("＋", Modifier.clearAndSetSemantics {}) }
+                    { Icon(painterResource(R.drawable.ic_catalog_add), null, Modifier.size(iconSize).clearAndSetSemantics {}) }
                 } else null,
                 trailingIcon = if (trailing) {
-                    { Text("›", Modifier.clearAndSetSemantics {}) }
+                    { Icon(painterResource(R.drawable.ic_catalog_forward), null, Modifier.size(iconSize).clearAndSetSemantics {}) }
                 } else null,
             )
             EventLabel("클릭 ${clickCount}회", Modifier.testTag("button-count"))

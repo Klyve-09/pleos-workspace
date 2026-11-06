@@ -60,6 +60,10 @@ pleos-ui/src/main/java/dev/sample/pleos/design/ui/
 
 첫 화면에서 이름·한국어 키워드로 검색하거나 가이드 분류를 선택합니다. 기본값은 구현된 항목만 표시하며, 필터를 해제하면 전체 25개 가이드 항목의 구현 상태를 볼 수 있습니다. 미구현 항목에는 상태를 표시하고 진입 동작을 제공하지 않습니다. Foundations의 Colors·Typography와 샘플 Panel도 별도 항목으로 선택할 수 있습니다.
 
+카탈로그의 표시 크기는 실제 Pleos 설정 앱을 기준으로 합니다. 화면 제목 56sp/행간 72sp, 분류·카드 제목 36/48sp, 메뉴·설정 32/44sp, 설명·이벤트 28/42sp, 상태·선택 항목 26/36sp를 사용합니다. 제목–설명 간격 16dp, 문단 간격 24dp, 패널 간격 32dp, 큰 구역 간격 40dp로 정보의 위계를 구분합니다. 검색·뒤로가기·이동 아이콘은 [공식 기본 그리드](https://document.pleos.ai/docs/connect/guide/docs-design/foundations/contents-creation/iconography)인 48dp이며, Medium/Large 버튼의 예제 아이콘도 48dp, Small은 32dp입니다. 설정 스위치의 시각 크기와 터치 영역도 함께 조정했습니다.
+
+이 규칙은 앱의 `CatalogPresentation.kt`에서 관리합니다. 기기 전체의 density·글꼴 설정을 바꾸지 않으며, 라이브러리 컴포넌트와 Typography 미리보기는 가이드의 실제 수치를 유지합니다. 큰 글자에 맞춰 메뉴 폭을 넓히고, 좁은 창에서는 카드와 상세 패널을 한 열로 배치합니다. [가독성 검증 기록](docs/verification.md)을 참고하세요.
+
 컴포넌트를 누르면 **해당 컴포넌트만 테스트하는 상세 화면**이 열립니다.
 
 - 미리보기: 실제 `pleos-ui` 컴포넌트와 현재 이벤트·값을 표시합니다.
