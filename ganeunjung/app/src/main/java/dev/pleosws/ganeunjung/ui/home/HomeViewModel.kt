@@ -1,6 +1,5 @@
 package dev.pleosws.ganeunjung.ui.home
 
-import android.util.Log
 import androidx.a2ui.compose.runtime.A2uiMessageParser
 import androidx.a2ui.compose.ui.A2uiMessageProcessor
 import androidx.a2ui.model.catalog.functions.A2uiLocaleProvider
@@ -15,6 +14,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import timber.log.Timber
 
 class HomeViewModel : ViewModel() {
     // The initial catalog is text-only. Media and external URL actions are not used by our cards.
@@ -38,7 +38,7 @@ class HomeViewModel : ViewModel() {
         viewModelScope.launch {
             processor.outboundEvents.collect { message ->
                 if (message is A2uiClientErrorMessage) {
-                    Log.e(TAG, "Card rendering failed: ${message.message}")
+                    Timber.tag(TAG).e("Card rendering failed.")
                     _hasRenderingError.value = true
                 }
             }
@@ -55,7 +55,7 @@ class HomeViewModel : ViewModel() {
         runCatching {
             processor.processInput(parser, message)
         }.onFailure {
-            Log.e(TAG, "Could not prepare the welcome card", it)
+            Timber.tag(TAG).e(it, "Could not prepare the welcome card.")
             _hasRenderingError.value = true
         }
     }

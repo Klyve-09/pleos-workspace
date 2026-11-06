@@ -11,25 +11,29 @@ internal object WelcomeCardMessages {
     fun createSurface(): String =
         message("createSurface", JSONObject().put("catalogId", A2uiBasicCatalogV1.CatalogId))
 
-    fun updateText(title: String, body: String): String =
-        message(
-            "updateComponents",
-            JSONObject().put(
-                "components",
-                JSONArray().apply {
-                    put(JSONObject().put("id", "root").put("component", "Column")
-                        .put("children", JSONArray(listOf("title", "body"))))
-                    put(JSONObject().put("id", "title").put("component", "Text")
-                        .put("text", title).put("variant", "h3"))
-                    put(JSONObject().put("id", "body").put("component", "Text")
-                        .put("text", body))
-                },
-            ),
-        )
+    fun updateText(title: String, body: String): String = message(
+        "updateComponents",
+        JSONObject().put(
+            "components",
+            JSONArray().apply {
+                put(
+                    JSONObject().put("id", "root").put("component", "Column")
+                        .put("children", JSONArray(listOf("title", "body"))),
+                )
+                put(
+                    JSONObject().put("id", "title").put("component", "Text")
+                        .put("text", title).put("variant", "h3"),
+                )
+                put(
+                    JSONObject().put("id", "body").put("component", "Text")
+                        .put("text", body),
+                )
+            },
+        ),
+    )
 
-    private fun message(kind: String, body: JSONObject): String =
-        JSONObject()
-            .put("version", "v0.9.1")
-            .put(kind, body.put("surfaceId", SURFACE_ID))
-            .toString()
+    private fun message(kind: String, body: JSONObject): String = JSONObject()
+        .put("version", "v0.9.1")
+        .put(kind, body.put("surfaceId", SURFACE_ID))
+        .toString()
 }

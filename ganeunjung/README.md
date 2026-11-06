@@ -27,9 +27,59 @@ adb shell am start -n dev.pleosws.ganeunjung/.MainActivity
 
 카탈로그에서 확대한 화면용 글자·행간과 문단 간격도 공통 모듈의 `PleosTextStyles`·`PleosSpacing`으로 제공합니다. 앱 제목·설명과 오류 대체 화면에서 사용하며, 역할별 크기와 사용 예는 [모듈 안내](../pleos/designsystem/README.md#화면용-글자와-간격)를 봅니다.
 
-A2UI는 기존 1.0.0-alpha01과 메시지·액션 범위를 유지합니다. 이 라이브러리의 최소 의존성으로 Compose UI·Foundation·Runtime·Animation은 BOM 기본값보다 높은 1.13.0-alpha03이 선택됩니다. Preview·Tooling·UI 테스트도 이 버전에 맞춥니다. 최신 A2UI API로의 전환과 개별 Pleos 컴포넌트 연결은 후속 단계입니다.
+A2UI는 기존 1.0.0-alpha01과 메시지·액션 범위를 유지합니다. 이 라이브러리의 최소 의존성으로 Compose UI·Foundation·Runtime·Animation은 BOM 기본값보다 높은 1.13.0-alpha03이 선택됩니다. 개발 진단용 Compose Tooling과 UI 테스트도 이 버전에 맞춥니다. 최신 A2UI API로의 전환과 개별 Pleos 컴포넌트 연결은 후속 단계입니다.
 
 디자인 이관의 빌드·테스트·실행 결과는 [검증 기록](docs/verification.md)을 봅니다.
+
+## 로깅·코드 스타일·개발 진단
+
+`GaneunjungApplication`이 Timber를 초기화합니다. debug와 diagnostics는 Logcat의 `DebugTree`, release는 WARN 이상만 기록하는 Tree를 사용합니다. release에서는 예외 원문·스택을 기록하지 않으며 원격 오류 수집 서비스는 연결하지 않습니다. 차량·위치·경로와 A2UI 원문 대신 고정된 이벤트 설명을 기록하고, 기존 SDK·카드 태그를 유지합니다.
+
+기본 debug는 심사용 빌드입니다. LeakCanary·Compose 검사 도구는 별도 `diagnostics` 빌드에만 들어가며, StrictMode 설치 코드도 해당 소스에만 있습니다. 기본 debug 빌드의 `verifySubmissionDependencies`가 전이 의존성까지 검사해 개발 진단 도구가 포함되면 실패합니다.
+
+| 빌드 | 앱 ID | 진단 도구 | APK |
+|---|---|---|---|
+| debug | `dev.pleosws.ganeunjung` | 없음 | `app/build/outputs/apk/debug/app-debug.apk` |
+| diagnostics | `dev.pleosws.ganeunjung.diagnostics` | LeakCanary·StrictMode·Compose Tooling | `app/build/outputs/apk/diagnostics/app-diagnostics.apk` |
+
+로컬 메모리·스레드 진단이 필요할 때만 실행합니다. 두 앱은 함께 설치할 수 있습니다.
+
+```sh
+./gradlew :app:assembleDiagnostics
+adb -s emulator-5554 install -r app/build/outputs/apk/diagnostics/app-diagnostics.apk
+adb -s emulator-5554 shell am start -n dev.pleosws.ganeunjung.diagnostics/dev.pleosws.ganeunjung.MainActivity
+```
+
+진단 앱은 `가는중 진단`이라는 이름으로 표시합니다. LeakCanary는 자동 누수 탐지를 사용하고 StrictMode는 thread·VM 위반을 Logcat에 기록합니다. 심사에는 기본 debug를 사용합니다.
+
+Spotless와 ktlint는 이 프로젝트의 `.editorconfig`를 읽어 앱의 Kotlin과 루트·앱 Gradle Kotlin DSL을 검사합니다. 생성 코드·빌드 산출물·`sample/`·외부 공유 `pleos/` 소스는 포맷 대상에 포함하지 않습니다. 저작권 헤더를 자동 삽입하지 않습니다.
+
+```sh
+./gradlew spotlessApply  # 로컬 포맷 수정
+./gradlew spotlessCheck # 포맷 검사
+```
+
+## SBOM·오픈소스 고지·심사용 산출물
+
+홈의 `오픈소스 라이선스`에서 라이브러리 라이선스 목록과 Asta Sans 폰트의 OFL 원문을 열 수 있습니다. OSS Licenses 플러그인이 의존성 POM·라이브러리에 내장된 고지를 APK에 생성하고, Google OSS v2 화면에 공통 Pleos 주간·야간 색상과 글꼴을 적용합니다. 직접 포함한 폰트의 원문은 공유 디자인 모듈의 `assets/licenses/AstaSans-OFL.txt`를 읽습니다. 새 자산을 직접 포함하면 해당 고지도 함께 관리해야 합니다.
+
+AGP는 debuggable 빌드에 OSS 플러그인이 요구하는 의존성 보고서를 생성하지 않습니다. 그대로 사용하면 실제 고지 대신 `Debug License Info` 안내문만 들어가므로, debug·diagnostics의 실제 런타임 외부 아티팩트 목록을 별도 JSON으로 생성해 OSS 추출 작업에 연결합니다. `verifySubmissionNotices`가 기본 debug 빌드에서 안내문 대체 여부와 각 고지의 본문 범위를 검사합니다.
+
+SPDX 플러그인은 `debugRuntimeClasspath`를 대상으로 SBOM을 생성합니다. `:app:spdxSbomForDebug` 결과는 `app/build/spdx/debug.spdx.json`입니다. SBOM은 의존성 구성 명세이며 취약점 검사나 라이선스 적합성 판정 결과는 아닙니다. 아직 정해지지 않은 공급자·공통 모듈 버전 등의 메타데이터는 `NOASSERTION`으로 남습니다.
+
+```sh
+# 포맷·Lint·진단 의존성 검사, 기본 APK와 SBOM 생성·수집
+./gradlew :app:prepareSubmissionDebug
+```
+
+결과는 `app/build/outputs/submission/debug/`에 모입니다.
+
+- `app-debug.apk`: 기본 debug APK
+- `debug.spdx.json`: 같은 debug 런타임의 SPDX SBOM
+- `licenses/AstaSans-OFL.txt`: 직접 포함한 폰트 고지
+- `licenses/third_party_license_metadata`, `licenses/third_party_licenses`: APK에 포함한 라이브러리 고지 목록·본문
+
+기존 APK 경로 `app/build/outputs/apk/debug/app-debug.apk`도 유지합니다. SBOM은 현재 제출 대상인 debug만 정의하며 release 배포 시 해당 대상을 추가합니다. 현재 Gradle launcher는 JDK 17을 사용하고, `gradle/gradle-daemon-jvm.properties`는 daemon JDK 25를 선택합니다. Java·Kotlin 바이트코드 타깃은 17입니다.
 
 ## 언어 리소스
 

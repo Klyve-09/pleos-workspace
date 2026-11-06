@@ -2,6 +2,33 @@
 
 현재 공통 디자인 소스는 저장소 루트의 `pleos/designsystem/`에 있으며, 가는중과 디자인 카탈로그가 `:pleos:designsystem`으로 함께 사용합니다. [공통 모듈 안내](../../pleos/designsystem/README.md)와 [ADR 0006](../../docs/adr/0006-shared-pleos-modules.md)을 봅니다. 아래의 이전 검증 기록에 나오는 `core:designsystem`과 AAR 경로는 당시 구조입니다.
 
+## 로깅·개발 진단·SBOM·오픈소스 고지 — 2026-11-07
+
+Timber 5.0.1, Spotless 8.6.0 / ktlint 1.5.0, SPDX 0.12.0, OSS Licenses plugin 0.13.0 / SDK 17.5.3을 적용했습니다. 기본 debug는 제출용으로 유지하고, LeakCanary 2.14·Compose Tooling·StrictMode를 별도 `diagnostics` 빌드로 분리했습니다. 공통 디자인 모듈과 샘플 소스는 변경하지 않았습니다. 기존 앱 파일의 포맷 변경은 새 Spotless 규칙에 따른 것입니다.
+
+```sh
+source scripts/env.sh
+./ganeunjung/gradlew -p ganeunjung --max-workers=2 \
+  spotlessCheck :app:prepareSubmissionDebug :app:assembleDiagnostics
+ANDROID_SERIAL=emulator-5554 ./ganeunjung/gradlew -p ganeunjung --max-workers=2 \
+  :app:connectedDebugAndroidTest
+```
+
+- 빌드·Spotless·Lint·제출 산출물 수집 성공. **Lint 오류 0개, 경고 14개**입니다. 기존 호환성·버전 안내·백업 설정 경고와 Spotless의 새 버전 안내가 남습니다.
+- Pleos Connect v2.1.0 / API 34 / arm64 에뮬레이터에서 **UI 테스트 4개 통과**: 기존 환영 카드·폰트·Activity 재생성, OFL 원문 일치·끝까지 스크롤, 실제 라이브러리 이름을 찾아 해당 고지 전문 열기를 확인했습니다.
+- 기본 APK의 DEX와 Manifest에서 LeakCanary·Shark·`DiagnosticsApplication`·Compose inspection tooling이 없음을 확인했습니다. 전이 의존성 검사와 SBOM에도 진단 도구가 없습니다.
+- diagnostics APK는 `.diagnostics` 앱 ID와 `DiagnosticsApplication`을 사용하며 진단 도구를 포함합니다. 설치·실행 후 Logcat의 `Runtime diagnostics are enabled`와 `LeakCanary is running and ready to detect memory leaks`를 확인했습니다.
+- 임시 Gradle init script로 기본 debug에 LeakCanary를 넣은 실패 조건 검증에서 `verifySubmissionDependencies`가 의도대로 실패했습니다. 저장소 의존성 설정은 변경하지 않았습니다.
+- OSS 플러그인의 기본 debug placeholder를 실제 런타임 아티팩트 입력으로 교체했습니다. 기본 debug는 **라이브러리 고지 141개**, SBOM은 **구성품 128개**입니다. 고지 offset·length가 실제 본문 범위 안에 있고 placeholder가 없음을 검사했습니다.
+- APK의 OFL이 공유 모듈 원문과 바이트 단위로 같고, `outputs/submission/debug/`의 APK·SBOM이 원래 생성 파일과 같은 것을 확인했습니다. 해당 폴더에는 고지 목록·본문과 OFL도 수집합니다.
+- 주간 라이브러리 목록과 야간 폰트 고지 화면에서 잘림·겹침 없이 표시됩니다. 확인 후 에뮬레이터를 기존 주간 설정과 기본 앱으로 복원했습니다. 차량 상태는 변경하지 않았습니다.
+
+실행 검증은 현재 Pleos 앱 창과 기본 글자 배율에 한정합니다. release 실행·실차·모든 폼팩터·실제 메모리 누수 재현은 이번 범위에 포함하지 않습니다. SBOM의 공급자·공통 모듈 버전 등 미정 메타데이터는 `NOASSERTION`입니다. Gradle launcher는 JDK 17, 실제 daemon은 로컬 JDK 25를 사용했고 바이트코드 타깃은 17입니다. 로그·APK 구성 검사·UI 원본 화면은 `/tmp/ganeunjung-tooling/`에 보관했습니다.
+
+![주간 오픈소스 목록](screenshots/oss-licenses-light.png)
+
+![야간 폰트 고지](screenshots/font-license-dark.png)
+
 ## 스플래시 화면 — 2026-11-07
 
 Gallery·Androidify의 시스템 스플래시/앱 내부 벡터 재생 구조를 참고해 가는중 전용 시작 화면을 추가했습니다. `core-splashscreen` 1.2.0, `Theme.Ganeunjung.Starting`, 경로를 그리고 출발점을 표시하는 900ms 벡터를 사용합니다. 코드와 리소스는 앱의 `startup/`과 `res/`에 두며 샘플 프로젝트에 의존하지 않습니다.

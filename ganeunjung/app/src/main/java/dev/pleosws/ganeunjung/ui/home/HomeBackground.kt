@@ -44,7 +44,9 @@ internal fun HomeBackground(modifier: Modifier = Modifier) {
         Image(
             painter = painterResource(R.drawable.bg_home_diamond),
             contentDescription = null,
-            colorFilter = ColorFilter.tint(PleosTheme.colors.informativePositive.copy(alpha = .12f)),
+            colorFilter = ColorFilter.tint(
+                PleosTheme.colors.informativePositive.copy(alpha = .12f),
+            ),
             modifier = Modifier
                 .align(Alignment.TopCenter)
                 .wrapContentSize(align = Alignment.TopCenter, unbounded = true)

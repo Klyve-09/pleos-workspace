@@ -19,8 +19,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -30,6 +30,7 @@ import dev.pleosws.designsystem.theme.PleosTextStyles
 import dev.pleosws.ganeunjung.R
 import dev.pleosws.ganeunjung.ui.home.HomeBackground
 import dev.pleosws.ganeunjung.ui.home.HomeViewModel
+import dev.pleosws.ganeunjung.ui.notices.OpenSourceNoticesEntry
 
 @Composable
 fun GaneunjungApp(viewModel: HomeViewModel = viewModel()) {
@@ -82,16 +83,23 @@ fun GaneunjungApp(viewModel: HomeViewModel = viewModel()) {
                                 )
                             }
                             surfaces.isEmpty() -> CircularProgressIndicator(
-                                modifier = Modifier.semantics { contentDescription = loadingDescription },
+                                modifier = Modifier.semantics {
+                                    contentDescription =
+                                        loadingDescription
+                                },
                             )
                             else -> surfaces.forEach { surface ->
                                 key(surface.id) {
-                                    A2uiSurface(surfaceModel = surface, modifier = Modifier.testTag("welcome-a2ui"))
+                                    A2uiSurface(
+                                        surfaceModel = surface,
+                                        modifier = Modifier.testTag("welcome-a2ui"),
+                                    )
                                 }
                             }
                         }
                     }
                 }
+                OpenSourceNoticesEntry()
             }
         }
     }

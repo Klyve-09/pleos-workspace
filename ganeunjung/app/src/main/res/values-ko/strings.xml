@@ -5,4 +5,10 @@
     <string name="journey_ready_title">여정을 준비해요</string>
     <string name="journey_ready_body">아직 시작한 여정이 없어요.\n함께 가는 길을 편안하게 준비할게요.</string>
     <string name="card_loading">여정을 준비하고 있어요</string>
+    <string name="open_source_notices">오픈소스 라이선스</string>
+    <string name="open_source_notices_description">이 앱에서 사용하는 라이브러리와 폰트의 라이선스입니다.</string>
+    <string name="library_licenses">라이브러리 라이선스</string>
+    <string name="font_license">Asta Sans 폰트 라이선스</string>
+    <string name="font_license_unavailable">폰트 라이선스를 열지 못했어요. 창을 닫은 뒤 다시 시도해 주세요.</string>
+    <string name="close_notice">닫기</string>
 </resources>

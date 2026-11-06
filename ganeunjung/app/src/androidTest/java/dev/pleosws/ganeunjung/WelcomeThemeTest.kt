@@ -33,7 +33,9 @@ class WelcomeThemeTest {
             compose.onAllNodesWithTag("welcome-a2ui").fetchSemanticsNodes().isNotEmpty()
         }
         compose.onNodeWithTag("welcome-a2ui").assertIsDisplayed()
-        compose.onNodeWithText(compose.activity.getString(R.string.journey_ready_title)).assertIsDisplayed()
+        compose.onNodeWithText(
+            compose.activity.getString(R.string.journey_ready_title),
+        ).assertIsDisplayed()
     }
 
     @Test
@@ -53,10 +55,14 @@ class WelcomeThemeTest {
             assertEquals(AstaSans, style.fontFamily)
             assertTrue("A2UI title must retain the vehicle text scale", style.fontSize.value >= 20f)
         }
-        compose.onNodeWithText(compose.activity.getString(R.string.journey_ready_body)).assertIsDisplayed()
+        compose.onNodeWithText(
+            compose.activity.getString(R.string.journey_ready_body),
+        ).assertIsDisplayed()
 
         val appTitle = compose.onNodeWithText(compose.activity.getString(R.string.app_name))
-        val description = compose.onNodeWithText(compose.activity.getString(R.string.app_description))
+        val description = compose.onNodeWithText(
+            compose.activity.getString(R.string.app_description),
+        )
         appTitle.assertIsDisplayed().performSemanticsAction(
             SemanticsActions.GetTextLayoutResult,
         ) { getLayout ->
@@ -64,7 +70,10 @@ class WelcomeThemeTest {
             assertTrue(getLayout(layouts))
             val style = layouts.single().layoutInput.style
             assertEquals(AstaSans, style.fontFamily)
-            assertTrue("The screen heading must use the enlarged text scale", style.fontSize.value >= 48f)
+            assertTrue(
+                "The screen heading must use the enlarged text scale",
+                style.fontSize.value >= 48f,
+            )
         }
         description.assertIsDisplayed().performSemanticsAction(
             SemanticsActions.GetTextLayoutResult,
@@ -74,11 +83,17 @@ class WelcomeThemeTest {
             val style = layouts.single().layoutInput.style
             assertEquals(AstaSans, style.fontFamily)
             assertTrue("Supporting text must remain legible", style.fontSize.value >= 26f)
-            assertTrue("Supporting text needs room between lines", style.lineHeight.value >= style.fontSize.value * 1.4f)
+            assertTrue(
+                "Supporting text needs room between lines",
+                style.lineHeight.value >= style.fontSize.value * 1.4f,
+            )
         }
         val actualGap = description.fetchSemanticsNode().boundsInRoot.top -
             appTitle.fetchSemanticsNode().boundsInRoot.bottom
         val headingGap = with(compose.density) { PleosSpacing.heading.toPx() }
-        assertTrue("The shared heading gap must reach the rendered screen", actualGap >= headingGap - 1f)
+        assertTrue(
+            "The shared heading gap must reach the rendered screen",
+            actualGap >= headingGap - 1f,
+        )
     }
 }

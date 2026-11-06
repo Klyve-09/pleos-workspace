@@ -9,8 +9,8 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Handler
 import android.os.Looper
-import android.util.Log
 import androidx.annotation.MainThread
+import timber.log.Timber
 
 /** Owns the foreground screen's SDK bindings without requesting data or changing vehicle state. */
 class PleosSession(context: Context) {
@@ -25,7 +25,7 @@ class PleosSession(context: Context) {
 
     private val navigationListener = object : NaviHelperEventListener {
         override fun onError(errorCode: NaviErrorCode) {
-            Log.w(TAG, "Navigation service reported: $errorCode")
+            Timber.tag(TAG).w("Navigation service reported: %s", errorCode)
         }
     }
 
@@ -57,7 +57,7 @@ class PleosSession(context: Context) {
             vehicle = client
             client.initialize()
         } catch (error: Exception) {
-            Log.w(TAG, "Vehicle service is unavailable.", error)
+            Timber.tag(TAG).w(error, "Vehicle service is unavailable.")
             releaseVehicle()
         }
     }
@@ -75,7 +75,9 @@ class PleosSession(context: Context) {
                                 client.addListener(navigationListener)
                                 navigationListenerAttached = true
                             } catch (error: Exception) {
-                                Log.w(TAG, "Could not observe navigation service events.", error)
+                                Timber.tag(
+                                    TAG,
+                                ).w(error, "Could not observe navigation service events.")
                                 releaseNavigation()
                             }
                         }
@@ -84,14 +86,14 @@ class PleosSession(context: Context) {
                 { error ->
                     mainHandler.post {
                         if (navigation === client) {
-                            Log.w(TAG, "Navigation service is unavailable.", error)
+                            Timber.tag(TAG).w(error, "Navigation service is unavailable.")
                             releaseNavigation()
                         }
                     }
                 },
             )
         } catch (error: Exception) {
-            Log.w(TAG, "Could not initialize navigation service.", error)
+            Timber.tag(TAG).w(error, "Could not initialize navigation service.")
             releaseNavigation()
         }
     }
@@ -113,7 +115,7 @@ class PleosSession(context: Context) {
             client.initialize()
             // Location callbacks will be registered by the feature that consumes them.
         } catch (error: Exception) {
-            Log.w(TAG, "Location service is unavailable.", error)
+            Timber.tag(TAG).w(error, "Location service is unavailable.")
             releaseLocation()
         }
     }
@@ -122,7 +124,7 @@ class PleosSession(context: Context) {
         val client = vehicle ?: return
         vehicle = null
         runCatching { client.release() }
-            .onFailure { Log.w(TAG, "Could not release vehicle service.", it) }
+            .onFailure { Timber.tag(TAG).w(it, "Could not release vehicle service.") }
     }
 
     private fun releaseNavigation() {
@@ -131,17 +133,17 @@ class PleosSession(context: Context) {
         if (navigationListenerAttached) {
             navigationListenerAttached = false
             runCatching { client.removeListener(navigationListener) }
-                .onFailure { Log.w(TAG, "Could not remove navigation listener.", it) }
+                .onFailure { Timber.tag(TAG).w(it, "Could not remove navigation listener.") }
         }
         runCatching { client.release() }
-            .onFailure { Log.w(TAG, "Could not release navigation service.", it) }
+            .onFailure { Timber.tag(TAG).w(it, "Could not release navigation service.") }
     }
 
     private fun releaseLocation() {
         val client = location ?: return
         location = null
         runCatching { client.release() }
-            .onFailure { Log.w(TAG, "Could not release location service.", it) }
+            .onFailure { Timber.tag(TAG).w(it, "Could not release location service.") }
     }
 
     companion object {
