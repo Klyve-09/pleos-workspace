@@ -5,7 +5,9 @@ import json
 from PIL import Image
 
 OUT = Path(__file__).resolve().parent
-PALETTE = {'ink': '#233B36', 'paper': '#F2F0E5'}
+# Pleos Connect Static Color (theme-independent): Static Dark = basic_900 light,
+# Static Light = basic_00 light. See pleos/designsystem/docs/design-tokens.md.
+PALETTE = {'ink': '#131417', 'paper': '#FFFFFF'}
 def rgba(h): h = h.lstrip('#'); return tuple(int(h[i:i+2], 16) for i in (0, 2, 4)) + (255,)
 INK, PAPER, CLEAR = rgba(PALETTE['ink']), rgba(PALETTE['paper']), (0, 0, 0, 0)
 
@@ -125,6 +127,18 @@ up(badge, 3).save(EXP / 'favicon.ico', sizes=[(16, 16), (32, 32), (48, 48)],
 for k in (4, 8, 16, 32, 64):
     up(badge, k).save(EXP / f'avatar-{16 * k}.png')
     up(mark_img(PAPER, INK), k).save(EXP / f'avatar-dark-{16 * k}.png')
+
+# Android Adaptive Icon layers (Pleos App Icon guide: separate Foreground and Background).
+# 108dp canvas at xxxhdpi = 432px; the 16-grid mark at 16x = 256px sits inside the 66dp
+# (264px) safe zone, centred at offset 88.
+ADA = EXP / 'adaptive-icon'; ADA.mkdir(exist_ok=True)
+for name, fg, bg in (('light', INK, PAPER), ('dark', PAPER, INK)):
+    fore = Image.new('RGBA', (432, 432), CLEAR)
+    fore.alpha_composite(up(mark_img(fg), 16), (88, 88))
+    fore.save(ADA / f'ic_launcher_foreground-{name}.png')
+    Image.new('RGBA', (432, 432), bg).save(ADA / f'ic_launcher_background-{name}.png')
+    preview = Image.new('RGBA', (432, 432), bg); preview.alpha_composite(fore)
+    preview.save(ADA / f'preview-{name}.png')
 
 (OUT / 'mark.json').write_text(json.dumps({'grid': 16, 'palette': PALETTE, 'rows': MARK}, indent=2) + '\n')
 (OUT / 'font.json').write_text(json.dumps({'cell': [6, 8], 'gap': GAP, 'glyphs': FONT}, indent=2) + '\n')
