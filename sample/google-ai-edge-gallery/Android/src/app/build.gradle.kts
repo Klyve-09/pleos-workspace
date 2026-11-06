@@ -34,7 +34,7 @@ android {
 
   defaultConfig {
     applicationId = "com.google.aiedge.gallery"
-    minSdk = 31
+    minSdk = 30
     targetSdk = 37
     versionCode = 50
     versionName = "1.0.22"

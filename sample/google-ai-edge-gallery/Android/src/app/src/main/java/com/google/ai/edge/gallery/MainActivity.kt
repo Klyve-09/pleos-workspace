@@ -52,6 +52,7 @@ import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.lifecycleScope
 import com.google.ai.edge.gallery.common.PermissionsResultListener
 import com.google.ai.edge.gallery.common.VirtualDevicePermissionsHost
+import com.google.ai.edge.gallery.startup.LegacySplashScreen
 import com.google.ai.edge.gallery.ui.modelmanager.ModelManagerViewModel
 import com.google.ai.edge.gallery.ui.theme.GalleryTheme
 import com.google.ai.edge.litertlm.ExperimentalApi
@@ -79,6 +80,8 @@ class MainActivity : ComponentActivity(), VirtualDevicePermissionsHost {
   }
 
   override fun onCreate(savedInstanceState: Bundle?) {
+    val splashScreen = installSplashScreen()
+
     // We intentionally pass null to discard the saved instance state bundle.
     // This prevents Jetpack Compose from automatically restoring the previous screen
     // and forces the app to start cleanly on the Home Screen after an OS kill.
@@ -102,6 +105,8 @@ class MainActivity : ComponentActivity(), VirtualDevicePermissionsHost {
       }
     }
 
+    val useLegacySplash = Build.VERSION.SDK_INT < Build.VERSION_CODES.S
+
     fun setContent() {
       if (contentSet) {
         return
@@ -110,21 +115,26 @@ class MainActivity : ComponentActivity(), VirtualDevicePermissionsHost {
       setContent {
         GalleryTheme {
           Surface(modifier = Modifier.fillMaxSize()) {
-            GalleryApp(modelManagerViewModel = modelManagerViewModel)
+            var showLegacySplash by remember { mutableStateOf(useLegacySplash) }
+            if (showLegacySplash) {
+              LegacySplashScreen(onFinished = { showLegacySplash = false })
+            } else {
+              GalleryApp(modelManagerViewModel = modelManagerViewModel)
 
-            // Fade out a "mask" that has the same color as the background of the splash screen
-            // to reveal the actual app content.
-            var startMaskFadeout by remember { mutableStateOf(false) }
-            LaunchedEffect(Unit) { startMaskFadeout = true }
-            AnimatedVisibility(
-              !startMaskFadeout,
-              enter = fadeIn(animationSpec = snap(0)),
-              exit =
-                fadeOut(animationSpec = tween(durationMillis = 400, easing = FastOutSlowInEasing)),
-            ) {
-              Box(
-                modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)
-              )
+              // Fade out a "mask" that has the same color as the background of the splash screen
+              // to reveal the actual app content.
+              var startMaskFadeout by remember { mutableStateOf(false) }
+              LaunchedEffect(Unit) { startMaskFadeout = true }
+              AnimatedVisibility(
+                !startMaskFadeout,
+                enter = fadeIn(animationSpec = snap(0)),
+                exit =
+                  fadeOut(animationSpec = tween(durationMillis = 400, easing = FastOutSlowInEasing)),
+              ) {
+                Box(
+                  modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)
+                )
+              }
             }
           }
         }
@@ -138,49 +148,51 @@ class MainActivity : ComponentActivity(), VirtualDevicePermissionsHost {
 
     modelManagerViewModel.loadModelAllowlist()
 
-    // Show splash screen.
-    val splashScreen = installSplashScreen()
-
-    // Set the content when the system-provided splash screen is not shown.
-    //
-    // This is necessary on some Android versions where the splash screen is optimized away (e.g.,
-    // after a force-quit) to ensure the main content is displayed immediately and correctly.
-    lifecycleScope.launch {
-      delay(1000)
-      if (!splashScreenAboutToExit) {
-        setContent()
-      }
-    }
-
-    // Cross-fade transition from the splash screen to the main content.
-    //
-    // The logic performs the following key actions:
-    // 1. Synchronizes Timing: It calculates the remaining duration of the default icon
-    //    animation. It then delays its own animations to ensure the custom fade-out begins just
-    //    before the original icon animation would have finished.
-    // 2. Initiates a cross-fade:
-    //    - Fade out the splash screen.
-    //    - Fade in the main content.
-    // 3. Cleans up: An `onEnd` listener on the fade-out animator calls
-    //    `splashScreenView.remove()` to properly remove the splash screen from the view hierarchy
-    //    once it's fully transparent.
-    splashScreen.setOnExitAnimationListener { splashScreenView ->
-      splashScreenAboutToExit = true
-
-      val now = System.currentTimeMillis()
-      val iconAnimationStartMs = splashScreenView.iconAnimationStartMillis
-      val duration = splashScreenView.iconAnimationDurationMillis
-      val fadeOut = ObjectAnimator.ofFloat(splashScreenView.view, View.ALPHA, 1f, 0f)
-      fadeOut.interpolator = DecelerateInterpolator()
-      fadeOut.duration = 300L
-      fadeOut.doOnEnd { splashScreenView.remove() }
+    if (useLegacySplash) {
+      // Before Android 12, the system splash cannot animate the icon. Replay it in the app.
+      setContent()
+    } else {
+      // Set the content when the system-provided splash screen is not shown.
+      //
+      // This is necessary on some Android versions where the splash screen is optimized away (e.g.,
+      // after a force-quit) to ensure the main content is displayed immediately and correctly.
       lifecycleScope.launch {
-        val setContentDelay = duration - (now - iconAnimationStartMs) - 300
-        if (setContentDelay > 0) {
-          delay(setContentDelay)
+        delay(1000)
+        if (!splashScreenAboutToExit) {
+          setContent()
         }
-        setContent()
-        fadeOut.start()
+      }
+
+      // Cross-fade transition from the splash screen to the main content.
+      //
+      // The logic performs the following key actions:
+      // 1. Synchronizes Timing: It calculates the remaining duration of the default icon
+      //    animation. It then delays its own animations to ensure the custom fade-out begins just
+      //    before the original icon animation would have finished.
+      // 2. Initiates a cross-fade:
+      //    - Fade out the splash screen.
+      //    - Fade in the main content.
+      // 3. Cleans up: An `onEnd` listener on the fade-out animator calls
+      //    `splashScreenView.remove()` to properly remove the splash screen from the view hierarchy
+      //    once it's fully transparent.
+      splashScreen.setOnExitAnimationListener { splashScreenView ->
+        splashScreenAboutToExit = true
+
+        val now = System.currentTimeMillis()
+        val iconAnimationStartMs = splashScreenView.iconAnimationStartMillis
+        val duration = splashScreenView.iconAnimationDurationMillis
+        val fadeOut = ObjectAnimator.ofFloat(splashScreenView.view, View.ALPHA, 1f, 0f)
+        fadeOut.interpolator = DecelerateInterpolator()
+        fadeOut.duration = 300L
+        fadeOut.doOnEnd { splashScreenView.remove() }
+        lifecycleScope.launch {
+          val setContentDelay = duration - (now - iconAnimationStartMs) - 300
+          if (setContentDelay > 0) {
+            delay(setContentDelay)
+          }
+          setContent()
+          fadeOut.start()
+        }
       }
     }
 
