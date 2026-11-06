@@ -1,19 +1,19 @@
 # Pleos Compose Design Sample
 
-Pleos Connect의 공개 디자인 가이드를 바탕으로 **Compose 테마 + 공통 UI 라이브러리 + 데모 앱**을 구성한 Android 샘플입니다. Pleos 공식 SDK가 아닌 독립 구현이며, 차량 API 없이 로컬 상태만 조작합니다.
+Pleos Connect의 공개 디자인 가이드를 바탕으로 **공통 디자인 라이브러리를 사용하는 데모 앱**을 구성한 Android 샘플입니다. Pleos 공식 SDK가 아닌 독립 구현이며, 차량 API 없이 로컬 상태만 조작합니다.
 
 ## 프로젝트 열기와 실행
 
-Android Studio에서 이 폴더를 열고 `app` 구성을 실행합니다. Android SDK Platform 37.1, Build Tools 36.0.0, Gradle JDK 17, 최소 Android 9(API 28)이 필요합니다. Kotlin/Java 출력은 JVM 17을 대상으로 합니다. Pleos Connect v2.1.0 / API 34 에뮬레이터와 일반 Android 기기에서 실행할 수 있습니다.
+저장소 전체를 받은 뒤 Android Studio에서 이 폴더를 열고 `app` 구성을 실행합니다. 공통 소스는 저장소 루트의 [`pleos/designsystem`](../../pleos/designsystem/README.md)에 있으며, 가는중과 같은 라이브러리를 사용합니다. Android SDK Platform 37.1, Build Tools 36.0.0, Gradle JDK 17, 최소 Android 9(API 28)이 필요합니다. Kotlin/Java 출력은 JVM 17을 대상으로 합니다. Pleos Connect v2.1.0 / API 34 에뮬레이터와 일반 Android 기기에서 실행할 수 있습니다.
 
 ```sh
-./gradlew :app:assembleDebug :pleos-ui:assembleDebug :app:lintDebug
+./gradlew :app:assembleDebug :pleos:designsystem:assembleDebug :app:lintDebug
 # 실행 중인 에뮬레이터 한 대만 지정할 때
 ANDROID_SERIAL=emulator-5554 ./gradlew :app:connectedDebugAndroidTest
 ```
 
 - APK: `app/build/outputs/apk/debug/app-debug.apk`
-- 재사용 가능한 AAR: `pleos-ui/build/outputs/aar/pleos-ui-debug.aar`
+- 재사용 가능한 AAR: `build/pleos/designsystem/outputs/aar/designsystem-debug.aar`
 - 앱 ID: `dev.sample.pleos.design.demo`
 - Gradle 9.8.0 / AGP 9.4.1 / Kotlin Compose plugin 2.4.20 / Compose BOM 2026.09.00 / Material 3 1.5.0-rc01
 
@@ -25,17 +25,18 @@ ANDROID_SERIAL=emulator-5554 ./gradlew :app:connectedDebugAndroidTest
 
 | 모듈 | 역할 |
 | --- | --- |
-| `pleos-ui` | Light/Dark 색상 토큰, Asta Sans, Typography, 버튼·토글·탭·입력 필드·체크박스·스위치·슬라이더·패널 |
+| `:pleos:designsystem` (`../../pleos/designsystem`) | Light/Dark 색상 토큰, Asta Sans, Typography, 버튼·토글·탭·입력 필드·체크박스·스위치·슬라이더·패널 |
 | `app` | 검색·분류 카탈로그, 컴포넌트별 상세 화면, 속성 조절·이벤트 확인·코드 복사 |
 
-공식 가이드의 분류에 맞춰 컴포넌트를 파일과 패키지로 분리했습니다. **[컴포넌트별 구현 현황과 소스](docs/component-catalog.md)** 에서 가이드 전체 항목과 현재 구현 범위를 확인할 수 있습니다.
+공식 가이드의 분류에 맞춰 컴포넌트를 파일과 패키지로 분리했습니다. **[컴포넌트별 구현 현황과 소스](../../pleos/designsystem/docs/component-catalog.md)** 에서 가이드 전체 항목과 현재 구현 범위를 확인할 수 있습니다.
 
 ```text
-pleos-ui/src/main/java/dev/sample/pleos/design/ui/
+pleos/designsystem/src/main/java/dev/pleosws/designsystem/  # 저장소 루트 기준
 ├── theme/
 │   ├── PleosColors.kt            # 공식 원본 팔레트·의미 토큰
 │   ├── PleosColorScheme.kt       # Material 역할·대비 보정
-│   └── PleosTheme.kt             # 글꼴·기본/강조 Typography·모서리·모션
+│   ├── PleosTheme.kt             # 글꼴·기본/강조 Typography·모서리·모션
+│   └── PleosPresentation.kt      # 화면용 글자 역할·공통 간격
 └── components/
     ├── actions/
     │   ├── PleosButton.kt          # Basic button + 버튼 위계
@@ -62,11 +63,11 @@ pleos-ui/src/main/java/dev/sample/pleos/design/ui/
 
 카탈로그의 표시 크기는 실제 Pleos 설정 앱을 기준으로 합니다. 화면 제목 56sp/행간 72sp, 분류·카드 제목 36/48sp, 메뉴·설정 32/44sp, 설명·이벤트 28/42sp, 상태·선택 항목 26/36sp를 사용합니다. 제목–설명 간격 16dp, 문단 간격 24dp, 패널 간격 32dp, 큰 구역 간격 40dp로 정보의 위계를 구분합니다. 검색·뒤로가기·이동 아이콘은 [공식 기본 그리드](https://document.pleos.ai/docs/connect/guide/docs-design/foundations/contents-creation/iconography)인 48dp이며, Medium/Large 버튼의 예제 아이콘도 48dp, Small은 32dp입니다. 설정 스위치의 시각 크기와 터치 영역도 함께 조정했습니다.
 
-이 규칙은 앱의 `CatalogPresentation.kt`에서 관리합니다. 기기 전체의 density·글꼴 설정을 바꾸지 않으며, 라이브러리 컴포넌트와 Typography 미리보기는 가이드의 실제 수치를 유지합니다. 큰 글자에 맞춰 메뉴 폭을 넓히고, 좁은 창에서는 카드와 상세 패널을 한 열로 배치합니다. [가독성 검증 기록](docs/verification.md)을 참고하세요.
+글자 역할과 문단 간격은 공통 라이브러리의 `PleosTextStyles`와 `PleosSpacing`에서 관리합니다. 앱의 `CatalogPresentation.kt`에는 카탈로그 전용 컨트롤 크기·메뉴 폭·반응형 분기점만 둡니다. 기기 전체의 density·글꼴 설정을 바꾸지 않으며, 라이브러리 컴포넌트와 Typography 미리보기는 가이드의 실제 수치를 유지합니다. 큰 글자에 맞춰 메뉴 폭을 넓히고, 좁은 창에서는 카드와 상세 패널을 한 열로 배치합니다. [가독성 검증 기록](docs/verification.md)을 참고하세요.
 
 컴포넌트를 누르면 **해당 컴포넌트만 테스트하는 상세 화면**이 열립니다.
 
-- 미리보기: 실제 `pleos-ui` 컴포넌트와 현재 이벤트·값을 표시합니다.
+- 미리보기: 실제 공통 디자인 컴포넌트와 현재 이벤트·값을 표시합니다.
 - 속성: 크기·스타일·활성화·로딩·선택·오류 등 지원하는 옵션을 변경합니다.
 - 기본값 복원: 해당 컴포넌트의 옵션·입력·이벤트를 초기화합니다.
 - 사용 예: 현재 설정의 Kotlin 코드를 표시하고 복사할 수 있습니다.
@@ -90,13 +91,13 @@ pleos-ui/src/main/java/dev/sample/pleos/design/ui/
 
 새 컴포넌트를 추가할 때 라이브러리 파일과 개별 데모를 작성하고, `ComponentCatalog.kt`의 항목·상태와 `CatalogApp.kt`의 상세 화면 연결을 함께 갱신합니다. 모든 데모는 실제 공개 API로 미리보기를 렌더링합니다.
 
-다른 앱에서 재사용하려면 모듈을 포함하고 `implementation(project(":pleos-ui"))`를 추가합니다. AAR만 복사할 경우 Compose/Material 3 의존성도 필요합니다.
+다른 앱에서도 같은 공통 모듈을 포함하고 `implementation(project(":pleos:designsystem"))`를 추가합니다. 모듈 연결 방법과 의존성은 [공통 디자인 라이브러리 안내](../../pleos/designsystem/README.md)를 봅니다.
 
 ```kotlin
-import dev.sample.pleos.design.ui.components.actions.PleosButton
-import dev.sample.pleos.design.ui.components.actions.PleosButtonStyle
-import dev.sample.pleos.design.ui.components.actions.PleosControlSize
-import dev.sample.pleos.design.ui.theme.PleosTheme
+import dev.pleosws.designsystem.components.actions.PleosButton
+import dev.pleosws.designsystem.components.actions.PleosButtonStyle
+import dev.pleosws.designsystem.components.actions.PleosControlSize
+import dev.pleosws.designsystem.theme.PleosTheme
 
 PleosTheme {
     PleosButton(
@@ -120,13 +121,13 @@ PleosTheme {
 - [Basic button](https://document.pleos.ai/docs/connect/guide/docs-design/components/actions/basic-button), [Toggle button](https://document.pleos.ai/docs/connect/guide/docs-design/components/actions/toggle-button)
 - [Tabs](https://document.pleos.ai/docs/connect/guide/docs-design/components/segmented-menu), [Text Field](https://document.pleos.ai/docs/connect/guide/docs-design/components/fields/text-field), [Checkbox](https://document.pleos.ai/docs/connect/guide/docs-design/components/selections/checkbox), [Bar](https://document.pleos.ai/docs/connect/guide/docs-design/components/bar)
 
-공식 다운로드 원본을 수정 없이 [design/Pleos_Connect_design_assets_215.fig](design/Pleos_Connect_design_assets_215.fig)에 보관했습니다. Figma에서 Import하여 코드와 비교할 수 있습니다. 원본: [Pleos Connect design assets](https://document.pleos.ai/img/Pleos_Connect_design_assets_215.fig). Display guide는 [별도 다운로드](https://document.pleos.ai/img/Pleos_Connect_display_guide_215.fig)입니다. 디자인 자료의 권리는 원저작자에게 있습니다.
+공식 다운로드 원본을 수정 없이 [공통 모듈의 Figma 원본](../../pleos/designsystem/design/Pleos_Connect_design_assets_215.fig)에 보관했습니다. Figma에서 Import하여 코드와 비교할 수 있습니다. 원본: [Pleos Connect design assets](https://document.pleos.ai/img/Pleos_Connect_design_assets_215.fig). Display guide는 [별도 다운로드](https://document.pleos.ai/img/Pleos_Connect_display_guide_215.fig)입니다. 디자인 자료의 권리는 원저작자에게 있습니다.
 
-원격 Figma 파일의 특정 node·variable binding을 추출한 결과는 아닙니다. 공개 가이드의 PNG/SVG 규격을 코드의 근거로 삼았습니다. 공식 SVG의 수치를 dp/sp로 해석한 부분, 색상표의 불일치, smoothing·shadow·Dark 색상 보완값은 [docs/design-tokens.md](docs/design-tokens.md)와 [docs/component-sources.md](docs/component-sources.md)에 구분했습니다.
+원격 Figma 파일의 특정 node·variable binding을 추출한 결과는 아닙니다. 공개 가이드의 PNG/SVG 규격을 코드의 근거로 삼았습니다. 공식 SVG의 수치를 dp/sp로 해석한 부분, 색상표의 불일치, smoothing·shadow·Dark 색상 보완값은 [디자인 토큰](../../pleos/designsystem/docs/design-tokens.md)과 [컴포넌트 구현 근거](../../pleos/designsystem/docs/component-sources.md)에 구분했습니다.
 
 버튼 L/M/S는 100/80/64dp, radius 32/24/16dp, Box 탭은 8dp inset과 최소 84dp 선택 영역을 사용합니다. 글꼴 크기와 행간은 공식 Typography 표에 대응합니다. Text Field·Switch·Slider는 Material 3를 테마에 맞게 조정한 어댑터로, 모든 Pleos 변형을 재현한 것은 아닙니다. 시스템 Window bar/차량 윈도우 리사이즈는 구현 범위에 포함하지 않습니다.
 
-폰트는 Google Fonts의 공식 Asta Sans variable TTF를 번들했습니다. 라이선스는 [LICENSES/AstaSans-OFL.txt](LICENSES/AstaSans-OFL.txt)에 있으며 AAR/APK의 `assets/licenses/`에도 포함합니다.
+폰트는 Google Fonts의 공식 Asta Sans variable TTF를 번들했습니다. 라이선스는 [공통 OFL 원문](../../pleos/designsystem/src/main/assets/licenses/AstaSans-OFL.txt)에 있으며 AAR/APK의 `assets/licenses/`에도 포함합니다.
 
 ## 검증
 

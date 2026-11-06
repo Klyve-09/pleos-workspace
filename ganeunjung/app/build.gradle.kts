@@ -72,7 +72,7 @@ kotlin {
 }
 
 dependencies {
-    implementation(project(":core:designsystem"))
+    implementation(project(":pleos:designsystem"))
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)

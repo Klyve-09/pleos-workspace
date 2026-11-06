@@ -36,7 +36,7 @@ adb shell am start -n dev.pleosws.ganeunjung/.MainActivity
 
 ## 필요한 설정
 
-Android Studio에서 `ganeunjung/`을 열고 Android SDK Platform 37.1과 Build Tools 36.0.0을 설치합니다. 터미널 빌드에는 `ANDROID_HOME`을 설정하거나 `ganeunjung/local.properties`에 `sdk.dir`을 지정합니다. 현재 시작 화면은 외부 API 키 없이 실행됩니다. 위치 권한은 위치 기능을 구현할 때 요청하며, 기본 화면에서 요청하지 않습니다.
+저장소 전체를 체크아웃한 뒤 Android Studio에서 `ganeunjung/`을 열고 Android SDK Platform 37.1과 Build Tools 36.0.0을 설치합니다. 공통 UI를 제공하는 루트 `pleos/designsystem/`도 빌드에 필요합니다. 터미널 빌드에는 `ANDROID_HOME`을 설정하거나 `ganeunjung/local.properties`에 `sdk.dir`을 지정합니다. 현재 시작 화면은 외부 API 키 없이 실행됩니다. 위치 권한은 위치 기능을 구현할 때 요청하며, 기본 화면에서 요청하지 않습니다.
 
 차량 상태는 Virtual Console(`http://127.0.0.1:8088/`)에서 바꿉니다. 에뮬레이터 실행 후 `adb forward tcp:8088 tcp:8088`로 포트를 연결합니다. 현재 골격은 차량 상태를 읽거나 변경하지 않습니다.
 

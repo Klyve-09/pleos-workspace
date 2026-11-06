@@ -21,7 +21,7 @@ import androidx.compose.ui.unit.dp
 import dev.sample.pleos.design.demo.catalog.ui.ChoiceControl
 import dev.sample.pleos.design.demo.catalog.ui.DemoWorkbench
 import dev.sample.pleos.design.demo.catalog.ui.EventLabel
-import dev.sample.pleos.design.ui.theme.PleosTheme
+import dev.pleosws.designsystem.theme.PleosTheme
 import java.util.Locale
 
 private data class InspectedColor(

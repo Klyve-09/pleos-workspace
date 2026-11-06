@@ -13,8 +13,8 @@ import dev.sample.pleos.design.demo.catalog.ui.BooleanControl
 import dev.sample.pleos.design.demo.catalog.ui.ChoiceControl
 import dev.sample.pleos.design.demo.catalog.ui.DemoWorkbench
 import dev.sample.pleos.design.demo.catalog.ui.EventLabel
-import dev.sample.pleos.design.ui.components.actions.PleosControlSize
-import dev.sample.pleos.design.ui.components.actions.PleosToggleButton
+import dev.pleosws.designsystem.components.actions.PleosControlSize
+import dev.pleosws.designsystem.components.actions.PleosToggleButton
 
 @Composable
 fun ToggleButtonDemo() {

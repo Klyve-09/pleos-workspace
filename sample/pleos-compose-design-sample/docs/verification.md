@@ -2,6 +2,12 @@
 
 최근 확인일: 2026-11-06. 아래 항목은 날짜별 검증 이력입니다.
 
+현재 디자인 소스는 [`pleos/designsystem`](../../../pleos/designsystem/README.md)에서 가는중과 함께 관리합니다. 과거 기록의 `:pleos-ui` 명령과 출력 경로는 당시 구성이며, 현재 명령과 AAR 경로는 [샘플 안내](../README.md)를 따릅니다.
+
+## 공통 라이브러리 통합 — 2026-11-07
+
+`pleos/designsystem` 통합 후 샘플의 debug 빌드·Lint, 공통 색상 단위 테스트 5개와 Pleos 에뮬레이터 UI 테스트 9개가 통과했습니다. Lint 오류는 0개이며 앱 경고 2개·Hint 5개, 공통 모듈 경고 0개입니다. 가는중도 같은 소스로 빌드·검증했습니다. 명령과 두 소비자의 결과, 실제 실행·폰트 번들 확인은 [공통 모듈 검증 기록](../../../pleos/designsystem/docs/verification.md)을 봅니다.
+
 ## Pleos 설정 앱 기준 글자·문장 간격 보완 (2026-11-06)
 
 기준은 에뮬레이터에 설치된 Pleos 설정 앱과 [Typography](https://document.pleos.ai/docs/connect/guide/docs-design/foundations/typography)·[Iconography](https://document.pleos.ai/docs/connect/guide/docs-design/foundations/contents-creation/iconography) 가이드입니다. 동일한 2560×1440 / 160 DPI 화면에서 비교했습니다. 설정 앱의 메뉴 텍스트 영역은 높이 약 36px, 제목 영역은 약 64px였습니다. 기존 카탈로그 메뉴는 19sp 고정값으로 낮춰 쓰고 있었습니다.
@@ -146,7 +152,7 @@ python3 scripts/collect-screenshots.py
 
 ## 파일 분리 후 검증 (2026-10-31)
 
-공식 가이드 분류에 맞춰 `components/actions`, `controllers`, `fields`, `selections`, `tabs`, `layout`의 9개 Kotlin 파일로 분리했다. 공개 Composable 8개와 enum 2개를 유지하고 앱·테스트 import를 새 패키지로 갱신했다. 항목별 구현 범위는 [component-catalog.md](component-catalog.md)에 정리했다.
+공식 가이드 분류에 맞춰 `components/actions`, `controllers`, `fields`, `selections`, `tabs`, `layout`의 9개 Kotlin 파일로 분리했다. 공개 Composable 8개와 enum 2개를 유지하고 앱·테스트 import를 새 패키지로 갱신했다. 항목별 구현 범위는 [컴포넌트 구현 현황](../../../pleos/designsystem/docs/component-catalog.md)에 정리했다.
 
 ```sh
 ./gradlew --no-daemon --max-workers=2 \

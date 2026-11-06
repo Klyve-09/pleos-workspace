@@ -9,13 +9,13 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
@@ -37,16 +37,18 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
+import dev.pleosws.designsystem.theme.PleosSpacing
+import dev.pleosws.designsystem.theme.PleosTextStyles
+import dev.pleosws.designsystem.theme.PleosTheme
+import dev.sample.pleos.design.demo.R
 import dev.sample.pleos.design.demo.catalog.data.CatalogCategories
 import dev.sample.pleos.design.demo.catalog.data.CatalogEntries
 import dev.sample.pleos.design.demo.catalog.data.CatalogEntry
 import dev.sample.pleos.design.demo.catalog.ui.CatalogHome
 import dev.sample.pleos.design.demo.catalog.ui.CatalogLayout
-import dev.sample.pleos.design.demo.catalog.ui.CatalogTypography
-import dev.sample.pleos.design.demo.R
 import dev.sample.pleos.design.demo.catalog.ui.StatusBadge
 import dev.sample.pleos.design.demo.demos.actions.BasicButtonDemo
 import dev.sample.pleos.design.demo.demos.actions.ToggleButtonDemo
@@ -58,7 +60,6 @@ import dev.sample.pleos.design.demo.demos.layout.PanelDemo
 import dev.sample.pleos.design.demo.demos.selections.CheckboxDemo
 import dev.sample.pleos.design.demo.demos.selections.SwitchDemo
 import dev.sample.pleos.design.demo.demos.tabs.TabsDemo
-import dev.sample.pleos.design.ui.theme.PleosTheme
 
 private val ThemeModes = listOf("시스템", "주간", "야간")
 
@@ -120,25 +121,25 @@ private fun CatalogHeader(title: String, subtitle: String, showBack: Boolean, on
         if (showBack) TextButton(onClick = onBack,
             modifier = Modifier.heightIn(min = CatalogLayout.touchTarget).testTag("catalog-back")) {
             Icon(painterResource(R.drawable.ic_catalog_back), null, Modifier.size(CatalogLayout.iconSize))
-            Text("목록", style = CatalogTypography.body)
+            Text("목록", style = PleosTextStyles.body)
         }
     }
     val theme: @Composable () -> Unit = {
         OutlinedButton(onClick = onCycleTheme,
             modifier = Modifier.heightIn(min = CatalogLayout.touchTarget).testTag("theme-cycle")) {
-            Text(mode, style = CatalogTypography.body)
+            Text(mode, style = PleosTextStyles.body)
         }
     }
     val heading: @Composable () -> Unit = {
-        Text(title, style = CatalogTypography.heading, modifier = Modifier.testTag("catalog-title"))
-        Text(subtitle, style = CatalogTypography.supporting, color = PleosTheme.colors.onSurfaceVariant)
+        Text(title, style = PleosTextStyles.heading, modifier = Modifier.testTag("catalog-title"))
+        Text(subtitle, style = PleosTextStyles.supporting, color = PleosTheme.colors.onSurfaceVariant)
     }
     BoxWithConstraints(Modifier.fillMaxWidth().padding(vertical = 24.dp)) {
         if (maxWidth >= 900.dp) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(24.dp),
                 verticalAlignment = Alignment.CenterVertically) {
                 back()
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(CatalogLayout.headingGap)) { heading() }
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(PleosSpacing.heading)) { heading() }
                 theme()
             }
         } else {
@@ -148,7 +149,7 @@ private fun CatalogHeader(title: String, subtitle: String, showBack: Boolean, on
                     Spacer(Modifier.weight(1f))
                     theme()
                 }
-                Column(verticalArrangement = Arrangement.spacedBy(CatalogLayout.headingGap)) { heading() }
+                Column(verticalArrangement = Arrangement.spacedBy(PleosSpacing.heading)) { heading() }
             }
         }
     }
@@ -159,26 +160,26 @@ private fun ComponentDetail(entry: CatalogEntry) {
     val uri = LocalUriHandler.current
     Column(Modifier.fillMaxSize().testTag("detail-${entry.id}")) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).testTag("detail-content").padding(bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(CatalogLayout.sectionGap)) {
+            verticalArrangement = Arrangement.spacedBy(PleosSpacing.section)) {
             BoxWithConstraints {
                 if (maxWidth >= 1000.dp) {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                         StatusBadge(entry.status)
-                        Text(entry.description, Modifier.weight(1f), style = CatalogTypography.supporting)
+                        Text(entry.description, Modifier.weight(1f), style = PleosTextStyles.supporting)
                         entry.guideUrl?.let { url ->
                             TextButton(onClick = { uri.openUri(url) }, modifier = Modifier.heightIn(min = CatalogLayout.touchTarget)) {
-                                Text("공식 가이드 ↗", style = CatalogTypography.caption)
+                                Text("공식 가이드 ↗", style = PleosTextStyles.caption)
                             }
                         }
                     }
                 } else {
-                    Column(verticalArrangement = Arrangement.spacedBy(CatalogLayout.paragraphGap)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(PleosSpacing.paragraph)) {
                         StatusBadge(entry.status)
-                        Text(entry.description, style = CatalogTypography.supporting)
+                        Text(entry.description, style = PleosTextStyles.supporting)
                         entry.guideUrl?.let { url ->
                             TextButton(onClick = { uri.openUri(url) }, modifier = Modifier.heightIn(min = CatalogLayout.touchTarget)) {
-                                Text("공식 가이드 ↗", style = CatalogTypography.caption)
+                                Text("공식 가이드 ↗", style = PleosTextStyles.caption)
                             }
                         }
                     }
@@ -197,7 +198,7 @@ private fun ComponentDetail(entry: CatalogEntry) {
                 "typography" -> TypographyDemo()
             }
             entry.sourcePath?.let { source ->
-                Text("소스 · $source", style = CatalogTypography.caption, color = PleosTheme.colors.onSurfaceVariant)
+                Text("소스 · $source", style = PleosTextStyles.caption, color = PleosTheme.colors.onSurfaceVariant)
             }
         }
     }

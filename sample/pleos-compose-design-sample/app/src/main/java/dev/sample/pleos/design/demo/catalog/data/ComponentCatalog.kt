@@ -31,12 +31,14 @@ val CatalogCategories = listOf(
 )
 
 private const val Guide = "https://document.pleos.ai/docs/connect/guide/docs-design/"
+private const val Source = "pleos/designsystem/src/main/java/dev/pleosws/designsystem/"
 
 private fun entry(
     id: String, category: String, title: String, description: String,
     status: ImplementationStatus = ImplementationStatus.PLANNED,
     source: String? = null, guide: String = "components/$category", aliases: String = "",
-) = CatalogEntry(id, category, title, description, status, source, Guide + guide, aliases)
+) = CatalogEntry(id, category, title, description, status,
+    source?.let { Source + "components/" + it }, Guide + guide, aliases)
 
 val CatalogEntries = listOf(
     entry("basic-button", "actions", "Basic button", "크기·위계·활성화·로딩·아이콘과 클릭 이벤트", ImplementationStatus.PARTIAL,
@@ -72,9 +74,9 @@ val CatalogEntries = listOf(
     entry("toast", "toast", "Toast", "짧은 안내 메시지"),
     entry("widgets", "widgets", "Widgets", "위젯 컨테이너와 상호작용"),
     CatalogEntry("colors", "foundations", "Colors", "색상 역할과 현재 테마의 HEX 값", ImplementationStatus.FOUNDATION,
-        "theme/PleosTheme.kt", Guide + "foundations/colors", "색상 토큰", official = false),
+        Source + "theme/PleosColors.kt", Guide + "foundations/colors", "색상 토큰", official = false),
     CatalogEntry("typography", "foundations", "Typography", "Asta Sans 스타일·크기·행간", ImplementationStatus.FOUNDATION,
-        "theme/PleosTheme.kt", Guide + "foundations/typography", "글꼴 폰트 타이포그래피", official = false),
+        Source + "theme/PleosTheme.kt", Guide + "foundations/typography", "글꼴 폰트 타이포그래피", official = false),
     CatalogEntry("panel", "layout", "Panel", "샘플용 패널의 내용과 배치", ImplementationStatus.SAMPLE,
-        "layout/PleosPanel.kt", searchTerms = "패널 레이아웃", official = false),
+        Source + "components/layout/PleosPanel.kt", searchTerms = "패널 레이아웃", official = false),
 )

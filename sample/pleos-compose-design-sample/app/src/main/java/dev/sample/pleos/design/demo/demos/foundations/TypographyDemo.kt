@@ -14,13 +14,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
-import dev.sample.pleos.design.demo.catalog.ui.ChoiceControl
+import dev.pleosws.designsystem.theme.PleosTextStyles
+import dev.pleosws.designsystem.theme.PleosTheme
 import dev.sample.pleos.design.demo.catalog.ui.BooleanControl
-import dev.sample.pleos.design.demo.catalog.ui.CatalogTypography
 import dev.sample.pleos.design.demo.catalog.ui.CatalogLayout
+import dev.sample.pleos.design.demo.catalog.ui.ChoiceControl
 import dev.sample.pleos.design.demo.catalog.ui.DemoWorkbench
 import dev.sample.pleos.design.demo.catalog.ui.EventLabel
-import dev.sample.pleos.design.ui.theme.PleosTheme
 
 private val TypographySamples = listOf(
     "다음 목적지로 출발합니다",
@@ -58,7 +58,7 @@ fun TypographyDemo() {
     }
     val style = if (emphasized) emphasizedStyles[sizeIndex] else styles[sizeIndex]
     val styleName = styleNames[sizeIndex] + if (emphasized) "Emphasized" else ""
-    val compactStyle = CatalogTypography.body
+    val compactStyle = PleosTextStyles.body
     val escapedText = sampleText
         .replace("\\", "\\\\")
         .replace("\"", "\\\"")

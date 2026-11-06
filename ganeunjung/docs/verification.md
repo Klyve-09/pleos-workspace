@@ -1,10 +1,16 @@
 # 공통 디자인 기반 검증
 
+현재 공통 디자인 소스는 저장소 루트의 `pleos/designsystem/`에 있으며, 가는중과 디자인 카탈로그가 `:pleos:designsystem`으로 함께 사용합니다. [공통 모듈 안내](../../pleos/designsystem/README.md)와 [ADR 0006](../../docs/adr/0006-shared-pleos-modules.md)을 봅니다. 아래의 이전 검증 기록에 나오는 `core:designsystem`과 AAR 경로는 당시 구조입니다.
+
+## 공통 라이브러리 통합 — 2026-11-07
+
+`pleos/designsystem` 통합 후 가는중의 debug 빌드·Lint, 공통 색상 단위 테스트 5개와 Pleos 에뮬레이터 UI 테스트 1개가 통과했습니다. Lint 오류는 0개이며 앱 경고 13개, 공통 모듈 경고 0개입니다. 디자인 샘플도 같은 소스로 빌드·검증했습니다. 명령과 두 소비자의 결과, 실제 실행·폰트 번들 확인은 [공통 모듈 검증 기록](../../pleos/designsystem/docs/verification.md)을 봅니다.
+
 ## 화면용 글자·간격 공통화 — 2026-11-07
 
 디자인 카탈로그에서 Pleos 설정 앱과 비교해 보완한 글자·행간과 문단 간격을 `core:designsystem`의 `PleosPresentation.kt`로 옮겼습니다.
 
-- 공개 API: `PleosTextStyles.heading/section/body/supporting/caption/code`, `PleosSpacing.heading/paragraph/panel/section`. 크기와 사용 예는 [모듈 안내](../core/designsystem/README.md#화면용-글자와-간격)에 있습니다.
+- 공개 API: `PleosTextStyles.heading/section/body/supporting/caption/code`, `PleosSpacing.heading/paragraph/panel/section`. 크기와 사용 예는 [모듈 안내](../../pleos/designsystem/README.md#화면용-글자와-간격)에 있습니다.
 - 가는중의 화면 제목·설명, 큰 구역 사이 간격, 카드 안쪽 여백과 오류 대체 화면에 연결했습니다. 기존 A2UI 카드의 내부 Text/Column 스타일·간격은 SDK 기본 구현을 유지합니다.
 - 라이브러리 AAR의 `classes.jar`에 두 공개 API 클래스가 포함된 것을 확인했습니다. 카탈로그 전용 메뉴 폭과 반응형 분기점, Vehicle·A2UI 의존성은 공통 모듈에 추가하지 않았습니다.
 

@@ -1,5 +1,7 @@
 # 음성(TTS·STT)·위치·Gleo Interface의 에뮬레이터 동작 사실 확인
 
+2026-11-07 정리: 시험용 소스가 있던 `prototypes/`를 삭제했습니다. 이 문서의 probe 소스 경로·실행 명령은 당시 실험 기록이며 현재 실행 안내가 아닙니다. 측정 결과와 로그 참조는 근거로 남깁니다.
+
 조사일: 2026-10-30. 대상은 Pleos Connect Emulator v2.1.0(이미지 `release_connect_v2.1.0`, user 빌드), TextToSpeech·SpeechToText SDK 3.3.1, FusedLocation SDK 1.1.3, NaviHelper SDK 3.0.5입니다.
 
 `docs/research/pleos-sdk-gaps.md` 3절에서 이미 확인한 내용(Playground의 "준비 중" 표시, TTS·STT 문서와의 모순, STT가 명령을 실행하지 않는다는 점)은 다시 적지 않습니다.

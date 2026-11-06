@@ -37,7 +37,7 @@ kotlin {
 }
 
 dependencies {
-    implementation(project(":pleos-ui"))
+    implementation(project(":pleos:designsystem"))
     implementation("androidx.core:core-ktx:1.19.1")
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.11.0")
     implementation("androidx.activity:activity-compose:1.13.0")

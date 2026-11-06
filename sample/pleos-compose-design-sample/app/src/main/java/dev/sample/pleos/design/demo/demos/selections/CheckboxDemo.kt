@@ -10,7 +10,7 @@ import androidx.compose.ui.platform.testTag
 import dev.sample.pleos.design.demo.catalog.ui.BooleanControl
 import dev.sample.pleos.design.demo.catalog.ui.DemoWorkbench
 import dev.sample.pleos.design.demo.catalog.ui.EventLabel
-import dev.sample.pleos.design.ui.components.selections.PleosCheckbox
+import dev.pleosws.designsystem.components.selections.PleosCheckbox
 
 @Composable
 fun CheckboxDemo() {

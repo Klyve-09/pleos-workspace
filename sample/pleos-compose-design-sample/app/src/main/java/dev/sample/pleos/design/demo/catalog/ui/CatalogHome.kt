@@ -22,8 +22,8 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.Icon
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -38,19 +38,21 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.res.painterResource
+import dev.pleosws.designsystem.components.selections.PleosCheckbox
+import dev.pleosws.designsystem.theme.PleosSpacing
+import dev.pleosws.designsystem.theme.PleosTextStyles
+import dev.pleosws.designsystem.theme.PleosTheme
 import dev.sample.pleos.design.demo.R
 import dev.sample.pleos.design.demo.catalog.data.CatalogCategories
 import dev.sample.pleos.design.demo.catalog.data.CatalogEntries
 import dev.sample.pleos.design.demo.catalog.data.CatalogEntry
 import dev.sample.pleos.design.demo.catalog.data.ImplementationStatus
-import dev.sample.pleos.design.ui.theme.PleosTheme
-import dev.sample.pleos.design.ui.components.selections.PleosCheckbox
 
 @Composable
 fun CatalogHome(onSelect: (CatalogEntry) -> Unit) {
@@ -75,8 +77,8 @@ fun CatalogHome(onSelect: (CatalogEntry) -> Unit) {
                 OutlinedTextField(
                     value = query, onValueChange = { query = it },
                     modifier = Modifier.fillMaxWidth().heightIn(min = CatalogLayout.touchTarget).testTag("catalog-search"),
-                    label = { Text("컴포넌트 검색", style = CatalogTypography.caption) },
-                    textStyle = CatalogTypography.body, singleLine = true,
+                    label = { Text("컴포넌트 검색", style = PleosTextStyles.caption) },
+                    textStyle = PleosTextStyles.body, singleLine = true,
                     leadingIcon = {
                         Icon(painterResource(R.drawable.ic_catalog_search), null, Modifier.size(CatalogLayout.iconSize))
                     },
@@ -84,21 +86,21 @@ fun CatalogHome(onSelect: (CatalogEntry) -> Unit) {
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                     keyboardActions = KeyboardActions(onSearch = { focus.clearFocus() }),
                     trailingIcon = if (query.isNotEmpty()) ({ TextButton(onClick = { query = "" }, modifier = Modifier.heightIn(min = CatalogLayout.chipTarget)) {
-                        Text("지우기", style = CatalogTypography.caption)
+                        Text("지우기", style = PleosTextStyles.caption)
                     } }) else null,
                 )
                 Row(Modifier.fillMaxWidth().padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                     PleosCheckbox("구현된 항목만", implementedOnly, { implementedOnly = it },
                         Modifier.weight(1f).testTag("filter-implemented"))
-                    Text("${filtered.size}개", style = CatalogTypography.caption, color = PleosTheme.colors.onSurfaceVariant)
+                    Text("${filtered.size}개", style = PleosTextStyles.caption, color = PleosTheme.colors.onSurfaceVariant)
                 }
                 if (!wide) {
                     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         FilterChip(category == "all", { category = "all" }, modifier = Modifier.heightIn(min = CatalogLayout.chipTarget).testTag("category-all"),
-                            label = { Text("전체", style = CatalogTypography.caption) })
+                            label = { Text("전체", style = PleosTextStyles.caption) })
                         CatalogCategories.forEach { item ->
                             FilterChip(category == item.id, { category = item.id }, modifier = Modifier.heightIn(min = CatalogLayout.chipTarget).testTag("category-${item.id}"),
-                                label = { Text(item.title, style = CatalogTypography.caption) })
+                                label = { Text(item.title, style = PleosTextStyles.caption) })
                         }
                     }
                 }
@@ -107,20 +109,20 @@ fun CatalogHome(onSelect: (CatalogEntry) -> Unit) {
                         verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         Text(if (query.isNotBlank()) "검색 결과가 없습니다." else "이 분류에 구현된 컴포넌트가 없습니다.",
                             Modifier.testTag("catalog-empty"),
-                            style = CatalogTypography.caption)
+                            style = PleosTextStyles.caption)
                         TextButton(onClick = { query = ""; category = "all"; implementedOnly = true; focus.clearFocus() }) {
-                            Text("전체 구현 항목 보기", style = CatalogTypography.caption)
+                            Text("전체 구현 항목 보기", style = PleosTextStyles.caption)
                         }
                     }
                 } else {
                     LazyColumn(Modifier.weight(1f).testTag("catalog-list"),
-                        contentPadding = PaddingValues(bottom = 32.dp), verticalArrangement = Arrangement.spacedBy(CatalogLayout.paragraphGap)) {
+                        contentPadding = PaddingValues(bottom = 32.dp), verticalArrangement = Arrangement.spacedBy(PleosSpacing.paragraph)) {
                         CatalogCategories.forEach { group ->
                             val members = filtered.filter { it.categoryId == group.id }
                             if (members.isNotEmpty()) {
                                 item(key = "heading-${group.id}") {
                                     Text(group.title, Modifier.padding(top = 24.dp, bottom = 12.dp),
-                                        style = CatalogTypography.section)
+                                        style = PleosTextStyles.section)
                                 }
                                 items(members.chunked(if (twoColumns) 2 else 1), key = { it.first().id }) { row ->
                                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -165,8 +167,8 @@ private fun CategoryRow(title: String, id: String, selected: String, onSelect: (
     ) {
         Row(Modifier.padding(horizontal = 24.dp, vertical = 24.dp).heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(title, Modifier.weight(1f), style = CatalogTypography.body)
-            Text("$count/${members.size}", style = CatalogTypography.caption, color = PleosTheme.colors.onSurfaceVariant)
+            Text(title, Modifier.weight(1f), style = PleosTextStyles.body)
+            Text("$count/${members.size}", style = PleosTextStyles.caption, color = PleosTheme.colors.onSurfaceVariant)
         }
     }
 }
@@ -179,13 +181,13 @@ private fun CatalogCard(entry: CatalogEntry, modifier: Modifier, onSelect: () ->
         modifier.testTag("entry-${entry.id}").semantics(mergeDescendants = true) {}.then(action),
         color = PleosTheme.colors.surface, shape = RoundedCornerShape(20.dp), border = BorderStroke(1.dp, PleosTheme.colors.border),
     ) {
-        Column(Modifier.padding(32.dp), verticalArrangement = Arrangement.spacedBy(CatalogLayout.paragraphGap)) {
+        Column(Modifier.padding(32.dp), verticalArrangement = Arrangement.spacedBy(PleosSpacing.paragraph)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(entry.title, Modifier.weight(1f), style = CatalogTypography.section)
+                Text(entry.title, Modifier.weight(1f), style = PleosTextStyles.section)
                 if (entry.status.isAvailable) Icon(painterResource(R.drawable.ic_catalog_forward), contentDescription = null,
                     modifier = Modifier.size(CatalogLayout.iconSize))
             }
-            Text(entry.description, style = CatalogTypography.supporting, color = PleosTheme.colors.onSurfaceVariant)
+            Text(entry.description, style = PleosTextStyles.supporting, color = PleosTheme.colors.onSurfaceVariant)
             StatusBadge(entry.status)
         }
     }
@@ -194,6 +196,6 @@ private fun CatalogCard(entry: CatalogEntry, modifier: Modifier, onSelect: () ->
 @Composable
 fun StatusBadge(status: ImplementationStatus) {
     Surface(color = PleosTheme.colors.neutral, shape = RoundedCornerShape(8.dp)) {
-        Text(status.label, Modifier.padding(horizontal = 12.dp, vertical = 8.dp), style = CatalogTypography.caption)
+        Text(status.label, Modifier.padding(horizontal = 12.dp, vertical = 8.dp), style = PleosTextStyles.caption)
     }
 }

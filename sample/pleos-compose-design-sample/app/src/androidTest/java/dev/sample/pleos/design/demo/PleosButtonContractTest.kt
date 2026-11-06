@@ -8,8 +8,8 @@ import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
-import dev.sample.pleos.design.ui.components.actions.PleosButton
-import dev.sample.pleos.design.ui.theme.PleosTheme
+import dev.pleosws.designsystem.components.actions.PleosButton
+import dev.pleosws.designsystem.theme.PleosTheme
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test

@@ -1,6 +1,6 @@
 # ganeunjung — 가는중 Android 프로젝트
 
-Android Studio에서 이 폴더를 엽니다. 프로젝트 이름은 `ganeunjung`, 앱 모듈은 `app`, 공통 디자인 모듈은 `core:designsystem`, 앱 ID는 `dev.pleosws.ganeunjung`입니다. `sample/`과 `prototypes/`의 파일을 빌드에 참조하지 않는 독립 프로젝트입니다.
+저장소 전체를 체크아웃한 뒤 Android Studio에서 이 폴더를 엽니다. 프로젝트 이름은 `ganeunjung`, 앱 모듈은 `app`, 공통 디자인 모듈은 `pleos:designsystem`, 앱 ID는 `dev.pleosws.ganeunjung`입니다. 공통 모듈은 저장소 루트의 `pleos/designsystem/`에 있으며, 디자인 샘플도 같은 소스를 사용합니다. 가는중은 샘플 앱·실험 코드에 직접 의존하지 않습니다.
 
 ## 빌드·실행
 
@@ -23,9 +23,9 @@ adb shell am start -n dev.pleosws.ganeunjung/.MainActivity
 
 실행 대상은 Pleos Connect v2.1.0(API 34) 에뮬레이터입니다. `compileSdk 37.1`은 A2UI의 빌드 요구사항이며, `minSdk 28`과 `targetSdk 35`는 별도로 유지합니다. APK에 ABI 필터를 두지 않아 arm64와 x86_64 에뮬레이터에서 같은 앱 코드를 사용합니다.
 
-디자인 기반은 검증한 Pleos 디자인 샘플에서 옮긴 `core:designsystem`입니다. Compose BOM 2026.09.00과 Material 3 1.5.0-rc01을 사용하며, `MaterialExpressiveTheme`에 원본 팔레트·대비 보정·Asta Sans·모서리·standard 모션을 연결합니다. Material 3 RC는 안정 버전과 구분합니다.
+디자인 기반은 가는중과 디자인 카탈로그가 공유하는 `pleos:designsystem`입니다. Compose BOM 2026.09.00과 Material 3 1.5.0-rc01을 사용하며, `MaterialExpressiveTheme`에 원본 팔레트·대비 보정·Asta Sans·모서리·standard 모션을 연결합니다. Material 3 RC는 안정 버전과 구분합니다.
 
-카탈로그에서 확대한 화면용 글자·행간과 문단 간격도 공통 모듈의 `PleosTextStyles`·`PleosSpacing`으로 제공합니다. 앱 제목·설명과 오류 대체 화면에서 사용하며, 역할별 크기와 사용 예는 [모듈 안내](core/designsystem/README.md#화면용-글자와-간격)를 봅니다.
+카탈로그에서 확대한 화면용 글자·행간과 문단 간격도 공통 모듈의 `PleosTextStyles`·`PleosSpacing`으로 제공합니다. 앱 제목·설명과 오류 대체 화면에서 사용하며, 역할별 크기와 사용 예는 [모듈 안내](../pleos/designsystem/README.md#화면용-글자와-간격)를 봅니다.
 
 A2UI는 기존 1.0.0-alpha01과 메시지·액션 범위를 유지합니다. 이 라이브러리의 최소 의존성으로 Compose UI·Foundation·Runtime·Animation은 BOM 기본값보다 높은 1.13.0-alpha03이 선택됩니다. Preview·Tooling·UI 테스트도 이 버전에 맞춥니다. 최신 A2UI API로의 전환과 개별 Pleos 컴포넌트 연결은 후속 단계입니다.
 
@@ -56,13 +56,6 @@ ganeunjung/
 │       │       ├── home/HomeViewModel.kt
 │       │       └── theme/GaneunjungTheme.kt
 │       └── res/
-├── core/designsystem/
-│   ├── build.gradle.kts
-│   └── src/
-│       ├── main/java/dev/pleosws/designsystem/theme/
-│       ├── main/res/font/asta_sans_variable.ttf
-│       ├── main/assets/licenses/AstaSans-OFL.txt
-│       └── test/
 ├── gradle/libs.versions.toml
 ├── gradle/wrapper/
 ├── build.gradle.kts
@@ -70,12 +63,16 @@ ganeunjung/
 └── gradlew
 ```
 
+이 프로젝트의 `settings.gradle.kts`는 `../pleos/designsystem/`을 `:pleos:designsystem` 모듈로 포함합니다. 공통 소스와 디자인 문서는 해당 폴더에 있으며, `ganeunjung/` 안에 복사본을 두지 않습니다.
+
+공통 모듈의 빌드 산출물은 이 프로젝트의 `build/pleos/designsystem/` 아래에 생성됩니다. Debug AAR 경로는 `build/pleos/designsystem/outputs/aar/designsystem-debug.aar`이며, 디자인 샘플의 빌드 산출물과 분리됩니다. 앱 APK 경로는 기존과 같습니다.
+
 - `MainActivity`: Compose 진입점. 화면이 보일 때 SDK 세션을 시작하고, 가려지면 해제합니다.
 - `PleosSession`: Vehicle·NaviHelper 연결과 정리, 권한이 이미 허용된 경우의 FusedLocation 연결을 담당합니다. SDK별 초기화 실패를 따로 처리합니다. 위치 권한 요청, 신호 조회·구독, 차량 제어, 모의 GPS 주입은 하지 않습니다.
 - `HomeViewModel`: A2UI 메시지 처리와 카드 상태를 관리합니다. 앱이 조립한 로컬 환영 카드를 렌더링하며, 렌더링 오류 시 기본 Compose 텍스트를 표시합니다.
 - `WelcomeCardMessages`: A2UI v0.9.1 메시지를 조립합니다. 모델이 UI를 생성하지 않는 [ADR 0001](../docs/adr/0001-judgment-pipeline.md)을 따릅니다.
-- `GaneunjungTheme`: 앱 내부 공통 모듈의 `PleosTheme`을 감쌉니다. 원본 색상과 Material 역할을 분리하고, 주간·야간 색상·기본/강조 Asta Sans·모서리·모션을 공유합니다. 기존 A2UI 텍스트도 이 테마를 상속합니다.
-- `core:designsystem`: Vehicle·A2UI와 독립적인 Android 라이브러리입니다. 필요한 테마 기반만 샘플에서 옮겼으며, 폰트와 OFL 라이선스를 APK에 제공합니다. [모듈 안내](core/designsystem/README.md)를 봅니다.
+- `GaneunjungTheme`: 공통 모듈의 `PleosTheme`을 감쌉니다. 원본 색상과 Material 역할을 분리하고, 주간·야간 색상·기본/강조 Asta Sans·모서리·모션을 공유합니다. 기존 A2UI 텍스트도 이 테마를 상속합니다.
+- `pleos:designsystem`: Vehicle·A2UI와 독립적인 Android 라이브러리입니다. 테마·공통 컴포넌트·화면용 글자와 간격을 제공하며, 폰트와 OFL 라이선스를 APK에 포함합니다. [모듈 안내](../pleos/designsystem/README.md)를 봅니다.
 
 현재 화면은 시작한 여정이 없는 상태만 보여 줍니다. 규칙 엔진, Jev 중계 서버, 여정·차량 데이터 모델, 경로 선택, 음성, 주행 중 화면 제한은 이후 기능에서 구현합니다. 주행 허용을 뜻하는 `distractionOptimized`는 선언하지 않았습니다. 기능을 추가할 때는 루트 [GLOSSARY](../GLOSSARY.md)와 [ADR](../docs/adr/)을 따릅니다.
 
@@ -106,14 +103,14 @@ keyPassword=<로컬에서 설정>
 
 | 샘플 | 반영한 부분 |
 |---|---|
-| `sample/pleos-compose-design-sample` | 색상, 타이포그래피, 주간·야간 테마, Asta Sans와 OFL 라이선스 |
+| `sample/pleos-compose-design-sample` | 색상, 타이포그래피, 주간·야간 테마, Asta Sans와 OFL 라이선스를 검토했으며 현재 `pleos/designsystem`을 함께 사용 |
 | `sample/pleos-sample-fusedlocation-app` | FusedLocation 1.1.3, 지원·권한 확인과 초기화·해제 |
 | `sample/pleos-sample-navi-app` | NaviHelper 3.0.5, 초기화와 리스너 수명 |
 | `sample/pleos-sample-vehicle-app` | Vehicle 2.3.2, SDK 저장소와 앱 구성 |
 | `sample/pleos-vehicle-sample` | 최소 Vehicle 연결과 화면 종료 시 정리 |
 | `sample/a2ui-compose-sample` | A2UI와 호환되는 빌드 도구, 메시지 처리·Material 카탈로그 연결 |
 
-샘플은 수정하지 않았습니다. 데모 화면과 샘플 전용 권한·모의 위치 코드는 가져오지 않았습니다.
+디자인 샘플은 공통 라이브러리를 사용하는 카탈로그로 연결했습니다. 데모 화면과 샘플 전용 권한·모의 위치 코드는 가는중에 가져오지 않았습니다.
 
 ## 검증 — 2026-10-31
 
