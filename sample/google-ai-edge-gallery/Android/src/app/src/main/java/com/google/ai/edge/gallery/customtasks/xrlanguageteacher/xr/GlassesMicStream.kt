@@ -23,6 +23,7 @@ import android.content.pm.PackageManager
 import android.media.AudioFormat
 import android.media.AudioRecord
 import android.media.MediaRecorder
+import android.os.Build
 import android.os.ParcelFileDescriptor
 import android.util.Log
 import java.io.IOException
@@ -63,6 +64,10 @@ class GlassesMicStream(
   @SuppressLint("MissingPermission")
   fun open(glassesContext: Context): ParcelFileDescriptor? {
     stop()
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
+      Log.w(TAG, "Glasses microphone capture requires Android 12 or newer")
+      return null
+    }
     if (
       glassesContext.checkSelfPermission(Manifest.permission.RECORD_AUDIO) !=
         PackageManager.PERMISSION_GRANTED

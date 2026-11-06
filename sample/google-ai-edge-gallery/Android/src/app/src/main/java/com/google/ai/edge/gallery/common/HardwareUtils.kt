@@ -22,10 +22,13 @@ import java.util.Locale
 /** Utility object for hardware and device detection. */
 object HardwareUtils {
 
+  private fun currentSocModel(): String =
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) Build.SOC_MODEL else ""
+
   fun isOldMaliGpu(
     hardware: String = Build.HARDWARE,
     board: String = Build.BOARD,
-    socModel: String = Build.SOC_MODEL,
+    socModel: String = currentSocModel(),
     device: String = Build.DEVICE,
     model: String = Build.MODEL,
   ): Boolean {
@@ -50,7 +53,7 @@ object HardwareUtils {
   fun isTensorG3OrHigher(
     hardware: String = Build.HARDWARE,
     board: String = Build.BOARD,
-    socModel: String = Build.SOC_MODEL,
+    socModel: String = currentSocModel(),
     device: String = Build.DEVICE,
     model: String = Build.MODEL,
   ): Boolean {

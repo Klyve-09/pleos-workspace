@@ -925,7 +925,7 @@ constructor(
 
           // Use DST_IN to only keep the area where the original bitmap has non-0 alpha.
           val maskPaint = Paint().apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_IN) }
-          solidBorderColorCanvas.drawBitmap(originalBitmap, Matrix.IDENTITY_MATRIX, maskPaint)
+          solidBorderColorCanvas.drawBitmap(originalBitmap, Matrix(), maskPaint)
 
           // Define the offsets for 8 directions (1 pixel step)
           val offsets =
@@ -975,7 +975,7 @@ constructor(
           val colorizedCanvas = Canvas(colorizedBitmap)
           colorizedCanvas.drawColor(editing.fillColor)
           val maskPaint = Paint().apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_IN) }
-          colorizedCanvas.drawBitmap(originalBitmap, Matrix.IDENTITY_MATRIX, maskPaint)
+          colorizedCanvas.drawBitmap(originalBitmap, Matrix(), maskPaint)
 
           if (editing.fillMode == FillMode.FILL_MODE_COLORIZE) {
             val colorizePaint = Paint().apply { blendMode = BlendMode.COLOR }
@@ -1055,7 +1055,7 @@ constructor(
         }
 
         doodleBitmap?.let { curDoodleBitmap ->
-          canvas.drawBitmap(curDoodleBitmap, Matrix.IDENTITY_MATRIX, null)
+          canvas.drawBitmap(curDoodleBitmap, Matrix(), null)
         }
       }
 

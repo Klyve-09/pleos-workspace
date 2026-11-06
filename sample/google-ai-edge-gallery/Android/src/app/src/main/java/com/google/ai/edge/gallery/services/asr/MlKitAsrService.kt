@@ -19,6 +19,7 @@ package com.google.ai.edge.gallery.services.asr
 import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
+import android.os.Build
 import android.util.Log
 import androidx.core.content.ContextCompat
 import com.google.ai.edge.gallery.data.supplementary.AiCoreVersion
@@ -563,10 +564,17 @@ class MlKitAsrService(
     _currentAmplitude.value = 0f
     _status.value = AsrServiceStatus.Recognizing
 
-    val request = speechRecognizerRequest {
-      audioSource =
-        externalAudioSource?.invoke()?.let { AudioSource.fromPfd(it) } ?: AudioSource.fromMic()
-    }
+    val recordingAudioSource =
+      externalAudioSource?.invoke()?.let { AudioSource.fromPfd(it) }
+        ?: if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+          AudioSource.fromMic()
+        } else {
+          _unavailabilityReason = AsrUnavailabilityReason.UNSUPPORTED_DEVICE
+          _status.value = AsrServiceStatus.Unavailable
+          close(AsrServiceError.HardwareNotSupported())
+          return@callbackFlow
+        }
+    val request = speechRecognizerRequest { audioSource = recordingAudioSource }
 
     val job = launch {
       recognitionJob = currentCoroutineContext().job
