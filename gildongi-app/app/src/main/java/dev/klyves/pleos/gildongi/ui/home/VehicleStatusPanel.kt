@@ -25,7 +25,6 @@ internal fun VehicleStatusPanel(
     onPermission: () -> Unit,
     onRead: () -> Unit,
     onStop: () -> Unit,
-    onVoice: () -> Unit,
 ) {
     val vehicle = state.vehicle
     val parked = state.presentation == VehiclePresentation.PARKED
@@ -75,18 +74,10 @@ internal fun VehicleStatusPanel(
                 PleosButton(
                     text = stringResource(R.string.vehicle_read),
                     onClick = onRead,
-                    enabled =
-                    !state.playback.isBusy && !state.recognition.isBusy && !state.interpreting,
+                    enabled = !state.playback.isBusy,
                     modifier = Modifier.testTag("read-vehicle"),
                 )
-                PleosButton(
-                    text = stringResource(R.string.voice_command),
-                    onClick = onVoice,
-                    enabled = !state.recognition.isBusy && !state.interpreting,
-                    modifier = Modifier.testTag("voice-command"),
-                )
-
-                if (state.playback.isBusy || state.recognition.isBusy || state.interpreting) {
+                if (state.playback.isBusy) {
                     PleosButton(
                         text = stringResource(R.string.voice_stop),
                         onClick = onStop,
@@ -94,38 +85,14 @@ internal fun VehicleStatusPanel(
                     )
                 }
             }
-            if (state.commandsAvailable) {
-                val commandHint = if (state.recommendationAvailable) {
-                    R.string.voice_commands_ready
-                } else {
-                    R.string.voice_summary_ready
-                }
-                Text(
-                    stringResource(commandHint),
-                    style = MaterialTheme.typography.bodySmall,
-                )
-            }
-            if (state.recognition.text.isNotBlank()) {
-                Text(
-                    state.recognition.text,
-                    modifier = Modifier.testTag("recognized-speech"),
-                    style = MaterialTheme.typography.bodySmall,
-                    maxLines = 2,
-                )
-            }
-            val status = when {
-                state.interpreting -> R.string.voice_interpreting
-                state.recognition.isBusy -> R.string.voice_listening
-                state.recognition.errorCode != null -> R.string.voice_error
-                else -> when (state.playback.phase) {
-                    PlaybackPhase.INITIALIZING,
-                    PlaybackPhase.SYNTHESIZING,
-                    -> R.string.voice_preparing
-                    PlaybackPhase.PLAYING -> R.string.voice_playing
-                    PlaybackPhase.COMPLETE -> R.string.voice_complete
-                    PlaybackPhase.ERROR -> R.string.voice_error
-                    else -> R.string.voice_idle
-                }
+            val status = when (state.playback.phase) {
+                PlaybackPhase.INITIALIZING,
+                PlaybackPhase.SYNTHESIZING,
+                -> R.string.voice_preparing
+                PlaybackPhase.PLAYING -> R.string.voice_playing
+                PlaybackPhase.COMPLETE -> R.string.voice_complete
+                PlaybackPhase.ERROR -> R.string.voice_error
+                else -> R.string.voice_idle
             }
             Text(
                 stringResource(status),

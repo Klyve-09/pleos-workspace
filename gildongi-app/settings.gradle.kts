@@ -35,7 +35,7 @@ project(":pleos:designsystem").projectDir = file("../pleos/designsystem")
 project(":pleos:gleo").projectDir = file("../pleos/gleo")
 project(":pleos:a2ui").projectDir = file("../pleos/a2ui")
 
-for (name in listOf("vehicle", "tts", "stt", "location", "kakaonavi")) {
+for (name in listOf("vehicle", "tts", "location", "kakaonavi")) {
     include(":pleos:$name")
     project(":pleos:$name").projectDir = file("../pleos/$name")
 }

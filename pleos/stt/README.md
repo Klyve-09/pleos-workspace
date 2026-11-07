@@ -1,6 +1,6 @@
 # Pleos 한국어 음성 인식
 
-`dev.klyves.pleos.stt.PleosSpeechRecognizer`는 SpeechToText 3.3.1의 `ON_DEVICE`, `ko-KR` 마이크 인식을 제공합니다. 앱과 STT 샘플이 함께 사용하며 명령 해석·Jev·Gleo·앱 화면에는 의존하지 않습니다.
+`dev.klyves.pleos.stt.PleosSpeechRecognizer`는 SpeechToText 3.3.1의 `ON_DEVICE`, `ko-KR` 마이크 인식을 제공합니다. STT 샘플의 검토용 모듈이며 명령 해석·Jev·Gleo·앱 화면에는 의존하지 않습니다. 길동이앱에서는 직접 STT를 제거하고 Gleo로 이동 상황을 받습니다([ADR 0011](../../docs/adr/0011-gleo-only-voice-entry.md)).
 
 소비 프로젝트에서 `:pleos:stt`로 포함합니다. `STT_SERVICE` 권한은 모듈 매니페스트에서 병합됩니다. Pleos 음성 서비스와 한국어 모델이 필요하며 앱이 직접 녹음하지 않습니다.
 

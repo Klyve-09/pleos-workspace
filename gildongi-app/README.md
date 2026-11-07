@@ -131,7 +131,7 @@ Navigation 3는 앱의 화면 이동을 담당합니다. About은 별도 페이�
 
 About의 앱 아이콘·이름·버전·소개에서 오픈소스 메뉴와 폰트 전문으로 이동해도 Dialog는 한 개만 유지하고 본문만 바꿉니다. `이전`과 시스템 Back은 폰트 → 라이선스 메뉴 → 소개 순서로 돌아가며, 소개에서 Back 또는 어느 페이지에서든 `닫기`를 누르면 팝업 전체를 닫습니다. 긴 본문을 스크롤해도 하단 버튼은 남습니다. 라이브러리 고지 목록·전문은 기존 Google OSS 별도 Activity를 사용합니다. 팝업의 현재 페이지는 Activity 재생성 후에도 복원합니다.
 
-Jev는 가능한 명령을 고르며 화면과 문장은 앱이 조립합니다. 차량 상태별 카드 제한과 현재 음성 명령 범위는 ADR 0008을 따릅니다.
+화면과 문장은 앱이 조립합니다. 차량 상태별 카드 제한은 ADR 0008을 따르며, 음성 이동 상황은 Gleo로 받습니다. 직접 STT 명령 경로는 제거했습니다([ADR 0011](../docs/adr/0011-gleo-only-voice-entry.md)).
 
 ## 기본 구조
 
@@ -172,7 +172,7 @@ gildongi-app/
 - `GildongiTheme`: 공통 모듈의 `PleosTheme`을 감쌉니다. 원본 색상과 Material 역할을 분리하고, 주간·야간 색상·기본/강조 Asta Sans·모서리·모션을 공유합니다. 기존 A2UI 텍스트도 이 테마를 상속합니다.
 - `pleos:designsystem`: Vehicle·A2UI와 독립적인 Android 라이브러리입니다. 테마·공통 컴포넌트·화면용 글자와 간격을 제공하며, 폰트와 OFL 라이선스를 APK에 포함합니다. [모듈 안내](../pleos/designsystem/README.md)를 봅니다.
 
-차량 데이터와 음성은 `pleos:vehicle`, `pleos:tts`, `pleos:stt`로 연결합니다. `distractionOptimized`를 선언하며, 차속·기어·플랫폼 UX 제한이 확인된 P·0km/h에서만 전체 카드와 지도 조작을 제공합니다. D·0km/h는 신호 대기로 구분하고, 이동·권한 부족·수신 오류·오래된 차속은 지도·안내만 읽기 전용으로 유지합니다. 실제 장소 추천·규칙 엔진은 후속 범위입니다. [ADR 0008](../docs/adr/0008-vehicle-signals-and-speech-integration.md), [ADR 0009](../docs/adr/0009-shared-location-and-kakao-navigation.md)를 참고하세요.
+차량 데이터와 음성 출력은 `pleos:vehicle`, `pleos:tts`로 연결하고 Gleo 진입은 `pleos:gleo`를 사용합니다. `pleos:stt`는 앱 빌드에 포함하지 않습니다. `distractionOptimized`를 선언하며, 차속·기어·플랫폼 UX 제한이 확인된 P·0km/h에서만 전체 카드와 지도 조작을 제공합니다. D·0km/h는 신호 대기로 구분하고, 이동·권한 부족·수신 오류·오래된 차속은 지도·안내만 읽기 전용으로 유지합니다. 실제 장소 추천·규칙 엔진은 후속 범위입니다. [ADR 0008](../docs/adr/0008-vehicle-signals-and-speech-integration.md), [ADR 0009](../docs/adr/0009-shared-location-and-kakao-navigation.md), [ADR 0011](../docs/adr/0011-gleo-only-voice-entry.md)을 참고하세요.
 
 ## 지도 설정과 실행
 
@@ -184,17 +184,17 @@ gildongi-app/
 
 ## 차량 정보·한국어 음성
 
-직접 STT 마이크 주입 검증은 사용자 요청으로 보류했습니다. 아래 앱 내부 명령 연결은 실험 코드이며 전체 STT → Jev → 화면 동작의 검증 완료를 뜻하지 않습니다. 앱 기능의 기본값, 기기 마이크, Gleo 입력을 끄는 변경은 하지 않습니다. 개발 시연은 기존 Gleo 이동 상황 진입과 실제 차량 정보·TTS 읽기로 진행합니다. [현상·보류 기록](../docs/research/pleos-emulator-stt-injection-crash.md)을 봅니다.
+직접 STT와 STT → Jev 음성 명령 연결을 제거했습니다. 음성 진입은 **길동이 앱으로 안양으로 출근중**처럼 Gleo를 통해 이동 상황을 전달합니다. 현재 Gleo 계약은 이동 상황 접수까지이며 카드 닫기·요약 읽기 등 별도 음성 명령은 제공하지 않습니다. 시스템 Gleo의 마이크·설정은 변경하지 않습니다. 배경은 [ADR 0011](../docs/adr/0011-gleo-only-voice-entry.md)과 [이전 STT 검증 기록](../docs/research/pleos-emulator-stt-injection-crash.md)을 봅니다.
 
-- **차량 정보 접근 허용**에서 AAOS 차속·에너지 런타임 권한을 요청합니다. 차량 SDK의 잔량 조회 권한과 STT·TTS 서비스 권한은 매니페스트에 포함합니다.
+- **차량 정보 접근 허용**에서 AAOS 차속·에너지 런타임 권한을 요청합니다. 차량 SDK의 잔량 조회 권한과 TTS 서비스 권한은 매니페스트에 포함합니다. 앱의 STT 서비스·녹음 권한은 없습니다.
 - **차량 정보 읽기**는 실제 잔량·주행 가능 거리만 한국어로 읽습니다. 값이 없으면 확인 불가로 알립니다. 화면 복귀 시 자동 재생하지 않습니다.
-- **음성 명령**은 중계 서버 연결 확인 후에만 마이크를 켭니다. 현재 가능한 명령은 차량 정보 요약 읽기, 미리보기 건너뛰기·카드 닫기입니다. Gleo 이동 상황에 실제 추천이 아직 없으면 요약 읽기만 후보가 됩니다.
-- 화면 이탈, 출발, 새 Intent, 중지는 인식·처리 중인 명령을 취소합니다. 중간 인식은 실행하지 않으며, 이미 취소된 명령의 늦은 결과를 버립니다.
+- **다음 추천**·**저장**은 정차 중 터치로 사용합니다. 앱 내부 음성 명령 버튼·인식 상태는 제공하지 않습니다.
+- 화면 이탈·새 Intent·**중지**는 TTS 재생을 끝냅니다.
 - 사용자가 직접 선택한 읽기는 출발 후 이어서 들을 수 있고 **중지**로 끝낼 수 있습니다. 앱이 먼저 음성으로 추천하지 않습니다.
 
-기본 debug의 중계 URL은 비어 있어 음성 명령이 비활성화됩니다. Jev 키를 서버 환경에만 두는 [로컬 중계 안내](../tools/jev-relay/README.md)에 따라 테스트할 수 있습니다. 운영 Cloudflare Workers 배포·인증은 별도이며 이번 변경은 공개 서버를 배포하지 않습니다.
+앱에는 Jev 음성 중계 클라이언트·URL 빌드 설정·중계용 debug HTTP 예외가 없습니다. Gleo 이동 상황 접수와 차량 정보 TTS 읽기에 Jev 중계 서버는 필요하지 않습니다.
 
-설치한 테스트 APK와 부팅된 Pleos 에뮬레이터에서 저장소 루트의 `./scripts/verify-gildongi-sdk.py`를 실행하면 실제 콜백과 P/D/R·주행 화면을 검증하고 콘솔 입력을 복원합니다. 상세 로그와 별도 마이크 오디오 주입 검증은 [검증 기록](docs/verification.md)을 봅니다.
+설치한 테스트 APK와 부팅된 Pleos 에뮬레이터에서 저장소 루트의 `./scripts/verify-gildongi-sdk.py`를 실행하면 실제 콜백과 P/D/R·주행 화면을 검증하고 콘솔 입력을 복원합니다. 상세 범위와 이전 마이크 오디오 주입 기록은 [검증 기록](docs/verification.md)을 봅니다.
 
 ## 릴리스 서명과 제출 APK
 

@@ -11,7 +11,7 @@ Pleos 디자인 규칙과 SDK 연동처럼 여러 앱에서 재사용할 코드�
 | [gleo](gleo/README.md) | Gleo Intent 파라미터·Action 정규화·Callback 전송 | 길동이앱, Gleo 샘플 |
 | [vehicle](vehicle/README.md) | Vehicle 연결·잔량, AAOS 속도·기어·주행 가능 거리·UX 제한 수신 | 길동이앱, 두 Vehicle 샘플 |
 | [tts](tts/README.md) | 한국어 ON_DEVICE 음성 출력·중지·수명 | 길동이앱, TTS 샘플 |
-| [stt](stt/README.md) | 한국어 ON_DEVICE 마이크 인식·최종 결과·수명 | 길동이앱, STT 샘플 |
+| [stt](stt/README.md) | 한국어 ON_DEVICE 마이크 인식·최종 결과·수명 | STT 샘플(길동이앱은 미사용, ADR 0011) |
 | [location](location/README.md) | Pleos 위치·마지막 위치·근접 이벤트·수명 | 길동이앱, FusedLocation·Kakao 샘플 |
 | [kakaonavi](kakaonavi/README.md) | Kakao 지도·경로·안내·외부 GPS 변환 | 길동이앱, Kakao 샘플 |
 

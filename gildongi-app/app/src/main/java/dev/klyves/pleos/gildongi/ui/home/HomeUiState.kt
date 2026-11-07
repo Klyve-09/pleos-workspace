@@ -7,7 +7,6 @@ import dev.klyves.pleos.gildongi.journey.JourneyContext
 import dev.klyves.pleos.gildongi.recommendation.RecommendationContext
 
 data class HomeUiState(
-    val cardDismissed: Boolean = false,
     val services: GildongiServiceState = GildongiServiceState(),
     val recommendationIndex: Int = 0,
     val savedRecommendationIds: Set<String> = emptySet(),

@@ -21,12 +21,6 @@ val localProperties = Properties().apply {
     rootProject.file("local.properties").takeIf { it.isFile }?.inputStream()?.use(::load)
 }
 val kakaoNativeAppKey = localProperties.getProperty("kakao.nativeAppKey", "")
-val jevRelayUrl = providers.gradleProperty("gildongi.jevRelayUrl").orElse("").get()
-require(
-    jevRelayUrl.isEmpty() ||
-        jevRelayUrl.startsWith("https://") ||
-        jevRelayUrl.startsWith("http://127.0.0.1:"),
-) { "Jev relay requires HTTPS, or the debug-only loopback test relay." }
 
 android {
     namespace = "dev.klyves.pleos.gildongi"
@@ -41,7 +35,6 @@ android {
         versionCode = 1
         versionName = "0.1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-        buildConfigField("String", "JEV_RELAY_URL", "\"\"")
         buildConfigField("String", "KAKAO_NATIVE_APP_KEY", JsonOutput.toJson(kakaoNativeAppKey))
     }
 
@@ -69,9 +62,6 @@ android {
     }
 
     buildTypes {
-        getByName("debug") {
-            buildConfigField("String", "JEV_RELAY_URL", JsonOutput.toJson(jevRelayUrl))
-        }
         create("diagnostics") {
             initWith(getByName("debug"))
             applicationIdSuffix = ".diagnostics"
@@ -122,7 +112,6 @@ dependencies {
     implementation(libs.androidx.compose.material3)
     implementation(project(":pleos:vehicle"))
     implementation(project(":pleos:tts"))
-    implementation(project(":pleos:stt"))
     implementation(libs.pleos.navi.helper)
     implementation(project(":pleos:location"))
     implementation(project(":pleos:kakaonavi"))

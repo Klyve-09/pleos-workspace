@@ -53,7 +53,6 @@ internal fun GildongiRecommendationSurface(
             if (event.surfaceId == SURFACE_ID &&
                 state.services.presentation == VehiclePresentation.PARKED &&
                 state.recommendationContext == null &&
-                !state.cardDismissed &&
                 event.context["cardId"] == state.recommendation.id &&
                 (event.context["contextRevision"] as? Number)?.toLong() == 0L
             ) {

@@ -437,3 +437,58 @@ Jev 로컬 중계의 세 명령 Choice 응답은 별도 확인했습니다. 키�
 로그·콘솔 전후 상태·실제 해석된 의존성·APK SHA-256은 git 제외 `logs/a2ui-verification/`에 보관합니다. 앱 APK는 `app/build/outputs/apk/debug/app-debug.apk`, 공통 AAR는 `build/pleos/a2ui/outputs/aar/a2ui-debug.aar`입니다.
 
 ![A2UI로 표시하는 앱 전용 추천 미리보기와 저장·다음 선택](screenshots/a2ui-home.png)
+
+## 직접 STT 제거·Gleo 음성 진입 유지 — 2026-11-08
+
+사용자 요청에 따라 앱의 직접 STT와 STT → Jev 명령 경로를 제거했습니다. `pleos:stt`의 프로젝트 포함·의존성, 인식기·상태·버튼·문구, Jev 음성 중계 클라이언트·URL 설정·debug loopback HTTP 예외를 제거했습니다. 음성 명령에서만 사용하던 카드 닫기 상태·이벤트, 직접 STT 계측 시험 4개와 전용 마이크 주입 스크립트도 제거했습니다. `pleos/stt`와 STT 샘플·Jev 중계 도구는 앱과 연결하지 않은 검토용으로 남깁니다([ADR 0011](../../docs/adr/0011-gleo-only-voice-entry.md)).
+
+### 빌드·APK
+
+```sh
+./gildongi-app/gradlew -p gildongi-app \
+  :app:assembleDebug :app:lintDebug :app:testDebugUnitTest \
+  :app:assembleDebugAndroidTest :spotlessCheck
+./gildongi-app/gradlew -p gildongi-app :app:prepareSubmissionDebug
+```
+
+- 앱·테스트 APK, Lint·Spotless·제출 산출물 생성 **통과**. 앱 Lint는 오류 **0개**, 경고 **50개**입니다.
+- 차량 표시 정책 단위 테스트 **4개 통과**, 실패·건너뜀 0개입니다.
+- `debugRuntimeClasspath`에 `SpeechToText` 의존성이 없음을 확인했습니다. APK DEX에도 공통 STT·Pleos STT SDK·앱 Jev 음성 클라이언트 클래스와 `JEV_RELAY_URL`이 없습니다.
+- APK 매니페스트에 `pleos.car.permission.STT_SERVICE`·`android.permission.RECORD_AUDIO`가 없습니다. TTS 서비스 권한과 `PleosSpeechPlayer`, Gleo 통신 클래스·debug Schema는 유지됩니다.
+- 기본 APK와 `outputs/submission/debug/`의 APK·SPDX SBOM을 갱신했습니다.
+
+### Pleos 실행
+
+환경: **Pleos Connect v2.1.0 / Android 14(API 34) / arm64-v8a / 사용자 10**. 앱·테스트 APK를 설치하고 정차·차속 콘솔 세션을 유지해 실행했습니다.
+
+- `HomeScreenTest` 5개, `JourneyContextIntegrationTest` 5개, `OpenSourceNoticesTest` 4개, `SdkIntegrationTest` 2개: **16개 통과**, 실패·건너뜀 **0개**.
+- 정차 화면의 **차량 정보 읽기** 유지와 직접 **음성 명령** 버튼 제거, 추천 미리보기의 A2UI 저장·다음·화면 복원·좁은 창 스크롤을 확인했습니다.
+- Gleo 최초·추가 Intent, Schema 계약, 제목·추천 맥락의 같은 문장, Callback, 잘못된 입력 시 이전 상태 보존, 재생성·동일 문장 재요청을 확인했습니다. 실제 Gleo 발화 인식·호출어 감지는 이번에 재시험하지 않았습니다.
+- 실제 TTS 서비스의 완료·중지 후 재생과 차량 SDK 신호를 확인했습니다. 물리 스피커 청취 검증을 뜻하지 않습니다.
+- `scripts/verify-gildongi-sdk.py`의 차량 신호 계측 **4회**, 화면 **4회 통과**. P/0km/h의 카드·조작 표시와 D/0·D/40km/h·R/0의 제한 화면을 확인했습니다. 종료 후 콘솔 입력은 원래 P·0km/h·잔량 100%·주행 가능 거리 0m로 복원했습니다.
+
+현재 Gleo 기능은 `길동이 앱으로 …`의 이동 상황 전달까지입니다. 기존 STT 명령인 카드 닫기·건너뛰기·요약 읽기를 Gleo Action으로 추가한 변경은 아닙니다. 시스템 Gleo의 마이크·설정은 변경하지 않았습니다.
+
+로그·의존성 확인·APK SHA-256·콘솔 전후 상태는 git 제외 `logs/gildongi-stt-removal-20261108/`에 있습니다. APK는 `app/build/outputs/apk/debug/app-debug.apk`입니다.
+
+![직접 음성 명령 버튼을 제거하고 차량 정보 TTS 읽기를 유지한 정차 화면](screenshots/gleo-only-home.png)
+
+## STT 제거 APK의 실제 Gleo 음성 진입 — 2026-11-08
+
+사용자 요청 문장 **길동이 앱으로 안양으로 출근중**을 Gleo의 실제 음성 인식 경로에 전달해 앱 실행과 이동 상황 전달을 확인했습니다. 앱 코드·Schema를 바꾸지 않았고, 설치된 APK의 SHA-256이 앞서 직접 STT를 제거하고 빌드한 debug APK와 같은지 먼저 대조했습니다.
+
+환경은 **Pleos Connect v2.1.0 / Android 14(API 34) / arm64-v8a / 사용자 10**입니다. macOS Yuna 한국어 합성 음성(170wpm, 약 2.151초)을 16kHz·16bit·mono WAV로 만들어 인증된 에뮬레이터 `injectAudio`에 전달했습니다. 정차 화면의 제목과 추천 맥락을 함께 확인하도록 콘솔의 P·0km/h 입력을 유지했습니다. 듣기 세션은 `cmd voiceinteraction show`로 열었으며 **글레오 호출어 감지는 제외**했습니다.
+
+1. 길동이앱을 force-stop하고 실행 전 PID가 없음을 확인했습니다. 앱 실행 Intent나 `situationText` extra는 시험 도구에서 보내지 않았습니다.
+2. Gleo SERVER 음성 인식의 최종 결과는 **길동이 앱으로 안양으로 출근 중.**입니다. 입력과 공백·문장부호를 제외한 내용이 일치했습니다.
+3. Gleo가 `dev.klyves.pleos.gildongi`의 `OPEN_JOURNEY_CONTEXT`, `component=activity`를 선택하고 `{"situationText":"안양으로 출근 중"}`을 전달했습니다.
+4. 앱이 새 PID `28480`으로 실행되어 MainActivity를 표시했습니다. 앱의 Callback은 `status="success"`, `contextRevision=1`, `recommendationState="context_received"`였습니다. 앱 수신 처리 구간은 2ms이며 전체 음성 처리 시간이 아닙니다.
+5. Gleo의 `processAppActionResponse`에서 성공 Callback 수신을 확인하고 후속 `appAction.result` 처리도 확인했습니다.
+6. 실제 화면과 UI 계층에서 **안양으로 출근 중**이 제목·추천 맥락 두 곳에 같은 값으로 표시됐습니다. 새 이동 상황에 추천이 아직 없다는 문구와 현재 위치 지도를 표시하며 목적지·경로를 자동으로 만들지 않았습니다.
+7. 오디오 주입이 정상 종료됐고 호스트 마이크 입력 설정과 차량 콘솔 값을 시험 전 상태로 복원했습니다.
+
+**실제 음성 인식 → Gleo Action 선택 → 앱 최초 실행 → 이동 상황 반영 → Gleo Callback 수신을 1회 통과**했습니다. 합성 음성 한 문장의 조용한 조건이며 실제 사람의 물리 마이크 발화, 호출어 감지, 주행 소음·반복 인식률 시험은 아닙니다. 앱의 직접 STT를 다시 추가하거나 사용하지 않았습니다.
+
+원본 음원·실행 스크립트·Gleo/App 로그·구조화 결과·UI 계층·콘솔 전후 상태·APK 식별 값은 git 제외 `logs/gildongi-gleo-voice-20261108/`에 있습니다. 핵심 결과는 `result.json`, 통과 항목은 `checks.json`, APK 일치는 `build-identity.json`에 기록했습니다.
+
+![직접 STT를 제거한 APK를 Gleo 음성으로 실행하고 이동 상황을 전달한 화면](screenshots/gleo-only-live-voice-entry.png)

@@ -16,7 +16,6 @@ fun GildongiApp(
     onVehiclePermission: () -> Unit = {},
     onReadVehicle: () -> Unit = {},
     onStopSpeech: () -> Unit = {},
-    onVoiceCommand: () -> Unit = {},
 ) {
     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         MainNavigation(
@@ -25,7 +24,6 @@ fun GildongiApp(
             onVehiclePermission = onVehiclePermission,
             onReadVehicle = onReadVehicle,
             onStopSpeech = onStopSpeech,
-            onVoiceCommand = onVoiceCommand,
         )
     }
 }

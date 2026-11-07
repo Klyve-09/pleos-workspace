@@ -12,7 +12,6 @@
     <string name="vehicle_permission">Allow vehicle information</string>
     <string name="vehicle_cards_restricted">Recommendation cards appear while parked with confirmed vehicle data.</string>
     <string name="vehicle_read">Read vehicle information</string>
-    <string name="voice_command">Voice command</string>
     <string name="voice_stop">Stop</string>
     <string name="voice_preparing">Preparing speech</string>
     <string name="voice_playing">Reading aloud</string>
@@ -24,11 +23,4 @@
     <string name="vehicle_read_fuel">연료 잔량은 %1$d 퍼센트입니다.</string>
     <string name="vehicle_read_range">주행 가능 거리는 %1$.1f 킬로미터입니다.</string>
     <string name="vehicle_read_unavailable">현재 잔량과 주행 가능 거리를 확인할 수 없습니다.</string>
-    <string name="voice_commands_unavailable">지금은 음성 명령을 쓸 수 없어요.</string>
-    <string name="voice_command_unknown">명령을 확인하지 못했어요. 다시 말씀해 주세요.</string>
-    <string name="voice_card_dismissed">Recommendation card closed.</string>
-    <string name="voice_listening">Listening</string>
-    <string name="voice_interpreting">Interpreting your request</string>
-    <string name="voice_commands_ready">Say read summary, skip, or close card in Korean.</string>
-    <string name="voice_summary_ready">Ask to read the vehicle summary in Korean.</string>
 </resources>

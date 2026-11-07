@@ -29,7 +29,6 @@ fun MainNavigation(
     onVehiclePermission: () -> Unit = {},
     onReadVehicle: () -> Unit = {},
     onStopSpeech: () -> Unit = {},
-    onVoiceCommand: () -> Unit = {},
 ) {
     val backStack = rememberNavBackStack(NavigationRoute.Home)
     val restoredAbout = remember { backStack.removeAll { it == NavigationRoute.About } }
@@ -84,7 +83,6 @@ fun MainNavigation(
                     onVehiclePermission = onVehiclePermission,
                     onReadVehicle = onReadVehicle,
                     onStopSpeech = onStopSpeech,
-                    onVoiceCommand = onVoiceCommand,
                 )
             }
         },

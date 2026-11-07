@@ -60,7 +60,6 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         // Recreating an Activity restores the applied context without replaying its Callback.
         if (savedInstanceState == null) JourneyGleoAction.handle(this, intent, journeyContext)
-        services.setRecommendationAvailable(journeyContext.current.value == null)
         // ViewModel survives rotation, while a restored task in a new process gets a new splash.
         val freshLaunch = startupViewModel.beginLaunch()
         val animateLaunch = freshLaunch && ValueAnimator.areAnimatorsEnabled()
@@ -111,7 +110,6 @@ class MainActivity : ComponentActivity() {
                             },
                             onReadVehicle = services::readVehicleStatus,
                             onStopSpeech = services::stopSpeech,
-                            onVoiceCommand = services::requestVoiceCommand,
                         )
                     }
                 }
@@ -126,7 +124,6 @@ class MainActivity : ComponentActivity() {
         val previousRevision = journeyContext.current.value?.revision
         JourneyGleoAction.handle(this, intent, journeyContext)
         if (previousRevision != journeyContext.current.value?.revision) navigation.clearJourney()
-        services.setRecommendationAvailable(journeyContext.current.value == null)
     }
 
     override fun onStart() {

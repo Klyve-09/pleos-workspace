@@ -46,7 +46,6 @@ fun HomeScreen(
     onVehiclePermission: () -> Unit = {},
     onReadVehicle: () -> Unit = {},
     onStopSpeech: () -> Unit = {},
-    onVoiceCommand: () -> Unit = {},
 ) {
     BoxWithConstraints(
         modifier = modifier.fillMaxSize().background(PleosTheme.colors.background)
@@ -66,7 +65,6 @@ fun HomeScreen(
                 onVehiclePermission,
                 onReadVehicle,
                 onStopSpeech,
-                onVoiceCommand,
             )
             if (state.services.presentation !=
                 dev.klyves.pleos.gildongi.vehicle.VehiclePresentation.PARKED

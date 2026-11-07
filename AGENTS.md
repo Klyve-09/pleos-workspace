@@ -17,6 +17,7 @@
 - 현재 공통 모듈은 `pleos/designsystem`, `pleos/a2ui`, `pleos/gleo`, `pleos/vehicle`, `pleos/tts`, `pleos/stt`, `pleos/location`, `pleos/kakaonavi`입니다. 차량·음성 연동은 [ADR 0008](docs/adr/0008-vehicle-signals-and-speech-integration.md), 위치·지도·길안내는 [ADR 0009](docs/adr/0009-shared-location-and-kakao-navigation.md)을 따릅니다. 디자인 시스템은 길동이앱과 디자인 카탈로그가 같은 소스를 사용하며, 테마·컴포넌트·폰트·디자인 문서를 관리합니다. Gleo 모듈은 길동이앱과 Gleo 샘플이 Intent 해석·Action 정규화·Callback 전송을 공유합니다.
 - A2UI 공통 렌더링·컴포넌트 어댑터는 `pleos/a2ui`에 두고, alpha02·프로토콜 v0.9.1을 사용합니다. 앱 전용 추천 카드와 이벤트 정책은 앱이 소유하며 [ADR 0010](docs/adr/0010-pleos-a2ui-rendering.md)을 따릅니다.
 - 디자인 시스템은 Vehicle SDK와 A2UI에 의존하지 않습니다. SDK 연동 모듈은 실제 재사용 코드가 필요해질 때 추가합니다.
+- 길동이앱은 직접 STT를 사용하지 않고 Gleo로 음성 이동 상황을 받습니다. `pleos/stt`는 STT 샘플의 검토용으로 남기며 앱에서 참조하지 않습니다. TTS 출력은 유지합니다([ADR 0011](docs/adr/0011-gleo-only-voice-entry.md)).
 - 여행 중·출근 중 추천 같은 길동이앱 고유 기능은 앱에 둡니다. 의존 방향과 소유 범위는 [ADR 0006](docs/adr/0006-shared-pleos-modules.md)을 따릅니다.
 
 ## Gleo 진입

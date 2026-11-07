@@ -3,8 +3,6 @@ package dev.klyves.pleos.gildongi
 import android.os.Bundle
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
-import dev.klyves.pleos.stt.PleosSpeechRecognizer
-import dev.klyves.pleos.stt.RecognitionPhase
 import dev.klyves.pleos.tts.PlaybackPhase
 import dev.klyves.pleos.tts.PleosSpeechPlayer
 import dev.klyves.pleos.vehicle.SignalStatus
@@ -90,108 +88,6 @@ class SdkIntegrationTest {
             awaitPhase(values, PlaybackPhase.COMPLETE)
         } finally {
             instrumentation.runOnMainSync { player.close() }
-        }
-    }
-
-    @Test
-    fun microphoneStopsAndLateInitializationCannotRestartIt() {
-        org.junit.Assume.assumeTrue(
-            InstrumentationRegistry.getArguments().getString("testDirectStt") == "true",
-        )
-        lateinit var recognizer: PleosSpeechRecognizer
-        instrumentation.runOnMainSync {
-            recognizer = PleosSpeechRecognizer(context)
-            recognizer.recognize()
-            recognizer.close()
-        }
-        Thread.sleep(1_000)
-        instrumentation.runOnMainSync {
-            assertEquals(RecognitionPhase.STOPPED, recognizer.state.phase)
-        }
-    }
-
-    @Test
-    fun microphoneListensAndCancelsWithoutInjection() {
-        org.junit.Assume.assumeTrue(
-            InstrumentationRegistry.getArguments().getString("testDirectStt") == "true",
-        )
-        val phases = LinkedBlockingQueue<RecognitionPhase>()
-        lateinit var recognizer: PleosSpeechRecognizer
-        instrumentation.runOnMainSync {
-            recognizer = PleosSpeechRecognizer(context) { phases.offer(it.phase) }
-            recognizer.recognize()
-        }
-        try {
-            val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10)
-            var listening = false
-            while (!listening && System.nanoTime() < deadline) {
-                val phase = phases.poll(1, TimeUnit.SECONDS) ?: continue
-                assertTrue("STT initialization failed", phase != RecognitionPhase.ERROR)
-                listening = phase == RecognitionPhase.LISTENING
-            }
-            assertTrue("STT did not begin listening", listening)
-            Thread.sleep(1_000)
-            instrumentation.runOnMainSync { recognizer.stop() }
-            Thread.sleep(800)
-            instrumentation.runOnMainSync {
-                assertEquals(RecognitionPhase.CANCELLED, recognizer.state.phase)
-            }
-        } finally {
-            instrumentation.runOnMainSync { recognizer.close() }
-        }
-    }
-
-    /** Run this method with an external authenticated emulator microphone injector. */
-    @Test
-    fun recognizesInjectedMicrophoneAudio() {
-        org.junit.Assume.assumeTrue(
-            InstrumentationRegistry.getArguments().getString("testDirectStt") == "true",
-        )
-        org.junit.Assume.assumeTrue(
-            InstrumentationRegistry.getArguments().getString("injectAudio") == "true",
-        )
-        val phases = LinkedBlockingQueue<dev.klyves.pleos.stt.RecognitionState>()
-        lateinit var recognizer: PleosSpeechRecognizer
-        instrumentation.runOnMainSync {
-            recognizer = PleosSpeechRecognizer(context) {
-                phases.offer(it)
-                if (it.phase == RecognitionPhase.LISTENING) {
-                    instrumentation.sendStatus(
-                        0,
-                        Bundle().apply {
-                            putString("microphone", "READY")
-                        },
-                    )
-                }
-            }
-            recognizer.recognize()
-        }
-        try {
-            val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(25)
-            var transcript = ""
-            while (System.nanoTime() < deadline) {
-                val value = phases.poll(1, TimeUnit.SECONDS) ?: continue
-                assertTrue(
-                    "Recognition failed: ${value.errorCode}",
-                    value.phase != RecognitionPhase.ERROR,
-                )
-                if (value.phase == RecognitionPhase.COMPLETE) {
-                    transcript = value.text
-                    break
-                }
-            }
-            assertTrue(
-                "Expected a final Korean transcript from the microphone",
-                transcript.isNotBlank(),
-            )
-            instrumentation.sendStatus(
-                0,
-                Bundle().apply {
-                    putString("finalTranscript", transcript)
-                },
-            )
-        } finally {
-            instrumentation.runOnMainSync { recognizer.close() }
         }
     }
 

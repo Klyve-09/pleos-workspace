@@ -20,7 +20,6 @@ import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.isDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
-import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -50,6 +49,8 @@ class HomeScreenTest {
     @Test
     fun homeShowsJourneyAndRecommendationPanelsWithSharedHeadingTypography() {
         waitForHome()
+        compose.onNodeWithTag("read-vehicle").assertIsDisplayed()
+        compose.onNodeWithTag("voice-command").assertDoesNotExist()
         compose.onNodeWithTag("journey-context-panel").assertIsDisplayed()
         val recommendations = compose.onNodeWithTag("recommendation-panel")
         if (!recommendations.isDisplayed()) recommendations.performScrollTo()
@@ -179,38 +180,6 @@ class HomeScreenTest {
         waitForHome()
         assertEquals(selectedContent, recommendationContent())
         compose.onNodeWithTag("save-recommendation").assertIsSelected()
-    }
-
-    @Test
-    fun injectedVoiceCommandClosesTheRecommendationCard() {
-        org.junit.Assume.assumeTrue(
-            InstrumentationRegistry.getArguments().getString("voiceAudio") == "true",
-        )
-        waitForHome()
-        compose.waitUntil(timeoutMillis = 10_000) {
-            compose.onAllNodesWithText(compose.activity.getString(R.string.voice_commands_ready))
-                .fetchSemanticsNodes().isNotEmpty()
-        }
-        compose.onNodeWithTag("voice-command").performClick()
-        compose.waitUntil(timeoutMillis = 10_000) {
-            compose.onAllNodesWithText(compose.activity.getString(R.string.voice_listening))
-                .fetchSemanticsNodes().isNotEmpty()
-        }
-        InstrumentationRegistry.getInstrumentation().sendStatus(
-            0,
-            android.os.Bundle().apply { putString("microphone", "READY") },
-        )
-        compose.waitUntil(timeoutMillis = 25_000) {
-            compose.onAllNodesWithTag("dismissed-card").fetchSemanticsNodes().isNotEmpty()
-        }
-        compose.onNodeWithTag("dismissed-card").assertIsDisplayed()
-        compose.onNodeWithTag("recommendation-card").assertDoesNotExist()
-        val result = compose.onNodeWithTag("recognized-speech").fetchSemanticsNode()
-            .config[SemanticsProperties.Text].joinToString { it.text }
-        InstrumentationRegistry.getInstrumentation().sendStatus(
-            0,
-            android.os.Bundle().apply { putString("finalTranscript", result) },
-        )
     }
 
     private fun waitForHome() {

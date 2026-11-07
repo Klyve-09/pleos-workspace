@@ -12,7 +12,6 @@
     <string name="vehicle_permission">차량 정보 접근 허용</string>
     <string name="vehicle_cards_restricted">추천 카드는 차량 상태가 확인된 정차 중에 표시해요.</string>
     <string name="vehicle_read">차량 정보 읽기</string>
-    <string name="voice_command">음성 명령</string>
     <string name="voice_stop">중지</string>
     <string name="voice_preparing">음성을 준비하고 있어요</string>
     <string name="voice_playing">읽고 있어요</string>
@@ -24,11 +23,4 @@
     <string name="vehicle_read_fuel">연료 잔량은 %1$d 퍼센트입니다.</string>
     <string name="vehicle_read_range">주행 가능 거리는 %1$.1f 킬로미터입니다.</string>
     <string name="vehicle_read_unavailable">현재 잔량과 주행 가능 거리를 확인할 수 없습니다.</string>
-    <string name="voice_commands_unavailable">지금은 음성 명령을 쓸 수 없어요.</string>
-    <string name="voice_command_unknown">명령을 확인하지 못했어요. 다시 말씀해 주세요.</string>
-    <string name="voice_card_dismissed">추천 카드를 닫았어요.</string>
-    <string name="voice_listening">듣고 있어요</string>
-    <string name="voice_interpreting">말씀하신 내용을 확인하고 있어요</string>
-    <string name="voice_commands_ready">요약 읽기, 건너뛰기, 카드 닫기를 말할 수 있어요.</string>
-    <string name="voice_summary_ready">차량 정보 요약을 읽어 달라고 말할 수 있어요.</string>
 </resources>

@@ -161,6 +161,6 @@ adb -s emulator-5554 shell am instrument --user current -w -r dev.klyves.pleos.g
 ./scripts/verify-gildongi-sdk.py
 ```
 
-계측 시험은 실제 차량 신호·TTS 완료/중지 후 재생·STT 취소와 기존 화면·Gleo 동작을 확인합니다. 외부 오디오가 필요한 두 시험은 기본 실행에서 건너뛰고 아래 절차로 실행합니다. 차량 검증 도구는 콘솔 세션을 유지하면서 P·D·0km/h·40km/h·R, 잔량 62%, 주행 가능 거리 286km를 앱 콜백과 화면으로 확인하고 원래 입력을 복원합니다. `logs/gildongi-sdk-verification/`에 결과를 남깁니다.
+계측 시험은 실제 차량 신호·TTS 완료/중지 후 재생과 기존 화면·Gleo 동작을 확인합니다. 직접 STT 계측 시험과 전용 마이크 주입 스크립트는 제거했습니다. 차량 검증 도구는 콘솔 세션을 유지하면서 P·D·0km/h·40km/h·R, 잔량 62%, 주행 가능 거리 286km를 앱 콜백과 화면으로 확인하고 원래 입력을 복원합니다. `logs/gildongi-sdk-verification/`에 결과를 남깁니다.
 
-직접 STT 마이크·주입 시험은 사용자 요청으로 보류했습니다. 기본 계측 실행에서 건너뛰며, 앱 기능·기기 마이크·Gleo 입력 설정을 비활성화하는 변경은 아닙니다. 재현 환경과 보류 이유는 [에뮬레이터 STT 주입 기록](research/pleos-emulator-stt-injection-crash.md)을 봅니다. 현재 개발 시나리오는 기존 Gleo 이동 상황 Intent와 차량 정보·TTS로 확인합니다. 물리 마이크 발화·실제 스피커 청취·실차 검증은 별도입니다.
+길동이앱은 직접 STT를 사용하지 않으며 Gleo로 음성 이동 상황을 받습니다([ADR 0011](adr/0011-gleo-only-voice-entry.md)). 시스템 Gleo의 마이크·설정은 변경하지 않습니다. 개발 시나리오는 Gleo 이동 상황 Intent와 차량 정보·TTS로 확인합니다. Intent 시험은 실제 Gleo 발화 인식 검증과 구분하며 물리 마이크 발화·실제 스피커 청취·실차 검증은 별도입니다. 제거 배경의 이전 재현 환경은 [에뮬레이터 STT 주입 기록](research/pleos-emulator-stt-injection-crash.md)을 봅니다.
