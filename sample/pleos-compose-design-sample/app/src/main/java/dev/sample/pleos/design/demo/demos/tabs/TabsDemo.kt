@@ -10,7 +10,7 @@ import androidx.compose.ui.platform.testTag
 import dev.sample.pleos.design.demo.catalog.ui.ChoiceControl
 import dev.sample.pleos.design.demo.catalog.ui.DemoWorkbench
 import dev.sample.pleos.design.demo.catalog.ui.EventLabel
-import dev.pleosws.designsystem.components.tabs.PleosTabs
+import dev.klyves.pleos.designsystem.components.tabs.PleosTabs
 
 @Composable
 fun TabsDemo() {

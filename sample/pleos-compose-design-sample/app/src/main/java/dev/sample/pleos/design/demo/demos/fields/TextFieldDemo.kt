@@ -11,7 +11,7 @@ import androidx.compose.ui.platform.testTag
 import dev.sample.pleos.design.demo.catalog.ui.BooleanControl
 import dev.sample.pleos.design.demo.catalog.ui.DemoWorkbench
 import dev.sample.pleos.design.demo.catalog.ui.EventLabel
-import dev.pleosws.designsystem.components.fields.PleosTextField
+import dev.klyves.pleos.designsystem.components.fields.PleosTextField
 
 @Composable
 fun TextFieldDemo() {

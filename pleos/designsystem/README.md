@@ -1,6 +1,6 @@
 # Pleos 공통 디자인 시스템
 
-가는중과 Pleos Compose 디자인 샘플이 함께 사용하는 독립 Android 라이브러리입니다. 테마·폰트·표현 규칙과 공통 컴포넌트의 원본을 이 모듈 한곳에서 관리합니다. Vehicle SDK와 A2UI 의존성은 각 앱에서 관리합니다. Pleos가 배포하는 공식 UI 라이브러리는 아닙니다.
+길동이앱과 Pleos Compose 디자인 샘플이 함께 사용하는 독립 Android 라이브러리입니다. 테마·폰트·표현 규칙과 공통 컴포넌트의 원본을 이 모듈 한곳에서 관리합니다. Vehicle SDK와 A2UI 의존성은 각 앱에서 관리합니다. Pleos가 배포하는 공식 UI 라이브러리는 아닙니다.
 
 - 기반: 디자인 샘플의 `e414503` 커밋에 포함된 테마·색상 대비 계약. 이후 Material 고정 색상 역할 보완도 샘플과 함께 반영했습니다.
 - `PleosColors.kt`: 공식 가이드의 원본 팔레트와 의미 토큰.
@@ -11,7 +11,7 @@
 - `res/font`와 `assets/licenses`: 앱에서 옮긴 동일한 Asta Sans와 OFL 원문. APK의 라이선스 경로는 `assets/licenses/AstaSans-OFL.txt`입니다.
 - `design/`: [공식 다운로드 Figma 원본](design/Pleos_Connect_design_assets_215.fig)을 수정 없이 보관합니다. Figma에서 Import해 코드와 비교할 수 있으며, 디자인 자료의 권리는 원저작자에게 있습니다.
 
-앱의 `GaneunjungTheme`과 디자인 카탈로그는 같은 `PleosTheme`을 사용합니다. 기존 Material A2UI 텍스트는 이 테마를 상속합니다. 공통 컴포넌트를 추가하는 것만으로 A2UI 렌더러가 바뀌지는 않으며, 개별 Pleos 컴포넌트의 A2UI 연결은 이후 단계에서 추가합니다.
+앱의 `GildongiTheme`과 디자인 카탈로그는 같은 `PleosTheme`을 사용합니다. 기존 Material A2UI 텍스트는 이 테마를 상속합니다. 공통 컴포넌트를 추가하는 것만으로 A2UI 렌더러가 바뀌지는 않으며, 개별 Pleos 컴포넌트의 A2UI 연결은 이후 단계에서 추가합니다.
 
 `PleosIconButton`은 소개·돌아가기·저장 같은 아이콘 전용 동작에 사용합니다. `contentDescription`으로 동작 이름을 제공하고 내부 아이콘의 설명은 `null`로 두어 중복 읽기를 피합니다. `PleosControlSize`의 100/80/64dp 크기와 선택적 `selected` 상태를 지원하며, 디자인 카탈로그의 Actions → Icon button에서 크기와 선택·클릭 동작을 확인할 수 있습니다. 비활성화·로딩 API는 아직 제공하지 않습니다.
 
@@ -32,15 +32,15 @@
 
 `PleosSpacing.heading`은 제목–설명 16dp, `paragraph`는 문단 24dp, `panel`은 패널 간격·안쪽 여백 32dp, `section`은 큰 구역 간격 40dp입니다. 글자는 sp, 여백은 dp를 사용하며 시스템의 글꼴 배율을 따릅니다.
 
-다음처럼 `PleosTheme` 안에서 사용합니다. 가는중의 화면 제목·설명과 오류 대체 화면에도 연결했습니다. 기존 A2UI 내부 Text/Column의 역할 매핑과 간격은 SDK 구현을 유지하며, 이 API를 추가하는 것만으로 바뀌지는 않습니다.
+다음처럼 `PleosTheme` 안에서 사용합니다. 길동이앱의 화면 제목·설명과 오류 대체 화면에도 연결했습니다. 기존 A2UI 내부 Text/Column의 역할 매핑과 간격은 SDK 구현을 유지하며, 이 API를 추가하는 것만으로 바뀌지는 않습니다.
 
 ```kotlin
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.Text
-import dev.pleosws.designsystem.theme.PleosSpacing
-import dev.pleosws.designsystem.theme.PleosTextStyles
-import dev.pleosws.designsystem.theme.PleosTheme
+import dev.klyves.pleos.designsystem.theme.PleosSpacing
+import dev.klyves.pleos.designsystem.theme.PleosTextStyles
+import dev.klyves.pleos.designsystem.theme.PleosTheme
 
 PleosTheme {
     Column(verticalArrangement = Arrangement.spacedBy(PleosSpacing.heading)) {
@@ -52,7 +52,7 @@ PleosTheme {
 
 ## 앱에서 사용하기
 
-두 앱의 `settings.gradle.kts`는 같은 소스 폴더를 `:pleos:designsystem`으로 포함합니다. 다음은 `ganeunjung/` 기준이며, 디자인 샘플은 상대 경로를 `../../pleos`로 사용합니다.
+두 앱의 `settings.gradle.kts`는 같은 소스 폴더를 `:pleos:designsystem`으로 포함합니다. 다음은 `gildongi-app/` 기준이며, 디자인 샘플은 상대 경로를 `../../pleos`로 사용합니다.
 
 ```kotlin
 include(":pleos:designsystem")
@@ -60,7 +60,7 @@ project(":pleos").projectDir = file("../pleos")
 project(":pleos:designsystem").projectDir = file("../pleos/designsystem")
 ```
 
-각 앱 모듈의 의존성은 `implementation(project(":pleos:designsystem"))`입니다. 공통 API 패키지는 `dev.pleosws.designsystem`입니다. 저장소 전체가 있어야 빌드할 수 있으며, 현재 Maven 배포는 설정하지 않았습니다.
+각 앱 모듈의 의존성은 `implementation(project(":pleos:designsystem"))`입니다. 공통 API 패키지는 `dev.klyves.pleos.designsystem`입니다. 저장소 전체가 있어야 빌드할 수 있으며, 현재 Maven 배포는 설정하지 않았습니다.
 
 라이브러리는 소비 프로젝트의 버전 카탈로그에 의존하지 않고 Compose BOM 2026.09.00과 Material 3 1.5.0-rc01을 선언합니다. Gradle·Android·Kotlin 플러그인 버전은 각 소비 프로젝트에서 관리합니다. 두 소비 프로젝트의 기본 환경은 Gradle 9.8.0 / AGP 9.4.1 / Kotlin 2.4.20 / JDK 17 / compileSdk 37.1 / minSdk 28입니다.
 
@@ -73,7 +73,7 @@ project(":pleos:designsystem").projectDir = file("../pleos/designsystem")
 저장소 루트에서 실행합니다.
 
 ```sh
-./ganeunjung/gradlew -p ganeunjung \
+./gildongi-app/gradlew -p gildongi-app \
   :pleos:designsystem:assembleDebug :pleos:designsystem:testDebugUnitTest \
   :pleos:designsystem:lintDebug :app:assembleDebug :app:lintDebug
 ./sample/pleos-compose-design-sample/gradlew -p sample/pleos-compose-design-sample \
@@ -81,4 +81,4 @@ project(":pleos:designsystem").projectDir = file("../pleos/designsystem")
   :app:assembleDebug :app:lintDebug :app:connectedDebugAndroidTest
 ```
 
-같은 소스를 두 Gradle 빌드가 사용하므로 빌드 결과물은 각 소비 프로젝트의 `build/pleos/designsystem/`에 분리합니다. AAR은 `ganeunjung/build/pleos/designsystem/outputs/aar/designsystem-debug.aar` 또는 `sample/pleos-compose-design-sample/build/pleos/designsystem/outputs/aar/designsystem-debug.aar`에 생성됩니다. 앱 APK 경로는 각 프로젝트의 `app/build/outputs/apk/debug/app-debug.apk`입니다.
+같은 소스를 두 Gradle 빌드가 사용하므로 빌드 결과물은 각 소비 프로젝트의 `build/pleos/designsystem/`에 분리합니다. AAR은 `gildongi-app/build/pleos/designsystem/outputs/aar/designsystem-debug.aar` 또는 `sample/pleos-compose-design-sample/build/pleos/designsystem/outputs/aar/designsystem-debug.aar`에 생성됩니다. 앱 APK 경로는 각 프로젝트의 `app/build/outputs/apk/debug/app-debug.apk`입니다.

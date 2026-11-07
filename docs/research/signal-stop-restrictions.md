@@ -1,5 +1,7 @@
 # 신호 대기 중 화면과 TTS의 허용 범위 확인
 
+현재 앱 이름은 `길동이앱` / `Gildongi App`이며 프로젝트는 `gildongi-app/`입니다. 아래 기획·실측 기록의 이전 이름은 작성 당시 값을 보존합니다.
+
 2026-11-07 정리: 시험용 소스가 있던 `prototypes/`를 삭제했습니다. 이 문서의 probe 소스 경로·실행 명령은 당시 실험 기록이며 현재 실행 안내가 아닙니다. 측정 결과와 로그 참조는 근거로 남깁니다.
 
 조사일: 2026-11-04. 대상은 Pleos Connect Emulator v2.1.0(AVD `Pleos_Connect_v2.1.0`, arm64-v8a, macOS), 가는중 debug 빌드, `prototypes/voice-probe`입니다. 이 결과로 정한 내용은 [ADR 0005](../adr/0005-recommendations-by-travel-situation.md)에 있습니다.

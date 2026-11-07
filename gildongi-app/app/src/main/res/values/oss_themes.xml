@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.Gildongi.OssLicenses" parent="Theme.AppCompat.DayNight">
+        <item name="android:fontFamily">@font/asta_sans_variable</item>
+        <item name="android:textSize">28sp</item>
+        <item name="android:textAppearanceListItem">@style/TextAppearance.Gildongi.OssListItem</item>
+        <item name="listPreferredItemHeightLarge">80dp</item>
+    </style>
+    <style name="TextAppearance.Gildongi.OssListItem" parent="TextAppearance.AppCompat.Body1">
+        <item name="android:textSize">28sp</item>
+        <item name="android:fontFamily">@font/asta_sans_variable</item>
+    </style>
+</resources>

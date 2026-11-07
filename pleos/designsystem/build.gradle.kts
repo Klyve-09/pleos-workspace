@@ -7,7 +7,7 @@ plugins {
 layout.buildDirectory.set(rootProject.layout.buildDirectory.dir("pleos/designsystem"))
 
 android {
-    namespace = "dev.pleosws.designsystem"
+    namespace = "dev.klyves.pleos.designsystem"
     compileSdk {
         version = release(37) { minorApiLevel = 1 }
     }

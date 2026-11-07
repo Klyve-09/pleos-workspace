@@ -4,7 +4,7 @@ Pleos Connect의 공개 디자인 가이드를 바탕으로 **공통 디자인 �
 
 ## 프로젝트 열기와 실행
 
-저장소 전체를 받은 뒤 Android Studio에서 이 폴더를 열고 `app` 구성을 실행합니다. 공통 소스는 저장소 루트의 [`pleos/designsystem`](../../pleos/designsystem/README.md)에 있으며, 가는중과 같은 라이브러리를 사용합니다. Android SDK Platform 37.1, Build Tools 36.0.0, Gradle JDK 17, 최소 Android 9(API 28)이 필요합니다. Kotlin/Java 출력은 JVM 17을 대상으로 합니다. Pleos Connect v2.1.0 / API 34 에뮬레이터와 일반 Android 기기에서 실행할 수 있습니다.
+저장소 전체를 받은 뒤 Android Studio에서 이 폴더를 열고 `app` 구성을 실행합니다. 공통 소스는 저장소 루트의 [`pleos/designsystem`](../../pleos/designsystem/README.md)에 있으며, 길동이앱과 같은 라이브러리를 사용합니다. Android SDK Platform 37.1, Build Tools 36.0.0, Gradle JDK 17, 최소 Android 9(API 28)이 필요합니다. Kotlin/Java 출력은 JVM 17을 대상으로 합니다. Pleos Connect v2.1.0 / API 34 에뮬레이터와 일반 Android 기기에서 실행할 수 있습니다.
 
 ```sh
 ./gradlew :app:assembleDebug :pleos:designsystem:assembleDebug :app:lintDebug
@@ -31,7 +31,7 @@ ANDROID_SERIAL=emulator-5554 ./gradlew :app:connectedDebugAndroidTest
 공식 가이드의 분류에 맞춰 컴포넌트를 파일과 패키지로 분리했습니다. **[컴포넌트별 구현 현황과 소스](../../pleos/designsystem/docs/component-catalog.md)** 에서 가이드 전체 항목과 현재 구현 범위를 확인할 수 있습니다.
 
 ```text
-pleos/designsystem/src/main/java/dev/pleosws/designsystem/  # 저장소 루트 기준
+pleos/designsystem/src/main/java/dev/klyves/pleos/designsystem/  # 저장소 루트 기준
 ├── theme/
 │   ├── PleosColors.kt            # 공식 원본 팔레트·의미 토큰
 │   ├── PleosColorScheme.kt       # Material 역할·대비 보정
@@ -94,10 +94,10 @@ pleos/designsystem/src/main/java/dev/pleosws/designsystem/  # 저장소 루트 �
 다른 앱에서도 같은 공통 모듈을 포함하고 `implementation(project(":pleos:designsystem"))`를 추가합니다. 모듈 연결 방법과 의존성은 [공통 디자인 라이브러리 안내](../../pleos/designsystem/README.md)를 봅니다.
 
 ```kotlin
-import dev.pleosws.designsystem.components.actions.PleosButton
-import dev.pleosws.designsystem.components.actions.PleosButtonStyle
-import dev.pleosws.designsystem.components.actions.PleosControlSize
-import dev.pleosws.designsystem.theme.PleosTheme
+import dev.klyves.pleos.designsystem.components.actions.PleosButton
+import dev.klyves.pleos.designsystem.components.actions.PleosButtonStyle
+import dev.klyves.pleos.designsystem.components.actions.PleosControlSize
+import dev.klyves.pleos.designsystem.theme.PleosTheme
 
 PleosTheme {
     PleosButton(

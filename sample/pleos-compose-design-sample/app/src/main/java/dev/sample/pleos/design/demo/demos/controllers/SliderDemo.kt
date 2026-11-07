@@ -11,7 +11,7 @@ import dev.sample.pleos.design.demo.catalog.ui.BooleanControl
 import dev.sample.pleos.design.demo.catalog.ui.ChoiceControl
 import dev.sample.pleos.design.demo.catalog.ui.DemoWorkbench
 import dev.sample.pleos.design.demo.catalog.ui.EventLabel
-import dev.pleosws.designsystem.components.controllers.PleosSlider
+import dev.klyves.pleos.designsystem.components.controllers.PleosSlider
 import kotlin.math.roundToInt
 
 @Composable

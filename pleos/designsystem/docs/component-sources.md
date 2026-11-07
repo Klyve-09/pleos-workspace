@@ -1,6 +1,6 @@
 # Pleos 컴포넌트 출처와 구현 범위
 
-확인일: 2026-10-30. 공식 가이드 본문과 해당 페이지가 제공하는 SVG를 읽고 시각적으로 확인했습니다. 디자인 샘플에서 검토한 Compose 구현을 현재 가는중과 샘플이 사용하는 공통 디자인 라이브러리로 관리합니다. Pleos가 배포하는 공식 Android UI 라이브러리가 아닙니다. 아래의 ‘샘플 선택’은 최초 구현 당시의 결정이며, 현재 공통 라이브러리가 유지하는 정책입니다.
+확인일: 2026-10-30. 공식 가이드 본문과 해당 페이지가 제공하는 SVG를 읽고 시각적으로 확인했습니다. 디자인 샘플에서 검토한 Compose 구현을 현재 길동이앱과 샘플이 사용하는 공통 디자인 라이브러리로 관리합니다. Pleos가 배포하는 공식 Android UI 라이브러리가 아닙니다. 아래의 ‘샘플 선택’은 최초 구현 당시의 결정이며, 현재 공통 라이브러리가 유지하는 정책입니다.
 
 ## 수치의 의미
 
@@ -43,4 +43,4 @@
 
 [공식 System Popup 가이드](https://document.pleos.ai/en/docs/connect/guide/docs-design/components/popups/system-popup)의 Root·Title·Description·Confirm/Cancel Action 구조, 사용자 Body, Large/Medium 및 Single/Vertical/Horizontal 버튼 배치를 확인했습니다. [크기 SVG](https://document.pleos.ai/assets/images/pop_size-f9d32156cd7f49791cef63ce50637d1a.svg)에는 Large 1200, Medium 760 폭이 명시되어 있습니다. 이 숫자를 Android dp 최대 폭으로 사용하는 것은 공통 모듈의 구현 선택입니다.
 
-`PleosPopup`은 앱 창 안에서 크기를 제한하는 Compose Dialog이며 공유 `backgroundPopup`·글꼴·32dp 모서리·버튼을 사용합니다. 원본 corner smoothing과 그림자는 근사하며, Header 아이콘·SubTitle의 독립 옵션은 제공하지 않습니다. 본문만 스크롤하고 제목·버튼을 고정하며, 좁은 창에서 자동으로 버튼을 세로 배치하는 동작을 추가했습니다. 기본 바깥 터치 닫기는 비활성화하고 Back/버튼 동작은 호출자가 정합니다. 가는중은 소개·고지 메뉴·폰트 전문을 같은 인스턴스의 본문으로 전환합니다. 네이티브 충전 설정 화면을 그대로 복제한 컴포넌트는 아닙니다.
+`PleosPopup`은 앱 창 안에서 크기를 제한하는 Compose Dialog이며 공유 `backgroundPopup`·글꼴·32dp 모서리·버튼을 사용합니다. 원본 corner smoothing과 그림자는 근사하며, Header 아이콘·SubTitle의 독립 옵션은 제공하지 않습니다. 본문만 스크롤하고 제목·버튼을 고정하며, 좁은 창에서 자동으로 버튼을 세로 배치하는 동작을 추가했습니다. 기본 바깥 터치 닫기는 비활성화하고 Back/버튼 동작은 호출자가 정합니다. 길동이앱은 소개·고지 메뉴·폰트 전문을 같은 인스턴스의 본문으로 전환합니다. 네이티브 충전 설정 화면을 그대로 복제한 컴포넌트는 아닙니다.

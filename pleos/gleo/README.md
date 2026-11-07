@@ -4,7 +4,7 @@ Gleo Interface의 Intent 파라미터 해석과 Callback 전송을 공유하는 
 
 소비 프로젝트는 `settings.gradle.kts`에서 이 디렉터리를 `:pleos:gleo`로 포함하고 `implementation(project(":pleos:gleo"))`로 사용합니다. Android library 플러그인 버전은 소비 프로젝트가 정합니다. Kotlin 플러그인에 의존하지 않으며 빌드 결과는 소비 프로젝트의 `build/pleos/gleo/`에 분리합니다.
 
-`dev.pleosws.gleo.GleoTransport`가 제공하는 기능은 다음과 같습니다.
+`dev.klyves.pleos.gleo.GleoTransport`가 제공하는 기능은 다음과 같습니다.
 
 - `normalizeAction`: 짧은 함수 이름과 대상 패키지를 붙인 Action 이름을 정규화합니다.
 - `readParameters`: `ACTION_PARAM` JSON·이중 인코딩 JSON·개별 extras를 읽고, 앱이 선언한 키만 반환합니다. JSON 문자열은 최대 4096자입니다.

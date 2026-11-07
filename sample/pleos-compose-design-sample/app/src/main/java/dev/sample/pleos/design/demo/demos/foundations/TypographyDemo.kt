@@ -14,8 +14,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
-import dev.pleosws.designsystem.theme.PleosTextStyles
-import dev.pleosws.designsystem.theme.PleosTheme
+import dev.klyves.pleos.designsystem.theme.PleosTextStyles
+import dev.klyves.pleos.designsystem.theme.PleosTheme
 import dev.sample.pleos.design.demo.catalog.ui.BooleanControl
 import dev.sample.pleos.design.demo.catalog.ui.CatalogLayout
 import dev.sample.pleos.design.demo.catalog.ui.ChoiceControl

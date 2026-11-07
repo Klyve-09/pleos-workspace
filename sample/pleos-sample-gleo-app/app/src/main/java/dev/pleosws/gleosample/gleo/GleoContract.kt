@@ -3,7 +3,7 @@ package dev.pleosws.gleosample.gleo
 import android.content.Context
 import android.content.Intent
 import android.util.Log
-import dev.pleosws.gleo.GleoTransport
+import dev.klyves.pleos.gleo.GleoTransport
 import dev.pleosws.gleosample.radio.CallbackStatus
 import dev.pleosws.gleosample.radio.RadioActions
 import dev.pleosws.gleosample.radio.RadioEngine

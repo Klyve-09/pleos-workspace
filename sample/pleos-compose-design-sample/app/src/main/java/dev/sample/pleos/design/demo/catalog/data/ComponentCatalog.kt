@@ -31,7 +31,7 @@ val CatalogCategories = listOf(
 )
 
 private const val Guide = "https://document.pleos.ai/docs/connect/guide/docs-design/"
-private const val Source = "pleos/designsystem/src/main/java/dev/pleosws/designsystem/"
+private const val Source = "pleos/designsystem/src/main/java/dev/klyves/pleos/designsystem/"
 
 private fun entry(
     id: String, category: String, title: String, description: String,

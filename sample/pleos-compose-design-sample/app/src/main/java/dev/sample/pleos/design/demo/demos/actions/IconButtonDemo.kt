@@ -12,8 +12,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
-import dev.pleosws.designsystem.components.actions.PleosControlSize
-import dev.pleosws.designsystem.components.actions.PleosIconButton
+import dev.klyves.pleos.designsystem.components.actions.PleosControlSize
+import dev.klyves.pleos.designsystem.components.actions.PleosIconButton
 import dev.sample.pleos.design.demo.R
 import dev.sample.pleos.design.demo.catalog.ui.BooleanControl
 import dev.sample.pleos.design.demo.catalog.ui.ChoiceControl

@@ -2,13 +2,13 @@
 
 최근 확인일: 2026-11-07. 아래 항목은 날짜별 검증 이력입니다.
 
-현재 디자인 소스는 [`pleos/designsystem`](../../../pleos/designsystem/README.md)에서 가는중과 함께 관리합니다. 과거 기록의 `:pleos-ui` 명령과 출력 경로는 당시 구성이며, 현재 명령과 AAR 경로는 [샘플 안내](../README.md)를 따릅니다.
+현재 디자인 소스는 [`pleos/designsystem`](../../../pleos/designsystem/README.md)에서 길동이앱과 함께 관리합니다. 과거 기록의 앱 이름·`:pleos-ui` 명령·출력 경로는 당시 구성이며, 현재 명령과 AAR 경로는 [샘플 안내](../README.md)를 따릅니다.
 
 ## System Popup 카탈로그 — 2026-11-07
 
 공통 `PleosPopup`을 사용하는 System Popup 예제를 추가했습니다. Medium(760dp)·Large(1200dp), 보조 버튼, 가로·세로·자동 버튼 배치, 긴 본문을 조작할 수 있습니다. 공식 가이드의 부분 구현으로 표시합니다.
 
-샘플 `:app:assembleDebug :app:lintDebug`가 성공했고 Lint 오류 0개, 기존 경고 2개·Hint 5개입니다. 공통 컴포넌트를 사용하는 가는중에서도 빌드·Lint와 Pleos 에뮬레이터 UI 테스트 9개를 통과했습니다. 단일 Dialog·본문 스크롤·복원과 태블릿 실행 결과는 [가는중 검증 기록](../../../ganeunjung/docs/verification.md)을 봅니다. 이번 샘플 변경에 대해 샘플 UI 테스트를 재실행한 기록은 아닙니다. 빌드 로그는 `/tmp/ganeunjung-about-popup/catalog-build-final.log`입니다.
+샘플 `:app:assembleDebug :app:lintDebug`가 성공했고 Lint 오류 0개, 기존 경고 2개·Hint 5개입니다. 공통 컴포넌트를 사용하는 가는중에서도 빌드·Lint와 Pleos 에뮬레이터 UI 테스트 9개를 통과했습니다. 단일 Dialog·본문 스크롤·복원과 태블릿 실행 결과는 [길동이앱 검증 기록](../../../gildongi-app/docs/verification.md)을 봅니다. 이번 샘플 변경에 대해 샘플 UI 테스트를 재실행한 기록은 아닙니다. 빌드 로그는 `/tmp/ganeunjung-about-popup/catalog-build-final.log`입니다.
 
 ## 공통 라이브러리 통합 — 2026-11-07
 

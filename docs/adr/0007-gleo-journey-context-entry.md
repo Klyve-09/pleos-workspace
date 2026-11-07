@@ -1,6 +1,8 @@
 # Gleo가 전달한 이동 상황 문장을 제목과 추천 맥락에 함께 반영한다
 
-Gleo Interface의 `OPEN_JOURNEY_CONTEXT` Activity Action에서 필수 문자열 `situationText`를 받는다. 앱 이름과 패키지는 바꾸지 않는다. 현재 제출용 debug APK의 호출 이름은 `가는중`이며, Schema는 `ganeunjung/app/src/debug/assets/schema.json`에 둔다. `.diagnostics` 변형이 같은 호출 이름으로 등록되지 않도록 debug 소스 세트에만 포함한다. release 지원 시 해당 변형의 Schema 등록을 별도로 결정한다.
+Gleo Interface의 `OPEN_JOURNEY_CONTEXT` Activity Action에서 필수 문자열 `situationText`를 받는다. 앱 표시명은 `길동이앱` / `Gildongi App`, Gleo 호출 이름은 `길동이`, 앱 패키지는 `dev.klyves.pleos.gildongi`이다. 프로젝트·폴더명은 `gildongi-app`, 코드 접두사는 `Gildongi`를 사용한다. `가는 중`과 같은 일반 이동 상황 표현과 앱 호출 이름을 구분하기 위해 2026-11-07에 이름을 맞췄다. 앱과 공통 모듈의 패키지 접두사는 `dev.klyves.pleos`이며, Schema의 `packageName`도 같은 앱 ID를 사용한다.
+
+현재 제출용 debug APK의 Schema는 `gildongi-app/app/src/debug/assets/schema.json`에 두고 `invokeWord`는 `길동이`로 설정한다. `.diagnostics` 변형이 같은 호출 이름으로 등록되지 않도록 debug 소스 세트에만 포함한다. release 지원 시 해당 변형의 Schema 등록을 별도로 결정한다.
 
 ## 입력과 상태
 

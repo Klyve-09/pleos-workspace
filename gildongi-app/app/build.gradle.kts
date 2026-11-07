@@ -1,0 +1,270 @@
+import com.google.android.gms.oss.licenses.plugin.LicensesTask
+import groovy.json.JsonOutput
+import java.util.Properties
+import org.gradle.api.artifacts.component.ModuleComponentIdentifier
+
+plugins {
+    alias(libs.plugins.android.application)
+    alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.kotlin.serialization)
+    alias(libs.plugins.spdx.sbom)
+    alias(libs.plugins.google.oss.licenses)
+}
+
+// Secrets stay in the workspace-level, gitignored file, never in BuildConfig or assets.
+val signingPropertiesFile = rootProject.file("../keystore.properties")
+val signingProperties = Properties().apply {
+    if (signingPropertiesFile.isFile) signingPropertiesFile.inputStream().use(::load)
+}
+val hasReleaseSigning = signingPropertiesFile.isFile
+
+android {
+    namespace = "dev.klyves.pleos.gildongi"
+    compileSdk {
+        version = release(37) { minorApiLevel = 1 }
+    }
+
+    defaultConfig {
+        applicationId = "dev.klyves.pleos.gildongi"
+        minSdk = 28
+        targetSdk = 35
+        versionCode = 1
+        versionName = "0.1.0"
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
+
+    if (hasReleaseSigning) {
+        signingConfigs {
+            create("release") {
+                fun requiredProperty(name: String): String = requireNotNull(
+                    signingProperties.getProperty(name)?.takeIf(String::isNotBlank),
+                ) {
+                    "Missing $name in workspace keystore.properties."
+                }
+
+                val configuredPath = requiredProperty("storeFile")
+                val expandedPath = if (configuredPath.startsWith("~/")) {
+                    System.getProperty("user.home") + configuredPath.removePrefix("~")
+                } else {
+                    configuredPath
+                }
+                storeFile = signingPropertiesFile.parentFile.resolve(expandedPath)
+                storePassword = requiredProperty("storePassword")
+                keyAlias = requiredProperty("keyAlias")
+                keyPassword = requiredProperty("keyPassword")
+            }
+        }
+    }
+
+    buildTypes {
+        create("diagnostics") {
+            initWith(getByName("debug"))
+            applicationIdSuffix = ".diagnostics"
+            versionNameSuffix = "-diagnostics"
+            matchingFallbacks += "debug"
+        }
+        release {
+            isMinifyEnabled = false
+            if (hasReleaseSigning) signingConfig = signingConfigs.getByName("release")
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+    buildFeatures {
+        compose = true
+    }
+
+    // Consume generated splash and home watermark assets directly from branding.
+    sourceSets.getByName("main").res.directories.add(
+        rootProject.file("../branding/klyve/export/android/res").path,
+    )
+}
+
+kotlin {
+    compilerOptions {
+        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
+    }
+}
+
+dependencies {
+    implementation(project(":pleos:designsystem"))
+    implementation(project(":pleos:gleo"))
+    implementation(platform(libs.androidx.compose.bom))
+    implementation(libs.androidx.core.ktx)
+    implementation(libs.androidx.core.splashscreen)
+    implementation(libs.androidx.activity.compose)
+    implementation(libs.androidx.lifecycle.runtime.compose)
+    implementation(libs.androidx.lifecycle.viewmodel.compose)
+    implementation(libs.androidx.lifecycle.viewmodel.navigation3)
+    implementation(libs.androidx.navigation3.runtime)
+    implementation(libs.androidx.navigation3.ui)
+    implementation(libs.kotlinx.serialization.core)
+    implementation(libs.androidx.compose.material3)
+    implementation(libs.a2ui.compose.runtime)
+    implementation(libs.a2ui.compose.ui)
+    implementation(libs.a2ui.material3)
+    implementation(libs.pleos.vehicle)
+    implementation(libs.pleos.navi.helper)
+    implementation(libs.pleos.fused.location)
+    implementation(libs.timber)
+    implementation(libs.google.oss.licenses)
+    "diagnosticsImplementation"(libs.leakcanary)
+    "diagnosticsImplementation"(libs.androidx.compose.ui.tooling)
+    androidTestImplementation(platform(libs.androidx.compose.bom))
+    androidTestImplementation(libs.androidx.test.junit)
+    androidTestImplementation(libs.androidx.test.runner)
+    androidTestImplementation(libs.androidx.compose.ui.test.junit4)
+}
+
+// AGP only publishes its dependency report for non-debuggable variants. Feed the OSS
+// extractor the resolved runtime coordinates for our debug submission and diagnostic APKs.
+androidComponents.onVariants { variant ->
+    if (variant.buildType in setOf("debug", "diagnostics")) {
+        val runtimeArtifacts = variant.runtimeConfiguration.incoming.artifactView {
+            componentFilter { it is ModuleComponentIdentifier }
+        }.artifacts.resolvedArtifacts
+        val coordinates = runtimeArtifacts.map { artifacts ->
+            artifacts.mapNotNull { it.id.componentIdentifier as? ModuleComponentIdentifier }
+                .map { "${it.group}:${it.module}:${it.version}" }
+                .distinct().sorted()
+        }
+        val output = layout.buildDirectory.file(
+            "generated/ossRuntime/${variant.name}/dependencies.json",
+        )
+        val generateDependencies = tasks.register("${variant.name}OssRuntimeDependencies") {
+            inputs.property("coordinates", coordinates)
+            outputs.file(output)
+            doLast {
+                val entries = coordinates.get().map { coordinate ->
+                    val (group, name, version) = coordinate.split(':', limit = 3)
+                    mapOf("group" to group, "name" to name, "version" to version)
+                }
+                output.get().asFile.apply {
+                    parentFile.mkdirs()
+                    writeText(JsonOutput.toJson(entries))
+                }
+            }
+        }
+        tasks.named<LicensesTask>("${variant.name}OssLicensesTask") {
+            dependsOn(generateDependencies)
+            dependenciesJson.set(output)
+        }
+    }
+}
+
+spdxSbom {
+    onlyUseLocalLicenses.set(true)
+    targets {
+        create("debug") {
+            configurations.set(listOf("debugRuntimeClasspath"))
+        }
+    }
+}
+
+// Check resolved transitive dependencies too, so the default APK stays suitable for submission.
+val submissionRuntimeClasspath = configurations.matching { it.name == "debugRuntimeClasspath" }
+val verifySubmissionDependencies = tasks.register("verifySubmissionDependencies") {
+    group = "verification"
+    description = "Reject development diagnostic tools in the submission debug runtime."
+    doLast {
+        val forbidden = submissionRuntimeClasspath.single().incoming.resolutionResult.allComponents
+            .mapNotNull { it.id as? ModuleComponentIdentifier }
+            .filter {
+                it.group == "com.squareup.leakcanary" ||
+                    (
+                        it.group == "androidx.compose.ui" &&
+                            it.module in setOf("ui-tooling", "ui-tooling-android")
+                        )
+            }
+        check(forbidden.isEmpty()) {
+            "Development diagnostic dependencies must use diagnosticsImplementation: ${forbidden.joinToString()}"
+        }
+        logger.lifecycle(
+            "Submission debug runtime contains no LeakCanary or Compose inspection tooling.",
+        )
+    }
+}
+tasks.matching { it.name == "preDebugBuild" }.configureEach {
+    dependsOn(verifySubmissionDependencies)
+}
+
+val generatedDebugNotices = layout.buildDirectory.dir("generated/res/debugOssLicensesTask/raw")
+val verifySubmissionNotices = tasks.register("verifySubmissionNotices") {
+    group = "verification"
+    description = "Require real, readable dependency notices in the submission debug APK."
+    dependsOn("debugOssLicensesTask")
+    inputs.dir(generatedDebugNotices)
+    doLast {
+        val directory = generatedDebugNotices.get().asFile
+        val text = directory.resolve("third_party_licenses").readBytes()
+        val entries = directory.resolve(
+            "third_party_license_metadata",
+        ).readLines().filter(String::isNotBlank)
+        check(entries.isNotEmpty() && entries.none { "Debug License Info" in it }) {
+            "Submission debug requires actual dependency notices, not the OSS debug placeholder."
+        }
+        entries.forEach { entry ->
+            val (offset, length) = entry.substringBefore(' ').split(':').map(String::toLong)
+            check(offset >= 0 && length > 0 && offset + length <= text.size) {
+                "Invalid license text range: $entry"
+            }
+        }
+        logger.lifecycle("Submission debug includes ${entries.size} dependency license notices.")
+    }
+}
+tasks.matching { it.name == "preDebugBuild" }.configureEach {
+    dependsOn(verifySubmissionNotices)
+}
+
+tasks.register<Sync>("prepareSubmissionDebug") {
+    group = "distribution"
+    description = "Check and collect the submission debug APK, SPDX SBOM, and bundled font notice."
+    dependsOn(
+        "assembleDebug",
+        "lintDebug",
+        "spdxSbomForDebug",
+        verifySubmissionDependencies,
+        verifySubmissionNotices,
+        ":spotlessCheck",
+    )
+    into(layout.buildDirectory.dir("outputs/submission/debug"))
+    from(layout.buildDirectory.file("outputs/apk/debug/app-debug.apk"))
+    from(layout.buildDirectory.file("spdx/debug.spdx.json"))
+    from(rootProject.file("../pleos/designsystem/src/main/assets/licenses")) {
+        into("licenses")
+    }
+    from(generatedDebugNotices) {
+        into("licenses")
+    }
+}
+
+// Keep unsigned development output out of the submission directory.
+tasks.register("exportReleaseApk") {
+    group = "distribution"
+    description = "Copy the signed release APK to apk/<teamName>_길동이앱_release.apk."
+    dependsOn("assembleRelease")
+    val teamName = providers.gradleProperty("teamName")
+    val signedApk = layout.buildDirectory.file("outputs/apk/release/app-release.apk")
+    doLast {
+        check(hasReleaseSigning) { "Configure workspace keystore.properties before exporting." }
+        val name = teamName.orNull.orEmpty()
+        check(
+            name.isNotBlank() &&
+                name !in setOf(".", "..") &&
+                name.none {
+                    it == '/' || it == '\\'
+                },
+        ) {
+            "Specify a team name without path separators: -PteamName=<teamName>"
+        }
+        check(signedApk.get().asFile.isFile) { "Signed release APK was not generated." }
+        copy {
+            from(signedApk)
+            into(rootProject.file("../apk"))
+            rename { "${name}_길동이앱_release.apk" }
+        }
+    }
+}

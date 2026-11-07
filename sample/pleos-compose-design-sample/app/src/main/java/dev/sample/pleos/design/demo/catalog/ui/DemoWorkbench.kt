@@ -34,9 +34,9 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
-import dev.pleosws.designsystem.theme.PleosSpacing
-import dev.pleosws.designsystem.theme.PleosTextStyles
-import dev.pleosws.designsystem.theme.PleosTheme
+import dev.klyves.pleos.designsystem.theme.PleosSpacing
+import dev.klyves.pleos.designsystem.theme.PleosTextStyles
+import dev.klyves.pleos.designsystem.theme.PleosTheme
 
 @Composable
 fun DemoWorkbench(

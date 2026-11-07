@@ -6,7 +6,7 @@ plugins {
 layout.buildDirectory.set(rootProject.layout.buildDirectory.dir("pleos/gleo"))
 
 android {
-    namespace = "dev.pleosws.gleo"
+    namespace = "dev.klyves.pleos.gleo"
     compileSdk = 35
     defaultConfig {
         minSdk = 28

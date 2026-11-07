@@ -44,10 +44,10 @@ import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
-import dev.pleosws.designsystem.components.selections.PleosCheckbox
-import dev.pleosws.designsystem.theme.PleosSpacing
-import dev.pleosws.designsystem.theme.PleosTextStyles
-import dev.pleosws.designsystem.theme.PleosTheme
+import dev.klyves.pleos.designsystem.components.selections.PleosCheckbox
+import dev.klyves.pleos.designsystem.theme.PleosSpacing
+import dev.klyves.pleos.designsystem.theme.PleosTextStyles
+import dev.klyves.pleos.designsystem.theme.PleosTheme
 import dev.sample.pleos.design.demo.R
 import dev.sample.pleos.design.demo.catalog.data.CatalogCategories
 import dev.sample.pleos.design.demo.catalog.data.CatalogEntries

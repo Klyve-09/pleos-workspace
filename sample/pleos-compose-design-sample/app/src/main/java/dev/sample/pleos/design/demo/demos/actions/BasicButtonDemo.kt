@@ -19,9 +19,9 @@ import dev.sample.pleos.design.demo.catalog.ui.BooleanControl
 import dev.sample.pleos.design.demo.catalog.ui.ChoiceControl
 import dev.sample.pleos.design.demo.catalog.ui.DemoWorkbench
 import dev.sample.pleos.design.demo.catalog.ui.EventLabel
-import dev.pleosws.designsystem.components.actions.PleosButton
-import dev.pleosws.designsystem.components.actions.PleosButtonStyle
-import dev.pleosws.designsystem.components.actions.PleosControlSize
+import dev.klyves.pleos.designsystem.components.actions.PleosButton
+import dev.klyves.pleos.designsystem.components.actions.PleosButtonStyle
+import dev.klyves.pleos.designsystem.components.actions.PleosControlSize
 
 @Composable
 fun BasicButtonDemo() {
