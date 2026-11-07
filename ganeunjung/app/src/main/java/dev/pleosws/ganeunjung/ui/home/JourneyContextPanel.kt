@@ -19,14 +19,20 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.pleosws.designsystem.components.layout.PleosPanel
 import dev.pleosws.designsystem.theme.PleosSpacing
 import dev.pleosws.designsystem.theme.PleosTheme
 import dev.pleosws.ganeunjung.R
+import dev.pleosws.ganeunjung.journey.JourneyContext
 
 @Composable
-internal fun JourneyContextPanel(modifier: Modifier = Modifier, expanded: Boolean) {
+internal fun JourneyContextPanel(
+    modifier: Modifier = Modifier,
+    expanded: Boolean,
+    journeyContext: JourneyContext? = null,
+) {
     val colors = PleosTheme.colors
     PleosPanel(modifier.testTag("journey-context-panel")) {
         Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -40,8 +46,11 @@ internal fun JourneyContextPanel(modifier: Modifier = Modifier, expanded: Boolea
                     color = colors.onSurfaceTertiary,
                 )
                 Text(
-                    stringResource(R.string.home_journey_title),
+                    journeyContext?.situationText ?: stringResource(R.string.home_journey_title),
                     style = MaterialTheme.typography.titleLarge,
+                    modifier = Modifier.testTag("journey-title"),
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
             Surface(
@@ -49,11 +58,27 @@ internal fun JourneyContextPanel(modifier: Modifier = Modifier, expanded: Boolea
                 shape = MaterialTheme.shapes.small,
             ) {
                 Text(
-                    stringResource(R.string.home_travel_situation),
+                    stringResource(
+                        if (journeyContext ==
+                            null
+                        ) {
+                            R.string.home_travel_situation
+                        } else {
+                            R.string.home_current_situation
+                        },
+                    ),
                     style = MaterialTheme.typography.labelLarge,
                     modifier = Modifier.padding(horizontal = 18.dp, vertical = 12.dp),
                 )
             }
+        }
+        if (journeyContext != null) {
+            Text(
+                stringResource(R.string.home_journey_context_note),
+                style = MaterialTheme.typography.bodySmall,
+                color = colors.onSurfaceVariant,
+            )
+            return@PleosPanel
         }
         JourneyMapPreview(
             modifier = if (expanded) {

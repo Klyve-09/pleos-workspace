@@ -14,3 +14,5 @@ dependencyResolutionManagement {
 }
 rootProject.name = "pleos-sample-gleo-app"
 include(":app")
+include(":pleos:gleo")
+project(":pleos:gleo").projectDir = file("../../pleos/gleo")

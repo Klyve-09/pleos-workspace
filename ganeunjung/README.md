@@ -31,6 +31,20 @@ A2UI는 기존 1.0.0-alpha01과 메시지·액션 범위를 유지합니다. 이
 
 디자인 이관의 빌드·테스트·실행 결과는 [검증 기록](docs/verification.md)을 봅니다.
 
+## Gleo 이동 상황 진입
+
+앱 이름·패키지와 호출 이름은 기존 `가는중` / `dev.pleosws.ganeunjung`을 유지합니다. 제출용 debug APK의 `assets/schema.json`은 `app/src/debug/assets/schema.json`에서 포함합니다. diagnostics는 같은 호출 이름으로 중복 등록하지 않습니다.
+
+`OPEN_JOURNEY_CONTEXT` Activity Action의 필수 문자열 `situationText`를 제목과 추천 맥락에 함께 전달합니다. 예: `안양으로 출근중`, `강릉으로 가는중`. 새 입력에서는 기존 미리보기의 강릉 지도·도착 시간·추천 카드를 실제 정보로 표시하지 않습니다. 현재 구현은 맥락 전달까지이며 추천 생성·목적지 추출·경로 변경은 하지 않습니다.
+
+```sh
+adb -s emulator-5554 shell 'am start --user current -a dev.pleosws.ganeunjung.OPEN_JOURNEY_CONTEXT -p dev.pleosws.ganeunjung --es situationText "안양으로 출근중"'
+```
+
+이 명령은 앱 수신부를 검증합니다. 실제 Gleo 발화 해석과 Callback 수락을 검증하지는 않습니다. Gleo에서는 현재 호출 이름인 `가는중`을 사용합니다. 동작·오류·복원 정책은 [ADR 0007](../docs/adr/0007-gleo-journey-context-entry.md)을 봅니다.
+
+Intent 해석과 Callback은 샘플과 공유하는 `pleos:gleo`를 사용하며, 가는중이 샘플 앱에 의존하지 않습니다.
+
 ## 로깅·코드 스타일·개발 진단
 
 `GaneunjungApplication`이 Timber를 초기화합니다. debug와 diagnostics는 Logcat의 `DebugTree`, release는 WARN 이상만 기록하는 Tree를 사용합니다. release에서는 예외 원문·스택을 기록하지 않으며 원격 오류 수집 서비스는 연결하지 않습니다. 차량·위치·경로와 A2UI 원문 대신 고정된 이벤트 설명을 기록하고, 기존 SDK·카드 태그를 유지합니다.

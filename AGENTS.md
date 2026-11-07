@@ -13,9 +13,15 @@
 ## Pleos 공통 모듈 (`pleos/`)
 
 - `pleos/`는 Pleos 디자인과 SDK 연동에 관한 공통 모듈을 모으는 폴더이며, 하위 폴더가 각각 독립 라이브러리 모듈입니다.
-- 현재 공통 모듈은 `pleos/designsystem`입니다. 가는중과 디자인 카탈로그가 같은 소스를 사용하며, 테마·컴포넌트·폰트·디자인 문서는 이곳에서 관리합니다.
+- 현재 공통 모듈은 `pleos/designsystem`과 `pleos/gleo`입니다. 디자인 시스템은 가는중과 디자인 카탈로그가 같은 소스를 사용하며, 테마·컴포넌트·폰트·디자인 문서를 관리합니다. Gleo 모듈은 가는중과 Gleo 샘플이 Intent 해석·Action 정규화·Callback 전송을 공유합니다.
 - 디자인 시스템은 Vehicle SDK와 A2UI에 의존하지 않습니다. SDK 연동 모듈은 실제 재사용 코드가 필요해질 때 추가합니다.
 - 여행 중·출근 중 추천 같은 가는중 고유 기능은 앱에 둡니다. 의존 방향과 소유 범위는 [ADR 0006](docs/adr/0006-shared-pleos-modules.md)을 따릅니다.
+
+## Gleo 진입
+
+- 앱 이름·패키지·프로젝트 경로는 가는중 / `dev.pleosws.ganeunjung` / `ganeunjung/`을 유지합니다. 현재 debug Schema의 호출 이름도 `가는중`입니다.
+- `OPEN_JOURNEY_CONTEXT`의 필수 문자열 `situationText`를 화면 제목과 추천 맥락에 함께 사용합니다. 이 값은 Gleo가 전달한 이동 상황 문장이며 STT 발화 원문 보장을 뜻하지 않습니다.
+- 추천 생성·목적지 추출·경로 변경은 이 진입 처리에 포함하지 않습니다. 현재는 맥락 전달까지만 연결합니다. 적용 범위와 검증 기준은 [ADR 0007](docs/adr/0007-gleo-journey-context-entry.md)을 따릅니다.
 
 ## 제출 규칙
 

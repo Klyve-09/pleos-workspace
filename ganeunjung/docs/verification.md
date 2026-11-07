@@ -1,5 +1,37 @@
 # 공통 디자인 기반 검증
 
+## 실제 Gleo 음성 진입 — injectAudio, 2026-11-07
+
+Yuna 한국어 TTS로 `가는중 앱으로 안양으로 출근중`을 만들고, 16kHz·16bit·mono WAV를 에뮬레이터 `injectAudio`에 주입했습니다. 듣기 세션은 `cmd voiceinteraction show`로 열었으며, "글레오" 호출어 감지는 이 시험에 포함하지 않았습니다. 조용한 조건의 단일 음성·문장 1회 검증입니다.
+
+1. 앱을 force-stop해 실행 전 PID가 없는 것을 확인했습니다. 앱을 여는 ADB Intent나 `situationText` extra는 전송하지 않았습니다.
+2. Gleo SERVER STT 최종 결과는 `가는 중 앱으로 안양으로 출근 중.`입니다. 공백·문장부호를 정리하면 입력과 일치합니다.
+3. Gleo가 `dev.pleosws.ganeunjung`의 `OPEN_JOURNEY_CONTEXT`를 `component=activity`로 선택하고 `{"situationText":"안양으로 출근 중."}`을 전달했습니다.
+4. 앱이 새 프로세스로 실행되어 문장을 적용하고 성공 Callback을 보냈습니다. 앱 처리 구간은 7ms이며 전체 음성 응답 시간이 아닙니다.
+5. Gleo가 `Thinking` 상태에서 성공 Callback을 수신했고 이후 `appAction.result`를 처리한 로그를 확인했습니다.
+6. UI 계층과 화면에서 제목·추천 맥락 두 곳에 `안양으로 출근 중.`이 같은 값으로 표시된 것을 확인했습니다. 시험 후 호스트 마이크 설정을 원래 값으로 복원했습니다.
+
+코드·Schema·앱 이름을 바꾸지 않고 실제 음성 → Gleo 기능 선택 → Activity 실행 → Callback 수신 → 화면 반영을 확인했습니다. 단일 성공 결과로 다른 음성·표현·소음 조건의 성공률을 보장하지 않습니다. 원본 음원·실행 스크립트·로그·구조화 결과·UI 계층은 git에서 제외되는 `logs/gleo-live-entry-20261107-k5grcclv/`에 있습니다.
+
+![Gleo가 실제 음성으로 실행하고 이동 상황을 전달한 화면](screenshots/gleo-live-voice-entry.png)
+
+## Gleo 이동 상황 수신·제목·추천 맥락 — 2026-11-07
+
+앱 이름·패키지·프로젝트 경로는 유지했습니다. debug Schema의 호출 이름은 `가는중`이며 `OPEN_JOURNEY_CONTEXT`의 `situationText`를 받습니다. 샘플의 전송부를 독립 `pleos/gleo` 모듈로 추출해 가는중과 샘플이 공유합니다.
+
+- 메인 `:app:assembleDebug :app:assembleDebugAndroidTest :app:lintDebug :spotlessCheck` 성공. Lint 오류 0개·경고 33개.
+- Pleos Connect v2.1.0 / Android 14(API 34) / 운전자 사용자 10에서 메인 계측 테스트 **14개 통과**: 신규 연동 5개와 기존 Home·소개·고지 9개. 최종 로깅 정리 후 신규 5개를 다시 통과했습니다.
+- 샘플 Debug·AndroidTest APK 빌드, 단위 **13개**, 에뮬레이터 계측 **11개** 통과. 샘플 Lint 오류 0개·경고 9개.
+- Schema와 실제 Activity 수신 필터, JSON·이중 JSON·개별 extra, 최초 실행·실행 중 추가 요청, 제목과 추천 맥락 일치, 입력 오류 시 이전 상태 유지, 회전 시 Callback 중복 방지, 동일 문장 재요청을 확인했습니다.
+- Gleo 시스템 로그의 `[Schema] Loaded schema.json from dev.pleosws.ganeunjung`으로 설치한 앱의 Schema 로딩도 확인했습니다.
+- 외부 Intent extra가 SavedStateHandle의 기본값으로 쓰이지 않도록 차단했습니다. 개별 extra의 잘못된 타입·길이 초과가 검증 전에 초기 상태를 오염시키지 않는지 확인했습니다.
+- 마지막 ADB 실행에서 `강릉으로 가는중` → `출근중` → `안양으로 출근중`을 차례로 전달했습니다. 접수 revision 1→2→3, Callback 전송, 앱 처리 시간 4/3/1ms를 확인했습니다. 이는 앱 처리 구간 측정이며 전체 음성 응답 시간은 아닙니다.
+- 유효 문장을 받은 화면은 동일 문장을 제목과 추천 맥락에 표시합니다. 기존 미리보기의 강릉 경로·목적지·도착 시간·카드를 실제 추천으로 보여 주지 않습니다. 추천 생성·목적지 추출·내비 경로 변경은 연결하지 않았습니다.
+
+이번 검증은 ADB와 실제 Activity/Callback·Compose 계측 범위입니다. 실제 Gleo 발화의 신규 함수 선택, Callback 최종 수락, 주행 중 화면 동작은 검증하지 않았으며 TTS 반복 측정도 재개하지 않았습니다. 원본 로그·세 문장의 화면은 git에서 제외되는 `logs/gleo-context-20261107/`에 있습니다. 구현 범위와 기존 음성 정책의 관계는 [ADR 0007](../../docs/adr/0007-gleo-journey-context-entry.md)을 봅니다.
+
+![안양으로 출근중을 제목과 추천 맥락에 반영한 화면](screenshots/gleo-journey-context.png)
+
 현재 공통 디자인 소스는 저장소 루트의 `pleos/designsystem/`에 있으며, 가는중과 디자인 카탈로그가 `:pleos:designsystem`으로 함께 사용합니다. [공통 모듈 안내](../../pleos/designsystem/README.md)와 [ADR 0006](../../docs/adr/0006-shared-pleos-modules.md)을 봅니다. 아래의 이전 검증 기록에 나오는 `core:designsystem`과 AAR 경로는 당시 구조입니다.
 
 ## About 공통 팝업·라이선스 전환 — 2026-11-07

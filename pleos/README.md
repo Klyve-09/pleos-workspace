@@ -5,6 +5,7 @@ Pleos 디자인 규칙과 SDK 연동처럼 여러 앱에서 재사용할 코드�
 | 모듈 | 역할 | 사용하는 프로젝트 |
 | --- | --- | --- |
 | [designsystem](designsystem/README.md) | 공통 테마·폰트·화면용 글자·간격·Compose 컴포넌트 | 가는중, Pleos Compose 디자인 샘플 |
+| [gleo](gleo/README.md) | Gleo Intent 파라미터·Action 정규화·Callback 전송 | 가는중, Gleo 샘플 |
 
 ## 의존 관계
 

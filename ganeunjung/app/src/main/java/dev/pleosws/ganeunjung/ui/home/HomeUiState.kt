@@ -2,13 +2,18 @@ package dev.pleosws.ganeunjung.ui.home
 
 import androidx.annotation.StringRes
 import dev.pleosws.ganeunjung.R
+import dev.pleosws.ganeunjung.journey.JourneyContext
+import dev.pleosws.ganeunjung.recommendation.RecommendationContext
 
 data class HomeUiState(
     val recommendationIndex: Int = 0,
     val savedRecommendationIds: Set<String> = emptySet(),
+    val journeyContext: JourneyContext? = null,
 ) {
     val recommendation: HomePreviewCard get() = HomePreviewCards[recommendationIndex]
     val isRecommendationSaved: Boolean get() = recommendation.id in savedRecommendationIds
+    val recommendationContext: RecommendationContext?
+        get() = journeyContext?.let(RecommendationContext::from)
 }
 
 data class HomePreviewCard(

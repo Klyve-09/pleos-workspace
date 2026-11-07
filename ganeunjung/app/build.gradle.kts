@@ -91,6 +91,7 @@ kotlin {
 
 dependencies {
     implementation(project(":pleos:designsystem"))
+    implementation(project(":pleos:gleo"))
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.core.splashscreen)

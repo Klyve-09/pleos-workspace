@@ -1,0 +1,26 @@
+{
+  "packageName": "dev.pleosws.ganeunjung",
+  "appDescription": "Ganeunjung provides personalized information for the user's current journey.",
+  "invokeWord": "가는중",
+  "version": "0.1.0",
+  "actionCalls": [
+    {
+      "type": "function",
+      "function": {
+        "name": "OPEN_JOURNEY_CONTEXT",
+        "description": "Open personalized information for the user's current journey.",
+        "component": "activity",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "situationText": {
+              "type": "string",
+              "description": "The user's stated current journey, including any mentioned destination, purpose, and companions, without the app invocation phrase."
+            }
+          },
+          "required": ["situationText"]
+        }
+      }
+    }
+  ]
+}

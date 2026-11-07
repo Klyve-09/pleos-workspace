@@ -19,10 +19,16 @@
         <activity
             android:name=".MainActivity"
             android:theme="@style/Theme.Ganeunjung.Starting"
+            android:launchMode="singleTop"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="OPEN_JOURNEY_CONTEXT" />
+                <action android:name="${applicationId}.OPEN_JOURNEY_CONTEXT" />
+                <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </activity>
         <activity

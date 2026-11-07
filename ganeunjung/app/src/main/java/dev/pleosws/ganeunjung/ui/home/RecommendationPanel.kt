@@ -33,6 +33,7 @@ import dev.pleosws.designsystem.components.actions.PleosButton
 import dev.pleosws.designsystem.components.actions.PleosButtonStyle
 import dev.pleosws.designsystem.theme.PleosTheme
 import dev.pleosws.ganeunjung.R
+import dev.pleosws.ganeunjung.recommendation.RecommendationContext
 
 @Composable
 internal fun RecommendationPanel(
@@ -42,6 +43,11 @@ internal fun RecommendationPanel(
     modifier: Modifier = Modifier,
     expanded: Boolean,
 ) {
+    val context = state.recommendationContext
+    if (context != null) {
+        ReceivedRecommendationContext(context, modifier)
+        return
+    }
     val colors = PleosTheme.colors
     val cardScroll = key(state.recommendation.id) { rememberScrollState() }
     Column(
@@ -185,6 +191,38 @@ internal fun RecommendationPanel(
                 style = MaterialTheme.typography.labelSmall,
                 color = colors.onSurfaceTertiary,
                 modifier = Modifier.padding(start = 14.dp),
+            )
+        }
+    }
+}
+
+@Composable
+private fun ReceivedRecommendationContext(context: RecommendationContext, modifier: Modifier) {
+    val colors = PleosTheme.colors
+    Surface(
+        modifier = modifier.testTag("recommendation-panel"),
+        shape = MaterialTheme.shapes.large,
+        color = colors.surface,
+        border = BorderStroke(1.dp, colors.border),
+    ) {
+        Column(
+            modifier = Modifier.padding(28.dp),
+            verticalArrangement = Arrangement.spacedBy(20.dp),
+        ) {
+            Text(
+                stringResource(R.string.home_recommendations_label),
+                style = MaterialTheme.typography.labelLarge,
+                color = colors.onSurfaceTertiary,
+            )
+            Text(
+                context.situationText,
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.testTag("recommendation-context"),
+            )
+            Text(
+                stringResource(R.string.home_no_context_recommendations),
+                style = MaterialTheme.typography.bodySmall,
+                color = colors.onSurfaceVariant,
             )
         }
     }

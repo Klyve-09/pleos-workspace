@@ -52,13 +52,21 @@ fun HomeScreen(
         val twoPane = maxWidth >= 1_300.dp && maxHeight >= 980.dp && maxWidth > maxHeight
         val compactHeader = maxWidth < 500.dp
         Column(verticalArrangement = Arrangement.spacedBy(PleosSpacing.section)) {
-            HomeHeader(onAboutClick, compact = compactHeader)
+            HomeHeader(
+                onAboutClick,
+                compact = compactHeader,
+                preview = state.journeyContext == null,
+            )
             if (twoPane) {
                 Row(
                     modifier = Modifier.weight(1f).fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(PleosSpacing.section),
                 ) {
-                    JourneyContextPanel(Modifier.weight(.59f).fillMaxHeight(), expanded = true)
+                    JourneyContextPanel(
+                        Modifier.weight(.59f).fillMaxHeight(),
+                        expanded = true,
+                        journeyContext = state.journeyContext,
+                    )
                     RecommendationPanel(
                         state = state,
                         onNext = onNextRecommendation,
@@ -74,7 +82,11 @@ fun HomeScreen(
                     ).fillMaxWidth().verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(PleosSpacing.section),
                 ) {
-                    JourneyContextPanel(Modifier.fillMaxWidth(), expanded = false)
+                    JourneyContextPanel(
+                        Modifier.fillMaxWidth(),
+                        expanded = false,
+                        journeyContext = state.journeyContext,
+                    )
                     RecommendationPanel(
                         state,
                         onNextRecommendation,
@@ -89,7 +101,7 @@ fun HomeScreen(
 }
 
 @Composable
-private fun HomeHeader(onAboutClick: () -> Unit, compact: Boolean) {
+private fun HomeHeader(onAboutClick: () -> Unit, compact: Boolean, preview: Boolean) {
     Row(
         modifier = Modifier.fillMaxWidth().heightIn(min = 80.dp),
         horizontalArrangement = Arrangement.spacedBy(if (compact) 8.dp else PleosSpacing.heading),
@@ -109,7 +121,7 @@ private fun HomeHeader(onAboutClick: () -> Unit, compact: Boolean) {
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
-        if (!compact) {
+        if (!compact && preview) {
             Surface(color = PleosTheme.colors.surfaceVariant, shape = MaterialTheme.shapes.small) {
                 Text(
                     text = stringResource(R.string.home_preview),

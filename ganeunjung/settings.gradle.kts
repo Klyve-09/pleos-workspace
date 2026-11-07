@@ -27,5 +27,7 @@ dependencyResolutionManagement {
 rootProject.name = "ganeunjung"
 include(":app")
 include(":pleos:designsystem")
+include(":pleos:gleo")
 project(":pleos").projectDir = file("../pleos")
 project(":pleos:designsystem").projectDir = file("../pleos/designsystem")
+project(":pleos:gleo").projectDir = file("../pleos/gleo")

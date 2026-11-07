@@ -3,62 +3,26 @@ package dev.pleosws.gleosample.gleo
 import android.content.Context
 import android.content.Intent
 import android.util.Log
+import dev.pleosws.gleo.GleoTransport
 import dev.pleosws.gleosample.radio.CallbackStatus
 import dev.pleosws.gleosample.radio.RadioActions
 import dev.pleosws.gleosample.radio.RadioEngine
 import dev.pleosws.gleosample.radio.RadioResult
 import dev.pleosws.gleosample.radio.RadioStore
-import org.json.JSONArray
 import org.json.JSONObject
-import org.json.JSONTokener
 
 object GleoContract {
-    const val ACTION_PARAM = "ACTION_PARAM"
-    const val RESPONSE_ACTION = "ai.pleos.playground.intent.action.APP_ACTION_RESPONSE"
-    const val GLEO_PACKAGE = "ai.umos.ambientai"
+    const val ACTION_PARAM = GleoTransport.ACTION_PARAM
+    const val RESPONSE_ACTION = GleoTransport.RESPONSE_ACTION
+    const val GLEO_PACKAGE = GleoTransport.GLEO_PACKAGE
 
-    @Suppress("DEPRECATION")
-    fun readParameters(intent: Intent, functionName: String): Map<String, Any?> {
-        val allowed = RadioActions.parameters[functionName].orEmpty()
-        val bundle = intent.extras
-        val payload: JSONObject = if (bundle?.containsKey(ACTION_PARAM) == true) {
-            when (val raw = bundle.get(ACTION_PARAM)) {
-                null -> JSONObject()
-                is String -> {
-                    require(raw.length <= 4096) { "The parameter payload is too large." }
-                    val first = parseValue(raw.ifBlank { "{}" })
-                    val decoded = if (first is String) parseValue(first) else first
-                    when (decoded) {
-                        is JSONObject -> decoded
-                        JSONObject.NULL -> JSONObject()
-                        else -> error("Action parameters must be a JSON object.")
-                    }
-                }
-                else -> error("ACTION_PARAM must contain a JSON string.")
-            }
-        } else {
-            JSONObject().also { json ->
-                allowed.forEach { key -> if (bundle?.containsKey(key) == true) json.put(key, bundle.get(key)) }
-            }
-        }
-        return allowed.filter { payload.has(it) }.associateWith { key ->
-            payload.opt(key).takeUnless { it === JSONObject.NULL }
-        }
-    }
-
-    private fun parseValue(text: String): Any {
-        val parser = JSONTokener(text)
-        val value = parser.nextValue()
-        require(parser.nextClean() == '\u0000') { "Unexpected data after the parameter object." }
-        return value
-    }
+    fun readParameters(intent: Intent, functionName: String): Map<String, Any?> =
+        GleoTransport.readParameters(intent, RadioActions.parameters[functionName].orEmpty())
 
     fun callback(functionName: String, result: RadioResult, store: RadioStore): JSONObject =
-        JSONObject().put("functionName", functionName)
-            .put("status", result.status.wireValue)
-            .put("message", result.message)
-            .put("mode", store.mode().wireValue)
-            .put("data", JSONArray(result.data.map { JSONObject(it) }).toString())
+        GleoTransport.createCallback(
+            functionName, result.status.wireValue, result.message, store.mode().wireValue, result.data,
+        )
 
     private fun diagnosticParameters(parameters: Map<String, Any?>): JSONObject = JSONObject().also { json ->
         parameters.forEach { (key, value) ->
@@ -78,7 +42,7 @@ object GleoActions {
         val started = android.os.SystemClock.elapsedRealtime()
         val store = RadioStore(context)
         val rawAction = intent.action.orEmpty()
-        val function = RadioActions.normalize(rawAction, context.packageName)
+        val function = GleoTransport.normalizeAction(rawAction, context.packageName, RadioActions.parameters.keys)
         var parameters: Map<String, Any?> = emptyMap()
         val result = try {
             if (function == null) {
@@ -97,9 +61,7 @@ object GleoActions {
         var dispatchError: String? = null
         if (origin == RequestOrigin.EXTERNAL && function != null) {
             try {
-                context.sendBroadcast(Intent(GleoContract.RESPONSE_ACTION)
-                    .putExtra("packageName", context.packageName)
-                    .putExtra("response", response.toString()))
+                GleoTransport.sendCallback(context, response)
                 callbackDispatched = true
             } catch (failure: RuntimeException) {
                 dispatchError = failure.javaClass.simpleName
