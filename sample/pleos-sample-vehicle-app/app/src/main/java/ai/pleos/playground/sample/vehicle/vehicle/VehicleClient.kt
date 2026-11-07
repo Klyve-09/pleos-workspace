@@ -3,7 +3,7 @@ package ai.pleos.playground.sample.vehicle.vehicle
 import ai.pleos.playground.sample.vehicle.explorer.ApiNumericRange
 import ai.pleos.playground.sample.vehicle.explorer.capabilityNumericRanges
 import ai.pleos.playground.sample.vehicle.vehicle.VehicleClient.DoorOperation
-import ai.pleos.playground.vehicle.Vehicle
+import dev.klyves.pleos.vehicle.VehicleConnection
 import ai.pleos.playground.vehicle.api.Door
 import ai.pleos.playground.vehicle.api.model.area.DoorArea
 import ai.pleos.playground.vehicle.constant.area.DoorValue
@@ -34,16 +34,16 @@ class VehicleClient(
         }
     }
 
-    override val vehicle = Vehicle(context.applicationContext)
+    private val connection = VehicleConnection(context)
+    override val vehicle get() = connection.api
     private val doorRequests = DoorPositionRequests(vehicle.getDoor(), callback, ::requireInitialized)
-    private var isInitialized = false
+    private val isInitialized get() = connection.isInitialized
 
     fun initialize(): Boolean {
         if (isInitialized) return true
 
         return try {
-            vehicle.initialize()
-            isInitialized = true
+            connection.initialize()
             true
         } catch (exception: Exception) {
             callback.onError(exception)
@@ -66,8 +66,7 @@ class VehicleClient(
 
         stopDoorPositionUpdates()
         runSdkCall {
-            vehicle.release()
-            isInitialized = false
+            connection.close()
         }
     }
 

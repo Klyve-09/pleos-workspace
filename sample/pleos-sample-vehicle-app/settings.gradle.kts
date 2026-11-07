@@ -23,3 +23,7 @@ dependencyResolutionManagement {
 
 rootProject.name = "VehicleSampleApp"
 include(":app")
+
+include(":pleos:vehicle")
+project(":pleos").projectDir = file("../../pleos")
+project(":pleos:vehicle").projectDir = file("../../pleos/vehicle")

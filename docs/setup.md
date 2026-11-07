@@ -142,3 +142,21 @@ adb -s emulator-5554 forward --remove tcp:8095
 - [폼팩터 테스트](https://document.pleos.ai/en/docs/pleos-only/app-test-guide/form-factor-test-guide)
 - [공식 Vehicle SDK 샘플](https://github.com/Pleos-Playground/pleos-sample-vehicle-app)
 - [Playground 프로젝트 등록](https://document.pleos.ai/en/docs/pleos-only/create-my-project)
+
+
+## 길동이앱 차량·음성 연동 검증
+
+먼저 앱과 테스트 APK를 설치합니다. 아래 `-g`는 계측 시험에 필요한 차속·에너지 권한을 미리 부여합니다. 일반 설치에서는 앱의 **차량 정보 접근 허용**을 누릅니다.
+
+```sh
+source scripts/env.sh
+./gildongi-app/gradlew -p gildongi-app :app:assembleDebug :app:lintDebug :app:testDebugUnitTest :app:assembleDebugAndroidTest
+adb -s emulator-5554 install -r -g gildongi-app/app/build/outputs/apk/debug/app-debug.apk
+adb -s emulator-5554 install -r -g gildongi-app/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+adb -s emulator-5554 shell am instrument --user current -w -r dev.klyves.pleos.gildongi.test/androidx.test.runner.AndroidJUnitRunner
+./scripts/verify-gildongi-sdk.py
+```
+
+계측 시험은 실제 차량 신호·TTS 완료/중지 후 재생·STT 취소와 기존 화면·Gleo 동작을 확인합니다. 외부 오디오가 필요한 두 시험은 기본 실행에서 건너뛰고 아래 절차로 실행합니다. 차량 검증 도구는 콘솔 세션을 유지하면서 P·D·0km/h·40km/h·R, 잔량 62%, 주행 가능 거리 286km를 앱 콜백과 화면으로 확인하고 원래 입력을 복원합니다. `logs/gildongi-sdk-verification/`에 결과를 남깁니다.
+
+직접 STT 마이크·주입 시험은 사용자 요청으로 보류했습니다. 기본 계측 실행에서 건너뛰며, 앱 기능·기기 마이크·Gleo 입력 설정을 비활성화하는 변경은 아닙니다. 재현 환경과 보류 이유는 [에뮬레이터 STT 주입 기록](research/pleos-emulator-stt-injection-crash.md)을 봅니다. 현재 개발 시나리오는 기존 Gleo 이동 상황 Intent와 차량 정보·TTS로 확인합니다. 물리 마이크 발화·실제 스피커 청취·실차 검증은 별도입니다.

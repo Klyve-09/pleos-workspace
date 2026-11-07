@@ -17,3 +17,7 @@ dependencyResolutionManagement {
 
 rootProject.name = "PleosSttSampleApp"
 include(":app")
+
+include(":pleos:stt")
+project(":pleos").projectDir = file("../../pleos")
+project(":pleos:stt").projectDir = file("../../pleos/stt")

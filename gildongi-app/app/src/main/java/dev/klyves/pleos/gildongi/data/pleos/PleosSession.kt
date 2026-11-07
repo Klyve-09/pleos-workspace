@@ -4,7 +4,6 @@ import ai.pleos.playground.location.fused.FusedLocation
 import ai.pleos.playground.navi.constants.NaviErrorCode
 import ai.pleos.playground.navi.helper.NaviHelper
 import ai.pleos.playground.navi.helper.listener.NaviHelperEventListener
-import ai.pleos.playground.vehicle.Vehicle
 import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Handler
@@ -18,7 +17,6 @@ class PleosSession(context: Context) {
     private val mainHandler = Handler(Looper.getMainLooper())
 
     private var started = false
-    private var vehicle: Vehicle? = null
     private var navigation: NaviHelper? = null
     private var location: FusedLocation? = null
     private var navigationListenerAttached = false
@@ -35,7 +33,6 @@ class PleosSession(context: Context) {
         if (started) return
         started = true
 
-        startVehicle()
         startNavigation()
         startLocationIfPermitted()
     }
@@ -48,18 +45,6 @@ class PleosSession(context: Context) {
 
         releaseLocation()
         releaseNavigation()
-        releaseVehicle()
-    }
-
-    private fun startVehicle() {
-        try {
-            val client = Vehicle(applicationContext)
-            vehicle = client
-            client.initialize()
-        } catch (error: Exception) {
-            Timber.tag(TAG).w(error, "Vehicle service is unavailable.")
-            releaseVehicle()
-        }
     }
 
     private fun startNavigation() {
@@ -118,13 +103,6 @@ class PleosSession(context: Context) {
             Timber.tag(TAG).w(error, "Location service is unavailable.")
             releaseLocation()
         }
-    }
-
-    private fun releaseVehicle() {
-        val client = vehicle ?: return
-        vehicle = null
-        runCatching { client.release() }
-            .onFailure { Timber.tag(TAG).w(it, "Could not release vehicle service.") }
     }
 
     private fun releaseNavigation() {

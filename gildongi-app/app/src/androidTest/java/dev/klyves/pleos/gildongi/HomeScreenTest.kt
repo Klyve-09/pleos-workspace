@@ -20,6 +20,7 @@ import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.isDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -36,6 +37,7 @@ import dev.klyves.pleos.gildongi.ui.theme.GildongiTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
+import org.junit.BeforeClass
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -90,7 +92,14 @@ class HomeScreenTest {
     @Test
     fun compactHomeKeepsRecommendationsAndTheirActionsReachableByScrolling() {
         waitForHome()
-        val state = mutableStateOf(HomeUiState())
+        val state =
+            mutableStateOf(
+                HomeUiState(
+                    services = dev.klyves.pleos.gildongi.data.pleos.GildongiServiceState(
+                        presentation = dev.klyves.pleos.gildongi.vehicle.VehiclePresentation.PARKED,
+                    ),
+                ),
+            )
         // Replace the Activity view as in the design catalog's narrow-window test.
         // AndroidComposeTestRule.setContent cannot replace an Activity's existing content.
         compose.runOnUiThread {
@@ -103,7 +112,7 @@ class HomeScreenTest {
                                     state = state.value,
                                     onAboutClick = {},
                                     onNextRecommendation = {
-                                        state.value = HomeUiState(recommendationIndex = 1)
+                                        state.value = state.value.copy(recommendationIndex = 1)
                                     },
                                     onSaveRecommendation = {
                                         state.value = state.value.copy(
@@ -170,9 +179,44 @@ class HomeScreenTest {
         compose.onNodeWithTag("save-recommendation").assertIsSelected()
     }
 
+    @Test
+    fun injectedVoiceCommandClosesTheRecommendationCard() {
+        org.junit.Assume.assumeTrue(
+            InstrumentationRegistry.getArguments().getString("voiceAudio") == "true",
+        )
+        waitForHome()
+        compose.waitUntil(timeoutMillis = 10_000) {
+            compose.onAllNodesWithText(compose.activity.getString(R.string.voice_commands_ready))
+                .fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onNodeWithTag("voice-command").performClick()
+        compose.waitUntil(timeoutMillis = 10_000) {
+            compose.onAllNodesWithText(compose.activity.getString(R.string.voice_listening))
+                .fetchSemanticsNodes().isNotEmpty()
+        }
+        InstrumentationRegistry.getInstrumentation().sendStatus(
+            0,
+            android.os.Bundle().apply { putString("microphone", "READY") },
+        )
+        compose.waitUntil(timeoutMillis = 25_000) {
+            compose.onAllNodesWithTag("dismissed-card").fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onNodeWithTag("dismissed-card").assertIsDisplayed()
+        compose.onNodeWithTag("recommendation-card").assertDoesNotExist()
+        val result = compose.onNodeWithTag("recognized-speech").fetchSemanticsNode()
+            .config[SemanticsProperties.Text].joinToString { it.text }
+        InstrumentationRegistry.getInstrumentation().sendStatus(
+            0,
+            android.os.Bundle().apply { putString("finalTranscript", result) },
+        )
+    }
+
     private fun waitForHome() {
         compose.waitUntil(timeoutMillis = 10_000) {
             compose.onAllNodesWithTag("home-screen").fetchSemanticsNodes().isNotEmpty() &&
+                compose.onAllNodesWithTag(
+                    "journey-context-panel",
+                ).fetchSemanticsNodes().isNotEmpty() &&
                 compose.onAllNodes(isDialog()).fetchSemanticsNodes().isEmpty()
         }
         compose.onNodeWithTag("home-screen").assertIsDisplayed()
@@ -198,5 +242,21 @@ class HomeScreenTest {
         }
         assertTrue("A recommendation must have readable content", content.isNotEmpty())
         return content
+    }
+    companion object {
+        @JvmStatic
+        @BeforeClass
+        fun allowVehicleTestData() {
+            val instrumentation = InstrumentationRegistry.getInstrumentation()
+            for (permission in listOf(
+                "android.car.permission.CAR_SPEED",
+                "android.car.permission.CAR_ENERGY",
+            )) {
+                instrumentation.uiAutomation.grantRuntimePermission(
+                    instrumentation.targetContext.packageName,
+                    permission,
+                )
+            }
+        }
     }
 }

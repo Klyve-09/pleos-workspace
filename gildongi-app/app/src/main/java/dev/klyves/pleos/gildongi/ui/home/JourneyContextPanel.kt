@@ -137,29 +137,6 @@ internal fun JourneyContextPanel(
                 Modifier.weight(1f),
             )
         }
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(MaterialTheme.shapes.medium)
-                .background(colors.surfaceLow)
-                .padding(20.dp),
-            horizontalArrangement = Arrangement.spacedBy(20.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            HomeGlyph(HomeGlyphType.Battery, Modifier.size(36.dp), color = colors.informativeActive)
-            JourneyMetric(
-                stringResource(R.string.home_charge_label),
-                stringResource(R.string.home_charge_value),
-                Modifier.weight(1f),
-                small = true,
-            )
-            JourneyMetric(
-                stringResource(R.string.home_range_label),
-                stringResource(R.string.home_range_value),
-                Modifier.weight(1.4f),
-                small = true,
-            )
-        }
     }
 }
 

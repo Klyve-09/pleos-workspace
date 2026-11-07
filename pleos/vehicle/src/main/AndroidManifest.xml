@@ -1,0 +1,7 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Each consumer declares the permissions for the signals it actually uses. -->
+    <application>
+        <!-- Pleos v2.1 puts android.car on the boot classpath, without this shared-library name. -->
+        <uses-library android:name="android.car" android:required="false" />
+    </application>
+</manifest>

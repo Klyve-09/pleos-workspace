@@ -2,10 +2,12 @@
 
 [Pleos Connect 앱 개발 시작하기](https://document.pleos.ai/docs/pleos-only/getting-started)의 첫 Vehicle SDK API 호출을 구현한 Kotlin Android 앱입니다. 버튼을 누르면 운전석(1열 왼쪽) 도어 위치를 조회하고 결과 또는 오류를 화면에 표시합니다. SDK는 Activity 생성 시 초기화하고 종료 시 해제합니다.
 
+`VehicleConnection`은 길동이앱·다른 Vehicle 샘플과 같은 [`pleos/vehicle`](../../pleos/vehicle/README.md)에서 사용합니다.
+
 ## 준비
 
 - Android Studio 및 JDK 17
-- Android SDK Platform 34
+- Android SDK Platform 35 (compileSdk), API 34 Pleos 실행 환경
 - Pleos Maven 저장소와 Vehicle SDK 2.3.2에 대한 접근 권한
 - API 34 Pleos Connect Emulator 시스템 이미지 및 이를 이용한 Automotive 가상 기기
 

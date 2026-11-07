@@ -13,9 +13,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -37,19 +35,18 @@ import dev.klyves.pleos.gildongi.ui.notices.ConfigureLibraryNoticeTheme
 import dev.klyves.pleos.gildongi.ui.notices.FontLicenseContent
 import dev.klyves.pleos.gildongi.ui.notices.LicenseMenuContent
 
-private enum class AboutPage { INTRO, NOTICES, FONT }
+internal enum class AboutPage { INTRO, NOTICES, FONT }
 
 /** Home stays composed underneath; all local information pages share one popup window. */
 @Composable
-fun AboutDialog(onClose: () -> Unit) {
-    var page by rememberSaveable { mutableStateOf(AboutPage.INTRO) }
+internal fun AboutDialog(onClose: () -> Unit, page: AboutPage, onPageChange: (AboutPage) -> Unit) {
     val scrollState = key(page) { rememberScrollState() }
     val context = LocalContext.current
     val back: () -> Unit = {
         when (page) {
             AboutPage.INTRO -> onClose()
-            AboutPage.NOTICES -> page = AboutPage.INTRO
-            AboutPage.FONT -> page = AboutPage.NOTICES
+            AboutPage.NOTICES -> onPageChange(AboutPage.INTRO)
+            AboutPage.FONT -> onPageChange(AboutPage.NOTICES)
         }
     }
     val previousText = if (page ==
@@ -79,12 +76,12 @@ fun AboutDialog(onClose: () -> Unit) {
         bodyScrollState = scrollState,
     ) {
         when (page) {
-            AboutPage.INTRO -> AboutContent(onOpenNotices = { page = AboutPage.NOTICES })
+            AboutPage.INTRO -> AboutContent(onOpenNotices = { onPageChange(AboutPage.NOTICES) })
             AboutPage.NOTICES -> LicenseMenuContent(
                 onOpenLibraries = {
                     context.startActivity(Intent(context, OssLicensesMenuActivity::class.java))
                 },
-                onOpenFont = { page = AboutPage.FONT },
+                onOpenFont = { onPageChange(AboutPage.FONT) },
             )
             AboutPage.FONT -> FontLicenseContent()
         }

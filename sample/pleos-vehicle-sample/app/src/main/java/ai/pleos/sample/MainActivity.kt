@@ -6,12 +6,12 @@ import android.view.Gravity
 import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.TextView
-import ai.pleos.playground.vehicle.Vehicle
+import dev.klyves.pleos.vehicle.VehicleConnection
 import ai.pleos.playground.vehicle.api.model.area.DoorArea
 import ai.pleos.playground.vehicle.constant.area.DoorValue
 
 class MainActivity : Activity() {
-    private var vehicle: Vehicle? = null
+    private var vehicle: VehicleConnection? = null
     private lateinit var status: TextView
     private lateinit var readButton: Button
     private var destroyed = false
@@ -46,7 +46,7 @@ class MainActivity : Activity() {
         })
 
         try {
-            vehicle = Vehicle(applicationContext)
+            vehicle = VehicleConnection(applicationContext)
             vehicle?.initialize()
         } catch (e: Exception) {
             showError(e)
@@ -59,7 +59,7 @@ class MainActivity : Activity() {
         status.setText(R.string.loading)
         readButton.isEnabled = false
         try {
-            currentVehicle.getDoor().getCurrentDoorPosition(
+            currentVehicle.api.getDoor().getCurrentDoorPosition(
                 area = DoorArea(DoorValue.ROW_1_LEFT),
                 onComplete = { position: Int? ->
                     runOnUiThread {
@@ -91,7 +91,7 @@ class MainActivity : Activity() {
 
     override fun onDestroy() {
         destroyed = true
-        vehicle?.release()
+        vehicle?.close()
         vehicle = null
         super.onDestroy()
     }

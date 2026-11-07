@@ -25,6 +25,7 @@ import androidx.test.runner.lifecycle.Stage
 import com.google.android.gms.oss.licenses.v2.OssLicensesMenuActivity
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.BeforeClass
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -169,5 +170,21 @@ class OpenSourceNoticesTest {
         compose.onNodeWithText(compose.activity.getString(R.string.open_source_notices))
             .performScrollTo().performClick()
         compose.onAllNodes(isDialog()).assertCountEquals(1)
+    }
+    companion object {
+        @JvmStatic
+        @BeforeClass
+        fun allowVehicleTestData() {
+            val instrumentation = InstrumentationRegistry.getInstrumentation()
+            for (permission in listOf(
+                "android.car.permission.CAR_SPEED",
+                "android.car.permission.CAR_ENERGY",
+            )) {
+                instrumentation.uiAutomation.grantRuntimePermission(
+                    instrumentation.targetContext.packageName,
+                    permission,
+                )
+            }
+        }
     }
 }

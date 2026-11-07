@@ -129,6 +129,8 @@ not use an Android dangerous-permission runtime dialog. Actual property availabi
 still depends on the connected vehicle or emulator and should be checked through each
 capability API.
 
+The SDK lifecycle owner is shared with Gildongi and the minimal Vehicle example through [`pleos/vehicle`](../../pleos/vehicle/README.md). The explorer remains sample-only.
+
 ## Architecture
 
 ```text

@@ -9,6 +9,7 @@ import kotlinx.coroutines.flow.asStateFlow
 class HomeViewModel(private val savedState: SavedStateHandle) : ViewModel() {
     private val state = MutableStateFlow(
         HomeUiState(
+            cardDismissed = savedState.get<Boolean>("cardDismissed") ?: false,
             recommendationIndex = (savedState.get<Int>("recommendationIndex") ?: 0)
                 .mod(HomePreviewCards.size),
             savedRecommendationIds = savedState.get<ArrayList<String>>("savedRecommendationIds")
@@ -17,9 +18,27 @@ class HomeViewModel(private val savedState: SavedStateHandle) : ViewModel() {
     )
     val uiState = state.asStateFlow()
 
+    fun onJourneyContext(revision: Long) {
+        if (savedState.get<Long>("journeyRevision") == revision) return
+        savedState["journeyRevision"] = revision
+        updateState(state.value.copy(cardDismissed = false))
+    }
+
+    fun applyVoiceCommand(event: dev.klyves.pleos.gildongi.voice.VoiceCommandEvent) {
+        if (savedState.get<Long>("lastVoiceCommand") == event.id) return
+        savedState["lastVoiceCommand"] = event.id
+        when (event.command) {
+            dev.klyves.pleos.gildongi.voice.VoiceCommand.SKIP -> nextRecommendation()
+            dev.klyves.pleos.gildongi.voice.VoiceCommand.CLOSE_CARD -> updateState(
+                state.value.copy(cardDismissed = true),
+            )
+            else -> Unit
+        }
+    }
+
     fun nextRecommendation() {
         val nextIndex = (state.value.recommendationIndex + 1).mod(HomePreviewCards.size)
-        updateState(state.value.copy(recommendationIndex = nextIndex))
+        updateState(state.value.copy(recommendationIndex = nextIndex, cardDismissed = false))
     }
 
     fun toggleSavedRecommendation() {
@@ -31,6 +50,7 @@ class HomeViewModel(private val savedState: SavedStateHandle) : ViewModel() {
     }
 
     private fun updateState(next: HomeUiState) {
+        savedState["cardDismissed"] = next.cardDismissed
         savedState["recommendationIndex"] = next.recommendationIndex
         savedState["savedRecommendationIds"] = ArrayList(next.savedRecommendationIds)
         state.value = next

@@ -25,6 +25,7 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
+import org.junit.BeforeClass
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -207,5 +208,21 @@ class JourneyContextIntegrationTest {
         }
         compose.onNodeWithTag("journey-title").assertTextEquals(text)
         compose.onNodeWithTag("recommendation-context").assertTextEquals(text)
+    }
+    companion object {
+        @JvmStatic
+        @BeforeClass
+        fun allowVehicleTestData() {
+            val instrumentation = InstrumentationRegistry.getInstrumentation()
+            for (permission in listOf(
+                "android.car.permission.CAR_SPEED",
+                "android.car.permission.CAR_ENERGY",
+            )) {
+                instrumentation.uiAutomation.grantRuntimePermission(
+                    instrumentation.targetContext.packageName,
+                    permission,
+                )
+            }
+        }
     }
 }

@@ -43,6 +43,16 @@ internal fun RecommendationPanel(
     modifier: Modifier = Modifier,
     expanded: Boolean,
 ) {
+    if (state.cardDismissed) {
+        Column(
+            modifier.testTag("dismissed-card"),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            Text(stringResource(R.string.voice_card_dismissed))
+            PleosButton(text = stringResource(R.string.home_next), onClick = onNext)
+        }
+        return
+    }
     val context = state.recommendationContext
     if (context != null) {
         ReceivedRecommendationContext(context, modifier)

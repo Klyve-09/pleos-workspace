@@ -356,3 +356,37 @@ ANDROID_SERIAL=emulator-5554 ./gradlew --no-daemon --max-workers=2 \
 APK: `app/build/outputs/apk/debug/app-debug.apk`. 공통 모듈 AAR: `core/designsystem/build/outputs/aar/designsystem-debug.aar`.
 
 ![Pleos 에뮬레이터 실행 화면](screenshots/expressive-home.png)
+
+
+## 차량·음성 공통 모듈 연결 — 2026-11-07
+
+`pleos/vehicle`, `pleos/tts`, `pleos/stt`를 추가하고 길동이앱과 네 샘플이 공통 소스를 사용하도록 연결했습니다. 차량 모듈은 AAOS 차속·기어·주행 가능 거리·UX 제한과 Vehicle SDK 잔량을 구분합니다. 실제 수신값과 조회 불가를 분리하고, 차량 상태가 확인된 정차 때만 전체 카드를 표시합니다. 예시 차량 수치를 제거했습니다.
+
+- 기본 debug `:app:assembleDebug :app:lintDebug :app:testDebugUnitTest :app:assembleDebugAndroidTest`, Spotless 통과. Lint 오류 0개, 경고 37개와 참고 1개가 남습니다.
+- 차량 화면 정책 단위 테스트 **4개 통과**: P/0·플랫폼 제한, 전진·후진·미세한 이동, D/0·R/0, 오래된 값·권한 부족·오류·NaN을 확인했습니다.
+- Pleos Connect v2.1.0 / API 34 / arm64-v8a / 사용자 10의 기본 계측에서 **16개 통과, 직접 STT 시험 4개 보류**. 원본 JUnit 표시는 총 20개입니다. 기존 홈·소개·폰트·OSS 고지·Gleo Intent 동작과 실제 SDK 차량 수신, TTS 완료·중지 후 재생을 확인했습니다.
+- 네 샘플의 `assembleDebug`, `lintDebug` 통과. STT·TTS 샘플은 AGP 내장 Kotlin을 사용하는 Gradle 9.8.0 / AGP 9.4.1로 정렬했고, 최소 Vehicle 샘플은 공통 모듈 소비에 필요한 compileSdk 35를 적용했습니다.
+- 홈의 **차량 정보 읽기**를 실제로 눌러 `읽고 있어요` → `읽기를 마쳤어요`를 확인했습니다. 화면 복귀 시 자동 재생하지 않습니다. 물리 스피커의 청취를 검증한 결과는 아닙니다.
+
+Virtual Console에서 잔량 62%, 주행 가능 거리 286000m를 발행하고 실제 SDK·AAOS 콜백과 앱 화면을 **8회 확인**했습니다.
+
+| 입력 | 실제 선택 기어 | 실제 차속 | 앱 화면 |
+|---|---|---|---|
+| P / 0km/h | PARK | 0m/s | 실제 차량 정보와 예시 카드 표시 |
+| D / 0km/h | DRIVE | 0m/s | 신호 대기, 전체 카드 숨김 |
+| D / 40km/h | DRIVE | 약 11.11m/s | 주행 중, 전체 카드 숨김 |
+| R / 0km/h | REVERSE | 0m/s | 제한 화면, 전체 카드 숨김 |
+
+테스트마다 잔량 62%와 주행 가능 거리 286000m도 콜백에서 확인했습니다. 종료 후 P·0km/h, 원래 잔량 100%와 주행 가능 거리 0m로 복원했습니다. 검증 도구는 이전 화면 작업을 정리한 뒤 계측을 시작해, 후진 전환 시 시스템 작업 제거와 시험 시작이 겹치지 않게 합니다. Cold boot 직후 콘솔에 기어가 아직 기록되지 않은 경우에는 P로 마칩니다.
+
+소개·폰트 고지 페이지의 복원 상태는 차량 SDK 재연결 중에도 보존하되, 차량 상태가 확인되기 전에는 화면에 노출하지 않도록 보완했습니다. 실제 이동이 확인되면 팝업을 닫습니다.
+
+직접 STT 마이크 주입에서는 에뮬레이터 프로세스의 `my_microphone_avail()` native 종료를 확인했습니다. 사용자 요청으로 **직접 STT → Jev → 카드 닫기 전체 검증을 보류**했으며 통과로 기록하지 않습니다. 기기 마이크·Gleo 입력이나 앱 기능 기본값을 끄는 변경은 적용하지 않았습니다. 이번 Gleo 검증은 기존 Intent·맥락·Callback 수신 테스트이며 Gleo 발화 인식 자체를 다시 검증한 것은 아닙니다. 상세 환경과 재현 기록은 [보류 기록](../../docs/research/pleos-emulator-stt-injection-crash.md)을 봅니다.
+
+Jev 로컬 중계의 세 명령 Choice 응답은 별도 확인했습니다. 키는 git에서 제외된 서버 파일에만 저장했고, 변경 소스와 APK에 포함되지 않은 것을 검사했습니다. 운영 서버는 배포하지 않았습니다. 기본 debug에는 중계 URL이 없으며, 선택적으로 설정하는 방법은 [중계 안내](../../tools/jev-relay/README.md)에 있습니다.
+
+원본 계측 로그, 콘솔 전후 상태, TTS 버튼 결과와 화면은 git에서 제외된 `logs/sdk-integration-20261107/`에 있습니다. 반복 실행은 [개발 환경 안내](../../docs/setup.md#길동이앱-차량음성-연동-검증)를 봅니다.
+
+![정차 중 실제 차량 정보와 예시 카드](screenshots/sdk-parked.png)
+
+![40km/h에서 상태 줄과 제한 화면](screenshots/sdk-moving.png)

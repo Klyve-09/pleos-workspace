@@ -43,6 +43,10 @@ fun HomeScreen(
     onNextRecommendation: () -> Unit,
     onSaveRecommendation: () -> Unit,
     modifier: Modifier = Modifier,
+    onVehiclePermission: () -> Unit = {},
+    onReadVehicle: () -> Unit = {},
+    onStopSpeech: () -> Unit = {},
+    onVoiceCommand: () -> Unit = {},
 ) {
     BoxWithConstraints(
         modifier = modifier.fillMaxSize().background(PleosTheme.colors.background)
@@ -57,6 +61,23 @@ fun HomeScreen(
                 compact = compactHeader,
                 preview = state.journeyContext == null,
             )
+            VehicleStatusPanel(
+                state.services,
+                onVehiclePermission,
+                onReadVehicle,
+                onStopSpeech,
+                onVoiceCommand,
+            )
+            if (state.services.presentation !=
+                dev.klyves.pleos.gildongi.vehicle.VehiclePresentation.PARKED
+            ) {
+                Text(
+                    stringResource(R.string.vehicle_cards_restricted),
+                    style = MaterialTheme.typography.bodyLarge,
+                    modifier = Modifier.testTag("restricted-home"),
+                )
+                return@Column
+            }
             if (twoPane) {
                 Row(
                     modifier = Modifier.weight(1f).fillMaxWidth(),

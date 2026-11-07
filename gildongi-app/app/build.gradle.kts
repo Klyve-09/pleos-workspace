@@ -17,6 +17,12 @@ val signingProperties = Properties().apply {
     if (signingPropertiesFile.isFile) signingPropertiesFile.inputStream().use(::load)
 }
 val hasReleaseSigning = signingPropertiesFile.isFile
+val jevRelayUrl = providers.gradleProperty("gildongi.jevRelayUrl").orElse("").get()
+require(
+    jevRelayUrl.isEmpty() ||
+        jevRelayUrl.startsWith("https://") ||
+        jevRelayUrl.startsWith("http://127.0.0.1:"),
+) { "Jev relay requires HTTPS, or the debug-only loopback test relay." }
 
 android {
     namespace = "dev.klyves.pleos.gildongi"
@@ -31,6 +37,7 @@ android {
         versionCode = 1
         versionName = "0.1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        buildConfigField("String", "JEV_RELAY_URL", "\"\"")
     }
 
     if (hasReleaseSigning) {
@@ -57,6 +64,9 @@ android {
     }
 
     buildTypes {
+        getByName("debug") {
+            buildConfigField("String", "JEV_RELAY_URL", JsonOutput.toJson(jevRelayUrl))
+        }
         create("diagnostics") {
             initWith(getByName("debug"))
             applicationIdSuffix = ".diagnostics"
@@ -75,6 +85,7 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 
     // Consume generated splash and home watermark assets directly from branding.
@@ -106,13 +117,16 @@ dependencies {
     implementation(libs.a2ui.compose.runtime)
     implementation(libs.a2ui.compose.ui)
     implementation(libs.a2ui.material3)
-    implementation(libs.pleos.vehicle)
+    implementation(project(":pleos:vehicle"))
+    implementation(project(":pleos:tts"))
+    implementation(project(":pleos:stt"))
     implementation(libs.pleos.navi.helper)
     implementation(libs.pleos.fused.location)
     implementation(libs.timber)
     implementation(libs.google.oss.licenses)
     "diagnosticsImplementation"(libs.leakcanary)
     "diagnosticsImplementation"(libs.androidx.compose.ui.tooling)
+    testImplementation(libs.junit)
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.test.junit)
     androidTestImplementation(libs.androidx.test.runner)

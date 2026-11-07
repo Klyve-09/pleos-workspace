@@ -4,7 +4,7 @@ plugins {
 
 android {
     namespace = "ai.pleos.sample"
-    compileSdk = 34
+    compileSdk = 35
 
     defaultConfig {
         applicationId = "ai.pleos.sample"
@@ -21,5 +21,5 @@ android {
 }
 
 dependencies {
-    implementation("ai.pleos.playground:Vehicle:2.3.2")
+    implementation(project(":pleos:vehicle"))
 }

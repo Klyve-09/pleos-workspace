@@ -9,6 +9,8 @@ Pleos Connect 에뮬레이터에서 한국어 마이크 음성을 텍스트로 �
 
 화면을 벗어나면 인식과 마이크 사용을 중지하고 리스너·SDK 연결을 해제합니다. 다시 돌아와도 자동으로 듣지 않습니다. 인식 결과는 명령을 실행하지 않고 화면에 표시합니다.
 
+길동이앱과 동일한 [`pleos/stt`](../../pleos/stt/README.md) 모듈을 사용합니다. 샘플은 화면과 사용자 조작만 담당합니다.
+
 ## SDK 설정
 
 - `ai.pleos.playground:SpeechToText:3.3.1`
@@ -27,7 +29,7 @@ Pleos Connect 에뮬레이터에서 한국어 마이크 음성을 텍스트로 �
 
 ## 빌드·설치·실행
 
-JDK 17, Android SDK Platform 35, Build Tools 35.0.0을 사용합니다. 빌드 구성은 Gradle 8.10.2 / AGP 8.8.2 / Kotlin 2.0.0이며 minSdk 28, targetSdk 35입니다. SDK 경로는 `ANDROID_HOME` 또는 git에서 제외되는 `local.properties`의 `sdk.dir`로 지정합니다.
+JDK 17, Android SDK Platform 35, Build Tools 36.0.0을 사용합니다. 빌드 구성은 Gradle 9.8.0 / AGP 9.4.1 / AGP 내장 Kotlin이며 minSdk 28, targetSdk 35입니다. SDK 경로는 `ANDROID_HOME` 또는 git에서 제외되는 `local.properties`의 `sdk.dir`로 지정합니다.
 
 저장소 루트에서 실행합니다.
 

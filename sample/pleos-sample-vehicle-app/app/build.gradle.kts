@@ -67,7 +67,7 @@ kotlin {
 }
 
 dependencies {
-    implementation(libs.vehicle.sdk)
+    implementation(project(":pleos:vehicle"))
     implementation(libs.kotlin.reflect)
 
     implementation(libs.androidx.core.ktx)
