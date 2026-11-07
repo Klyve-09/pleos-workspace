@@ -1,8 +1,9 @@
 """klyve logo: a mountain split by a crack (Old Norse kljúfa = to split; klyve = to climb).
-Run: python3 build.py  -> regenerates every PNG and the JSON sources in this folder."""
+Run: python3 build.py  -> regenerates PNG, SVG, Android resources, and JSON sources."""
 from pathlib import Path
 import json
 from PIL import Image
+from build_android import build_android
 
 OUT = Path(__file__).resolve().parent
 # Pleos Connect Static Color (theme-independent): Static Dark = basic_900 light,
@@ -143,8 +144,11 @@ for name, fg, bg in (('light', INK, PAPER), ('dark', PAPER, INK)):
 (OUT / 'mark.json').write_text(json.dumps({'grid': 16, 'palette': PALETTE, 'rows': MARK}, indent=2) + '\n')
 (OUT / 'font.json').write_text(json.dumps({'cell': [6, 8], 'gap': GAP, 'glyphs': FONT}, indent=2) + '\n')
 
+build_android()
+
 if __name__ == '__main__':
     for f in sorted(OUT.glob('*.png')):
-        im = Image.open(f).convert('RGBA'); cols = {c for c in im.get_flattened_data() if c[3]}
+        im = Image.open(f).convert('RGBA')
+        cols = {color for _, color in im.getcolors() if color[3]}
         print(f'{f.name:20s} {im.size} opaque colors={len(cols)}')
     print('\n'.join(MARK))

@@ -75,6 +75,11 @@ android {
     buildFeatures {
         compose = true
     }
+
+    // Consume generated splash and home watermark assets directly from branding.
+    sourceSets.getByName("main").res.directories.add(
+        rootProject.file("../branding/klyve/export/android/res").path,
+    )
 }
 
 kotlin {

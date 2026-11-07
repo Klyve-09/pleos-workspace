@@ -2,6 +2,96 @@
 
 현재 공통 디자인 소스는 저장소 루트의 `pleos/designsystem/`에 있으며, 가는중과 디자인 카탈로그가 `:pleos:designsystem`으로 함께 사용합니다. [공통 모듈 안내](../../pleos/designsystem/README.md)와 [ADR 0006](../../docs/adr/0006-shared-pleos-modules.md)을 봅니다. 아래의 이전 검증 기록에 나오는 `core:designsystem`과 AAR 경로는 당시 구조입니다.
 
+## 가로형 klyve 스플래시 — 2026-11-07
+
+`AppSplashScreen`을 마크와 `KLYVE` 글자가 함께 있는 가로형 로고로 변경했습니다. `lockup.svg`·`lockup-light.svg`에서 생성한 공유 VectorDrawable을 사용하고, 밝은 배경에는 `#131417`, 어두운 배경에는 `#FFFFFF`로 표시합니다. 58:16 비율과 창 크기에 맞춘 최대 580dp 폭을 적용합니다.
+
+앱 내부 재생은 Compose `Image`와 `Animatable`로 처리해 가로형 로고 전체가 잘리지 않도록 했습니다. 900ms 동안 88%→100%로 확대하고, 완료 후 메인으로 진행합니다. 2초 타임아웃과 시스템 스플래시가 재생될 때의 종료 처리를 유지합니다.
+
+- `:app:assembleDebug :app:lintDebug :spotlessCheck :app:assembleDebugAndroidTest` 성공. **Lint 오류 0개, 경고 27개**입니다. 기존 호환성·버전 안내와 미사용 브랜드 변형 경고가 남습니다.
+- Pleos Connect v2.1.0 / API 34 에뮬레이터에서 기존 `WelcomeThemeTest` **2개 통과**: 시작 완료와 Activity 재생성 후 환영 카드, 공통 폰트·간격을 확인했습니다.
+- Galaxy Tab SM-T725N / Android 11(API 30)과 Pleos 에뮬레이터에서 주간·야간 진입 녹화를 확인했습니다. 마크와 `KLYVE` 글자가 함께 표시되고 이후 메인 화면으로 진행하며, 앱 크래시·A2UI 오류 로그가 없습니다.
+- 두 기기 모두 `animator_duration_scale=0`에서 메인으로 진행했습니다. 확인 후 원래 주간 테마와 애니메이션 배율 1.0으로 복원했습니다.
+
+이번 실행 검증은 `AppSplashScreen`을 사용하는 앱 내부 경로입니다. 일반 Android 12 이상 시스템 스플래시는 원형 안전 영역에 맞춘 기존 마크를 사용하며 이번 변경의 실행 검증 대상에 포함하지 않았습니다. 녹화·오류 로그는 `/tmp/ganeunjung-lockup-splash/`에 있습니다. 주간 이미지는 태블릿 직접 캡처이며, 야간 이미지는 녹화에서 추출해 녹화 여백만 제거했습니다.
+
+![가로형 스플래시 주간](screenshots/lockup-splash-light.png)
+
+![가로형 스플래시 야간](screenshots/lockup-splash-dark.png)
+
+## 홈 제목 아이콘 — 2026-11-07
+
+홈 제목 왼쪽에 기존 가는중 경로 아이콘을 추가했습니다. `ic_launcher` 벡터를 56dp로 표시하고 제목과 16dp 간격·세로 중앙 정렬을 적용합니다. 아이콘은 원래 흰 경로·초록 출발점 색을 유지하며 앱 이름을 중복해서 읽지 않도록 접근성 설명을 생략했습니다.
+
+- `:app:assembleDebug :app:lintDebug :spotlessCheck :app:assembleDebugAndroidTest` 성공. **Lint 오류 0개, 기존 경고 29개**입니다.
+- Pleos Connect v2.1.0 / API 34 에뮬레이터에서 기존 `WelcomeThemeTest` **2개 통과**. 제목·설명 간격과 폰트, 환영 카드 표시·Activity 재생성을 확인했습니다.
+- Galaxy Tab SM-T725N / Android 11에 설치해 주간·야간 모두 아이콘과 제목의 정렬·색상, 카드 표시를 확인했습니다. 앱 크래시·A2UI 오류가 없으며, 원래 주간 테마로 복원해 실행해 두었습니다.
+
+검증은 현재 기본 글자 배율과 앱 창 범위입니다. 원본 화면과 로그는 `/tmp/ganeunjung-title-icon/`에 있습니다.
+
+![제목 아이콘 주간](screenshots/home-title-icon-light.png)
+
+![제목 아이콘 야간](screenshots/home-title-icon-dark.png)
+
+## 홈 배경 klyve 마크·진입 모션 — 2026-11-07
+
+마름모 배경을 제거하고 `HomeBackground`에서 공유 벡터 `ic_klyve_mark`를 재사용합니다. 화면의 짧은 변의 80% 크기로 오른쪽 아래에 배치하고, 테마의 `informativePositive`를 12% 불투명도로 적용합니다. 카드 아래에 마크의 꼭짓점과 갈라진 부분이 보이도록 위치를 맞췄습니다.
+
+모션은 **1.1초 페이드인 + 24dp 상승 + 크기 94%→100%**를 한 번 적용합니다. 픽셀 윤곽을 유지하고 카드 읽기에 집중할 수 있도록 큰 회전·스프링 반동·반복 효과 대신 작은 이동과 확대를 선택했습니다. 블러를 제거하고, `rememberSaveable`로 진입 완료 상태를 보존합니다.
+
+```sh
+source scripts/env.sh
+./ganeunjung/gradlew -p ganeunjung --no-daemon --max-workers=2 \
+  :app:assembleDebug :app:lintDebug :spotlessCheck :app:assembleDebugAndroidTest
+```
+
+- 빌드·Lint·Spotless 성공. **Lint 오류 0개, 경고 29개**입니다. 기존 호환성·버전 안내와 공유 브랜드 리소스의 미사용 변형 경고가 남습니다.
+- Pleos 에뮬레이터에서 기존 `WelcomeThemeTest` **2개 통과**: Activity 재생성 후 환영 카드 표시와 공통 폰트·글자 크기·간격을 확인했습니다.
+- Galaxy Tab SM-T725N / Android 11(API 30), Pleos Connect v2.1.0 / Android 14(API 34)에 설치했습니다. 주간·야간 화면에서 픽셀 윤곽과 중앙 갈라짐이 보이며, 카드·글자에 겹침·잘림이 없습니다.
+- 두 기기의 진입 녹화에서 스플래시 이후 워터마크가 나타나고 모션이 멈추는 것을 확인했습니다. `animator_duration_scale=0`에서도 최종 위치·불투명도로 표시되고 메인 화면을 사용할 수 있습니다.
+- 확인 후 두 기기의 원래 주간 테마와 애니메이션 배율 1.0을 복원했습니다. 태블릿에는 최종 APK를 실행해 두었습니다.
+
+현재 기본 글자 배율과 앱 창 범위를 검증했습니다. 모든 폼팩터와 접근성 배율을 확인한 의미는 아닙니다. 녹화·단계별 화면·오류 로그는 `/tmp/ganeunjung-klyve-home/`에 있습니다.
+
+![klyve 홈 배경 주간](screenshots/klyve-home-light.png)
+
+![klyve 홈 배경 야간](screenshots/klyve-home-dark.png)
+
+## 가는중 런처 아이콘 복원 — 2026-11-07
+
+앱 목록의 아이콘을 기존 가는중 경로 로고(흰 경로·초록 출발점)로 복원했습니다. `res/drawable/ic_launcher.xml`과 Manifest의 아이콘 설정은 klyve 적용 전과 같습니다. 시작 화면은 klyve 배지를 사용합니다.
+
+- `:app:assembleDebug :app:lintDebug :spotlessCheck` 성공. **Lint 오류 0개, 경고 30개**입니다. 공유 브랜드 리소스의 미사용 변형과 기존 호환성·버전 안내가 남습니다.
+- Galaxy Tab SM-T725N에 갱신 설치하고, 앱 목록의 가는중 아이콘이 경로 로고로 표시되는 것을 확인했습니다.
+- Pleos Connect v2.1.0 / API 34 에뮬레이터에 설치·실행해 시작 화면 이후 환영 카드가 표시되는 것을 확인했습니다. 앱 프로세스의 크래시·A2UI 오류 로그는 없었습니다.
+
+아이콘 확인 화면과 실행 로그는 `/tmp/ganeunjung-icon-restore/`에 있습니다.
+
+## klyve 런처·스플래시 벡터 적용 — 2026-11-07
+
+런처 아이콘과 시작 화면을 klyve의 짙은 배지·흰 마크로 교체했습니다. `branding/klyve/export/android/res/`를 앱의 리소스 소스로 연결하므로 브랜드 벡터를 재생성하면 다음 앱 빌드에 반영됩니다. 스플래시는 중앙 안전 영역에 여백을 두고 900ms 동안 88%→100%로 확대하며, 기존 종료 콜백과 타임아웃을 유지합니다.
+
+```sh
+source scripts/env.sh
+./ganeunjung/gradlew -p ganeunjung --no-daemon --max-workers=2 \
+  :app:assembleDebug :app:lintDebug :spotlessCheck :app:assembleDebugAndroidTest
+adb -s emulator-5554 install -r ganeunjung/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+adb -s emulator-5554 shell am instrument -w \
+  -e class dev.pleosws.ganeunjung.WelcomeThemeTest \
+  dev.pleosws.ganeunjung.test/androidx.test.runner.AndroidJUnitRunner
+```
+
+- 빌드·Lint·Spotless 성공. **Lint 오류 0개, 경고 28개**입니다. 기존 14개에 공유 로고의 미사용 변형 11개, 288dp 스플래시 크기·v26 리소스 폴더·선택적 단색 런처 아이콘 권고가 추가됐습니다.
+- 기존 `WelcomeThemeTest` **2개 통과**: 시작 화면 완료·Activity 재생성 후 환영 카드 표시와 공통 폰트·글자 크기·간격을 확인했습니다.
+- Pleos Connect v2.1.0 / API 34 / arm64 / 2560×1440 / density 160 에뮬레이터에서 APK 설치와 주간·야간 시작 화면, 900ms 재생 후 메인 진입을 확인했습니다. 배지·마크 색은 두 테마에서 같습니다.
+- `animator_duration_scale=0`에서도 메인으로 진행하고 앱 크래시·A2UI 오류가 없었습니다. 확인 후 원래 주간 테마와 애니메이션 배율 1.0을 복원했습니다.
+
+실행 검증은 차량 기기의 앱 내부 스플래시 경로입니다. 일반 Android 12 이상 기기의 시스템 스플래시와 다른 기기·폼팩터는 이번에 실행하지 않았습니다. 녹화와 오류 로그는 `/tmp/ganeunjung-klyve/`에 있습니다.
+
+![klyve 주간 스플래시](screenshots/klyve-splash-light.png)
+
+![klyve 야간 스플래시](screenshots/klyve-splash-dark.png)
+
 ## 로깅·개발 진단·SBOM·오픈소스 고지 — 2026-11-07
 
 Timber 5.0.1, Spotless 8.6.0 / ktlint 1.5.0, SPDX 0.12.0, OSS Licenses plugin 0.13.0 / SDK 17.5.3을 적용했습니다. 기본 debug는 제출용으로 유지하고, LeakCanary 2.14·Compose Tooling·StrictMode를 별도 `diagnostics` 빌드로 분리했습니다. 공통 디자인 모듈과 샘플 소스는 변경하지 않았습니다. 기존 앱 파일의 포맷 변경은 새 Spotless 규칙에 따른 것입니다.

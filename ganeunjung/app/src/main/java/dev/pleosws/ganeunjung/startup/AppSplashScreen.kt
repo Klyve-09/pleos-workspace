@@ -1,69 +1,68 @@
 package dev.pleosws.ganeunjung.startup
 
-import android.graphics.drawable.Animatable2
-import android.graphics.drawable.AnimatedVectorDrawable
-import android.graphics.drawable.Drawable
-import android.widget.ImageView
-import androidx.compose.foundation.layout.Box
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.viewinterop.AndroidView
-import androidx.core.content.res.ResourcesCompat
-import androidx.core.view.doOnPreDraw
 import dev.pleosws.ganeunjung.R
-import kotlinx.coroutines.delay
+import kotlinx.coroutines.withTimeoutOrNull
 
-/** Also supplies the launch animation on older Android versions and embedded hosts. */
+/** Full klyve lockup for older Android versions and embedded hosts. */
 @Composable
 internal fun AppSplashScreen(animate: Boolean, onFinished: () -> Unit) {
     val finish by rememberUpdatedState(onFinished)
-    val shouldAnimate by rememberUpdatedState(animate)
-    // A missing drawable callback must never keep the user on the launch screen.
+    val scale = remember { Animatable(if (animate) .88f else 1f) }
     LaunchedEffect(animate) {
-        if (animate) delay(2_000)
+        if (animate) {
+            // A stalled animation must never keep the user on the launch screen.
+            withTimeoutOrNull(2_000) {
+                scale.animateTo(1f, tween(durationMillis = 900, easing = FastOutSlowInEasing))
+            }
+        } else {
+            scale.snapTo(1f)
+        }
         finish()
     }
     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-        Box(contentAlignment = Alignment.Center) {
-            AndroidView(
-                modifier = Modifier.size(288.dp),
-                factory = { context ->
-                    val drawable = ResourcesCompat.getDrawable(
-                        context.resources,
-                        R.drawable.splash_ganeunjung,
-                        context.theme,
-                    ) as AnimatedVectorDrawable
-                    drawable.registerAnimationCallback(object : Animatable2.AnimationCallback() {
-                        override fun onAnimationEnd(drawable: Drawable) = finish()
-                    })
-                    ImageView(context).apply {
-                        importantForAccessibility = ImageView.IMPORTANT_FOR_ACCESSIBILITY_NO
-                        scaleType = ImageView.ScaleType.FIT_CENTER
-                        setImageDrawable(drawable)
-                        doOnPreDraw {
-                            postOnAnimation { if (shouldAnimate) drawable.start() }
-                        }
-                    }
-                },
-                update = { view ->
-                    // The native window owns playback when it is present; show its final frame below.
-                    if (!animate) (view.drawable as? AnimatedVectorDrawable)?.stop()
-                },
-                onRelease = { view ->
-                    (view.drawable as? AnimatedVectorDrawable)?.apply {
-                        clearAnimationCallbacks()
-                        stop()
-                    }
-                },
+        BoxWithConstraints(
+            modifier = Modifier.fillMaxSize().safeDrawingPadding(),
+            contentAlignment = Alignment.Center,
+        ) {
+            val logoWidth = minOf(580.dp, maxWidth * .72f, maxHeight * 2f)
+            Image(
+                painter = painterResource(
+                    if (isSystemInDarkTheme()) {
+                        R.drawable.ic_klyve_lockup_light
+                    } else {
+                        R.drawable.ic_klyve_lockup
+                    },
+                ),
+                contentDescription = null,
+                modifier = Modifier
+                    .width(logoWidth)
+                    .aspectRatio(58f / 16f)
+                    .graphicsLayer {
+                        scaleX = scale.value
+                        scaleY = scale.value
+                    },
             )
         }
     }

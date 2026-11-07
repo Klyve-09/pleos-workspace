@@ -19,14 +19,17 @@
 | 세로형 로고 | `stacked.png`, `export/stacked.svg` |
 | 파비콘 | `export/favicon.ico` (16·32·48), `mark-16.png`, `mark-32.png`, `mark-dark-32.png` |
 | 앱 아이콘 (Adaptive Icon) | `export/adaptive-icon/ic_launcher_foreground-*.png`, `ic_launcher_background-*.png` (432px = 108dp xxxhdpi, 마크는 66dp 안전 영역 안), `preview-*.png` |
+| Android 벡터·Adaptive Icon | [`export/android/res/`](export/android/res/), [사용 안내](export/android/README.md) |
 | 프로필 이미지 | `export/avatar-{64,128,256,512,1024}.png`, `export/avatar-dark-*.png` |
 
 인쇄나 큰 화면에는 SVG를 씁니다.
 
 ## 수정하기
 
-마크 격자와 글자 모양은 `build.py` 안의 `MARK`, `FONT`에 있습니다. 고친 뒤 다음을 실행하면 모든 파일과 `mark.json`, `font.json`이 다시 만들어집니다. Pillow가 필요합니다.
+마크 격자와 글자 모양은 `build.py` 안의 `MARK`, `FONT`에 있습니다. 고친 뒤 다음을 실행하면 PNG·SVG·Android 벡터와 `mark.json`, `font.json`이 다시 만들어집니다. Pillow가 필요합니다.
 
 ```sh
 python3 build.py
 ```
+
+기존 SVG에서 Android 리소스만 다시 만들 때는 저장소 루트에서 `python3 branding/klyve/build_android.py`를 실행합니다. 이 명령에는 추가 Python 패키지가 필요하지 않습니다.
