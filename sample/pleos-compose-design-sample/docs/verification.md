@@ -1,8 +1,32 @@
 # 빌드 및 실행 확인
 
-최근 확인일: 2026-11-07. 아래 항목은 날짜별 검증 이력입니다.
+최근 확인일: 2026-11-08. 아래 항목은 날짜별 검증 이력입니다.
 
 현재 디자인 소스는 [`pleos/designsystem`](../../../pleos/designsystem/README.md)에서 길동이앱과 함께 관리합니다. 과거 기록의 앱 이름·`:pleos-ui` 명령·출력 경로는 당시 구성이며, 현재 명령과 AAR 경로는 [샘플 안내](../README.md)를 따릅니다.
+
+## A2UI 공통 렌더러와 카탈로그 — 2026-11-08
+
+`pleos/a2ui`의 AndroidX **1.0.0-alpha02·프로토콜 v0.9.1**을 연결하고 `A2UI · Pleos` 항목을 추가했습니다. 기존 공식 Pleos 25개 가이드 항목은 유지하며 A2UI 지원 수와 별도로 표시합니다. 공통 카탈로그는 기본 12개 컴포넌트에 호스트 이미지 렌더러를 제공하면 Image를 더해 13개를 등록합니다. 렌더러와 내보내는 스키마의 원본은 공통 모듈입니다.
+
+```sh
+./sample/pleos-compose-design-sample/gradlew -p sample/pleos-compose-design-sample \
+  :app:assembleDebug :app:lintDebug :app:assembleDebugAndroidTest \
+  :pleos:designsystem:testDebugUnitTest :pleos:a2ui:assembleDebug :pleos:a2ui:lintDebug
+```
+
+- 앱·테스트 APK·공통 AAR와 Lint **통과**. 앱 Lint 오류 0개·경고 11개, 공통 A2UI 오류·경고 0개입니다. 공통 색상 단위 테스트 **5개 통과**.
+- 실제 의존성은 A2UI Runtime·UI·Model·Engine·Material3 A2UI alpha02, Compose Runtime·UI·Foundation·Animation 1.13.0-alpha03, Material 3 1.5.0-rc01입니다. Tooling·Preview·UI 테스트도 1.13.0-alpha03으로 맞췄습니다.
+- **Pleos Connect v2.1.0 / Android 14(API 34) / arm64-v8a / 사용자 10**에서 전체 계측 **15개 통과, 실패·건너뜀 0개**. 공통 A2UI 6개, 기존 카탈로그 8개, 기존 PleosButton 계약 1개입니다.
+- A2UI 항목 검색·진입, Card/Text/Image/Icon/Row/Column/Divider, 필수 입력 checks와 버튼 비활성화, TextField·CheckBox·Slider 양방향 바인딩과 이벤트 context의 실제 값, 데이터 패치 후 입력 유지, Tabs·상대 경로 List 갱신을 확인했습니다.
+- Surface 삭제/재생성, 원시 전송 delete 뒤 호스트 setSurface 재생성, v1.0 메시지 거부·명시적 오류·기본값 복구, 미등록 Video의 오류 표시, 이탈 후 닫힌 세션의 메시지 거부를 확인했습니다.
+- 초기 JSONL과 등록 스키마 표시·복사를 실제로 실행하고 복사한 JSON을 파싱했습니다. 지원하지 않는 Video가 스키마에 없는 것도 확인했습니다. 스키마는 읽기 쉽도록 들여쓰기해 표시합니다.
+- 실제 카탈로그의 주간/야간 전환, Asta Sans, 별도 628×855dp 제약 창에서 목록·탭을 확인했습니다. 기존 큰 글자 시험은 시험용 Context의 배율이 Composition에서 유지되지 않은 실행이 있어 LocalConfiguration·LocalDensity에 1.3을 명시했습니다. TextLayoutResult의 실제 배율 검사는 유지했고 보완 후 전체 실행이 통과했습니다. 기기의 전역 글꼴·density·물리 창 설정은 바꾸지 않았습니다.
+
+로그·실제 의존성 그래프·원본 캡처는 git 제외 `logs/a2ui-verification/`에 있습니다. APK는 `app/build/outputs/apk/debug/app-debug.apk`, A2UI AAR는 `build/pleos/a2ui/outputs/aar/a2ui-debug.aar`입니다. x86_64와 실차는 이번 검증 범위에 없습니다.
+
+![공통 A2UI 카탈로그의 야간 미리보기와 메시지 제어](screenshots/a2ui-catalog-dark.png)
+
+![628×855dp 제약 뷰포트의 야간 탭·목록 시험](screenshots/a2ui-narrow-dark.png)
 
 ## System Popup 카탈로그 — 2026-11-07
 

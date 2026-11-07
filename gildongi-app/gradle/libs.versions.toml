@@ -1,11 +1,11 @@
 [versions]
-# Pleos runtime baseline with the verified Expressive theme. A2UI retains its current API.
+# Pleos runtime baseline with the verified Expressive theme and A2UI v0.9.1.
 agp = "9.4.1"
 kotlin = "2.4.20"
-a2ui = "1.0.0-alpha01"
+a2ui = "1.0.0-alpha02"
 material3 = "1.5.0-rc01"
 composeBom = "2026.09.00"
-# A2UI alpha01 requires Compose 1.13.0-alpha03; align preview and tests with that runtime.
+# A2UI alpha02 requires Compose 1.13.0-alpha03; align preview and tests with that runtime.
 composeUi = "1.13.0-alpha03"
 coreKtx = "1.19.1"
 splashscreen = "1.2.0"
@@ -50,6 +50,7 @@ junit = { module = "junit:junit", version.ref = "junit" }
 a2ui-compose-runtime = { module = "androidx.a2ui.compose:compose-runtime", version.ref = "a2ui" }
 a2ui-compose-ui = { module = "androidx.a2ui.compose:compose-ui", version.ref = "a2ui" }
 a2ui-material3 = { module = "androidx.compose.material3:material3-a2ui", version.ref = "a2ui" }
+a2ui-compose-ui-testing = { module = "androidx.a2ui.compose:compose-ui-testing", version.ref = "a2ui" }
 pleos-vehicle = { module = "ai.pleos.playground:Vehicle", version.ref = "vehicle" }
 pleos-navi-helper = { module = "ai.pleos.playground:NaviHelper", version.ref = "naviHelper" }
 pleos-fused-location = { module = "ai.pleos.playground:FusedLocation", version.ref = "fusedLocation" }

@@ -28,6 +28,7 @@ val CatalogCategories = listOf(
     CatalogCategory("spinner", "Spinner"), CatalogCategory("system-notification", "System Notification"),
     CatalogCategory("toast", "Toast"), CatalogCategory("widgets", "Widgets"),
     CatalogCategory("foundations", "Foundations"), CatalogCategory("layout", "Sample Layout"),
+    CatalogCategory("a2ui", "A2UI"),
 )
 
 private const val Guide = "https://document.pleos.ai/docs/connect/guide/docs-design/"
@@ -41,6 +42,8 @@ private fun entry(
     source?.let { Source + "components/" + it }, Guide + guide, aliases)
 
 val CatalogEntries = listOf(
+    CatalogEntry("a2ui-components", "a2ui", "A2UI · Pleos", "공통 렌더러·데이터 바인딩·이벤트와 JSONL·스키마", ImplementationStatus.SAMPLE,
+        "pleos/a2ui/src/main/java/dev/klyves/pleos/a2ui/PleosA2uiCatalog.kt", searchTerms = "에이투유아이 A2UI 카드 입력 탭 목록", official = false),
     entry("basic-button", "actions", "Basic button", "크기·위계·활성화·로딩·아이콘과 클릭 이벤트", ImplementationStatus.PARTIAL,
         "actions/PleosButton.kt", "components/actions/basic-button", "기본 버튼"),
     entry("toggle-button", "actions", "Toggle button", "크기·활성화·선택 상태와 변경 이벤트", ImplementationStatus.PARTIAL,

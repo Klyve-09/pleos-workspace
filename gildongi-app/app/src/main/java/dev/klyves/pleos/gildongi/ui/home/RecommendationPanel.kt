@@ -34,6 +34,7 @@ import dev.klyves.pleos.designsystem.components.actions.PleosButtonStyle
 import dev.klyves.pleos.designsystem.theme.PleosTheme
 import dev.klyves.pleos.gildongi.R
 import dev.klyves.pleos.gildongi.recommendation.RecommendationContext
+import dev.klyves.pleos.gildongi.ui.cards.GildongiRecommendationSurface
 
 @Composable
 internal fun RecommendationPanel(
@@ -58,8 +59,25 @@ internal fun RecommendationPanel(
         ReceivedRecommendationContext(context, modifier)
         return
     }
+    GildongiRecommendationSurface(state, onNext, onSave, modifier, expanded)
+}
+
+/** Native presentation owned by the app; its data and actions come through the A2UI component. */
+@Composable
+internal fun RecommendationPreview(
+    cardId: String,
+    title: String,
+    body: String,
+    category: String,
+    isSaved: Boolean,
+    recommendationIndex: Int,
+    onNext: () -> Unit,
+    onSave: () -> Unit,
+    modifier: Modifier,
+    expanded: Boolean,
+) {
     val colors = PleosTheme.colors
-    val cardScroll = key(state.recommendation.id) { rememberScrollState() }
+    val cardScroll = key(cardId) { rememberScrollState() }
     Column(
         modifier = modifier.testTag("recommendation-panel"),
         verticalArrangement = Arrangement.spacedBy(24.dp),
@@ -105,7 +123,7 @@ internal fun RecommendationPanel(
                         shape = MaterialTheme.shapes.small,
                     ) {
                         Text(
-                            stringResource(state.recommendation.category),
+                            category,
                             style = MaterialTheme.typography.labelLarge,
                             modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
                         )
@@ -131,11 +149,11 @@ internal fun RecommendationPanel(
                         )
                     }
                     Text(
-                        stringResource(state.recommendation.title),
+                        title,
                         style = MaterialTheme.typography.titleLarge,
                     )
                     Text(
-                        stringResource(state.recommendation.description),
+                        body,
                         style = MaterialTheme.typography.bodySmall,
                         color = colors.onSurfaceVariant,
                     )
@@ -148,14 +166,14 @@ internal fun RecommendationPanel(
         ) {
             PleosButton(
                 text = stringResource(
-                    if (state.isRecommendationSaved) R.string.home_saved else R.string.home_save,
+                    if (isSaved) R.string.home_saved else R.string.home_save,
                 ),
                 onClick = onSave,
                 modifier = Modifier
                     .weight(1f)
                     .testTag("save-recommendation")
-                    .semantics { selected = state.isRecommendationSaved },
-                style = if (state.isRecommendationSaved) {
+                    .semantics { selected = isSaved },
+                style = if (isSaved) {
                     PleosButtonStyle.Filled
                 } else {
                     PleosButtonStyle.Basic
@@ -179,11 +197,11 @@ internal fun RecommendationPanel(
                 Box(
                     Modifier
                         .padding(horizontal = 5.dp)
-                        .size(if (index == state.recommendationIndex) 10.dp else 8.dp)
+                        .size(if (index == recommendationIndex) 10.dp else 8.dp)
                         .clip(MaterialTheme.shapes.small)
                         .background(
                             if (index ==
-                                state.recommendationIndex
+                                recommendationIndex
                             ) {
                                 colors.primary
                             } else {
@@ -195,7 +213,7 @@ internal fun RecommendationPanel(
             Text(
                 stringResource(
                     R.string.home_card_position,
-                    state.recommendationIndex + 1,
+                    recommendationIndex + 1,
                     HomePreviewCards.size,
                 ),
                 style = MaterialTheme.typography.labelSmall,

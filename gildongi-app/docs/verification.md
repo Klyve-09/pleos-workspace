@@ -404,3 +404,36 @@ Jev 로컬 중계의 세 명령 Choice 응답은 별도 확인했습니다. 키�
 ![정차 중 실제 차량 정보와 예시 카드](screenshots/sdk-parked.png)
 
 ![40km/h에서 상태 줄과 제한 화면](screenshots/sdk-moving.png)
+
+## A2UI 공통 라이브러리 연결 — 2026-11-08
+
+`pleos/a2ui`를 추가하고 길동이앱과 컴포넌트 카탈로그가 AndroidX **1.0.0-alpha02**, JSON **v0.9.1**을 사용하도록 연결했습니다. 사용되지 않던 환영 카드 코드는 제거했습니다. 앱 전용 `GildongiRecommendation`이 기존 추천 미리보기의 외형을 유지하며, 앱이 조립한 지역화 데이터·현재 카드 ID·저장 상태와 A2UI 저장/다음 이벤트를 연결합니다. [ADR 0010](../../docs/adr/0010-pleos-a2ui-rendering.md)에 소유 범위와 계약을 기록했습니다.
+
+### 빌드와 버전
+
+```sh
+./gildongi-app/gradlew -p gildongi-app \
+  :app:assembleDebug :app:lintDebug :app:assembleDebugAndroidTest \
+  :app:testDebugUnitTest :pleos:designsystem:testDebugUnitTest \
+  :pleos:a2ui:assembleDebug :pleos:a2ui:lintDebug :spotlessCheck
+```
+
+- 앱·테스트 APK와 공통 AAR 빌드, 앱·공통 A2UI Lint, Spotless **통과**. 앱 Lint 오류 0개·경고 51개, 공통 A2UI 오류·경고 0개입니다. 앱 경고는 리소스·targetSdk·의존성 갱신 등으로 구분하며 무경고 빌드로 표시하지 않습니다.
+- 차량 표시 정책 단위 테스트 **4개**, 공통 색상 단위 테스트 **5개 통과**.
+- 두 소비자의 실제 runtime 의존성에서 A2UI Runtime·UI·Model·Engine·Material3 A2UI는 alpha02, Compose Runtime·UI·Foundation·Animation은 1.13.0-alpha03, Material 3는 1.5.0-rc01임을 확인했습니다. AGP 9.4.1 / Gradle 9.8.0 / JDK 17 / Kotlin Compose 플러그인 2.4.20 / compileSdk 37.1 / minSdk 28 / targetSdk 35를 유지합니다.
+
+### Pleos 실행
+
+환경: **Pleos Connect v2.1.0 / Android 14(API 34) / arm64-v8a / 사용자 10**.
+
+- `HomeScreenTest`, `JourneyContextIntegrationTest`, `OpenSourceNoticesTest`: **14개 통과, 직접 음성 주입 시험 1개 건너뜀, 실패 0개**. JUnit 출력은 `OK (15 tests)`이며 통과 수와 건너뜀을 구분했습니다.
+- 실제 A2UI Surface 표시, 저장/해제·다음 선택, 628×855dp Compose 제약 창에서 스크롤과 조작, Activity 재생성과 소개 팝업 복귀 후 선택·저장 상태 복원을 확인했습니다.
+- Gleo 문장의 제목·추천 맥락 반영, Callback·잘못된 입력 보존·revision·재생성 동작을 재확인했습니다. Gleo 맥락이 있으면 추천 미리보기 Surface를 만들지 않고 기존 수신 화면을 유지합니다. Gleo 음성 발화 자체나 추천 생성은 이번에 시험하지 않았습니다.
+- 기존 `scripts/verify-gildongi-sdk.py`로 Vehicle 신호 계측 **4회**, 앱 화면 **4회 통과**. P/0km/h에서 카드 표시, D/0 신호 대기·D/40km/h 주행·R/0에서 카드와 저장/다음 동작 숨김을 확인했습니다. 기어·차속·잔량·주행 가능 거리를 실제 SDK 콜백과 대조했습니다.
+- 콘솔 입력은 종료 후 원래 P·0km/h·잔량 100%·주행 가능 거리 0m로 복원했습니다. 직접 STT 오디오 주입은 기존 보류 결정을 유지했습니다. x86_64·실차 검증 결과가 아닙니다.
+
+카탈로그의 공통 렌더러·네이티브 컴포넌트 회귀 **15개**까지 포함하면 이번 통합에서 계측 **33회 통과**, 음성 주입 1개 건너뜀입니다. 카탈로그 상세는 [별도 검증 기록](../../sample/pleos-compose-design-sample/docs/verification.md#a2ui-공통-렌더러와-카탈로그--2026-11-08)을 봅니다.
+
+로그·콘솔 전후 상태·실제 해석된 의존성·APK SHA-256은 git 제외 `logs/a2ui-verification/`에 보관합니다. 앱 APK는 `app/build/outputs/apk/debug/app-debug.apk`, 공통 AAR는 `build/pleos/a2ui/outputs/aar/a2ui-debug.aar`입니다.
+
+![A2UI로 표시하는 앱 전용 추천 미리보기와 저장·다음 선택](screenshots/a2ui-home.png)

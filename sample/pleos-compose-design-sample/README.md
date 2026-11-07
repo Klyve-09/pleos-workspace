@@ -17,7 +17,9 @@ ANDROID_SERIAL=emulator-5554 ./gradlew :app:connectedDebugAndroidTest
 - 앱 ID: `dev.sample.pleos.design.demo`
 - Gradle 9.8.0 / AGP 9.4.1 / Kotlin Compose plugin 2.4.20 / Compose BOM 2026.09.00 / Material 3 1.5.0-rc01
 
-`PleosTheme`은 Material 3 Expressive 기반입니다. Pleos 원본 팔레트와 Material 색상 역할을 분리하고, 기본·강조 Typography 모두 Asta Sans를 사용합니다. 모서리는 기존 컨트롤의 16/24/32dp를 Material 역할에 연결하며, 초기 모션은 `MotionScheme.standard()`를 사용합니다. Colors의 ‘Material 적용’ 그룹과 Typography의 ‘Expressive 강조’에서 적용값을 확인할 수 있습니다. A2UI와 새 컴포넌트는 추가하지 않았습니다.
+`PleosTheme`은 Material 3 Expressive 기반입니다. Pleos 원본 팔레트와 Material 색상 역할을 분리하고, 기본·강조 Typography 모두 Asta Sans를 사용합니다. 모서리는 기존 컨트롤의 16/24/32dp를 Material 역할에 연결하며, 초기 모션은 `MotionScheme.standard()`를 사용합니다. Colors의 ‘Material 적용’ 그룹과 Typography의 ‘Expressive 강조’에서 적용값을 확인할 수 있습니다.
+
+`A2UI · Pleos` 항목은 공통 [`pleos/a2ui`](../../pleos/a2ui/README.md)의 AndroidX 1.0.0-alpha02·프로토콜 v0.9.1 렌더러를 사용합니다. 카드·입력·탭/목록을 선택해 로컬 이미지·데이터 바인딩·필수 입력 검사·버튼 이벤트를 확인합니다. 데이터 갱신, Surface 삭제/재생성, 버전 오류와 기본값 복원, 초기 JSONL·등록 스키마 복사를 제공합니다. 서버·API 키가 필요하지 않습니다. Compose Runtime·UI·Foundation·Animation과 Tooling·UI 테스트는 1.13.0-alpha03으로 맞춥니다. 이 항목의 A2UI 지원 수는 공식 Pleos 25개 가이드의 구현 수와 별개입니다.
 
 공식 Vehicle 샘플과 빌드 환경·안정 Compose BOM을 맞추고, Expressive 공개 API를 제공하는 Material 3의 최신 RC를 명시했습니다. RC는 안정 버전과 구분합니다. Material 어댑터의 기본 외형은 버전에 따라 달라질 수 있으며, 검증 결과는 [검증 기록](docs/verification.md)을 참고하세요.
 
@@ -26,6 +28,7 @@ ANDROID_SERIAL=emulator-5554 ./gradlew :app:connectedDebugAndroidTest
 | 모듈 | 역할 |
 | --- | --- |
 | `:pleos:designsystem` (`../../pleos/designsystem`) | Light/Dark 색상 토큰, Asta Sans, Typography, 버튼·토글·탭·입력 필드·체크박스·스위치·슬라이더·패널 |
+| `:pleos:a2ui` (`../../pleos/a2ui`) | 공통 A2UI 카탈로그, Pleos 컴포넌트 어댑터, 바인딩·이벤트·렌더링 수명 |
 | `app` | 검색·분류 카탈로그, 컴포넌트별 상세 화면, 속성 조절·이벤트 확인·코드 복사 |
 
 공식 가이드의 분류에 맞춰 컴포넌트를 파일과 패키지로 분리했습니다. **[컴포넌트별 구현 현황과 소스](../../pleos/designsystem/docs/component-catalog.md)** 에서 가이드 전체 항목과 현재 구현 범위를 확인할 수 있습니다.

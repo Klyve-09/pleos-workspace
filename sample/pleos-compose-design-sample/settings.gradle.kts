@@ -15,6 +15,7 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "PleosComposeDesignSample"
-include(":app", ":pleos:designsystem")
+include(":app", ":pleos:designsystem", ":pleos:a2ui")
 project(":pleos").projectDir = file("../../pleos")
 project(":pleos:designsystem").projectDir = file("../../pleos/designsystem")
+project(":pleos:a2ui").projectDir = file("../../pleos/a2ui")

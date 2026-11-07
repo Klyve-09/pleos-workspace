@@ -28,13 +28,15 @@ adb shell am start -n dev.klyves.pleos.gildongi/.MainActivity
 
 - 실행 대상: Pleos Connect v2.1.0 에뮬레이터, Android 14 / API 34
 - SDK: Vehicle 2.3.2, SpeechToText·TextToSpeech 3.3.1, NaviHelper 3.0.5, FusedLocation 1.1.3, Kakao 길찾기 SDK 1.12.8-hotfix05
-- UI: Jetpack Compose, AndroidX A2UI 1.0.0-alpha01, Pleos 가이드 기반 주간·야간 테마
+- UI: Jetpack Compose, 공통 Pleos A2UI 라이브러리(AndroidX 1.0.0-alpha02·프로토콜 v0.9.1), Pleos 가이드 기반 주간·야간 테마
 - 빌드: Gradle 9.8.0, AGP 9.4.1, Kotlin 2.4.20, JDK 17
 - minSdk 28, compileSdk 37.1, targetSdk 35
 
 2026-11-07에 새 이름·패키지로 Debug·Diagnostics·테스트 APK 빌드, Lint·Spotless·제출 산출물 생성을 통과했습니다. Pleos API 34 / arm64-v8a 에뮬레이터 계측 테스트 14개와 공통 색상 단위 테스트 5개가 통과했고, 한국어·영어 표시명과 실제 Gleo 음성 진입을 확인했습니다. 음성 진입은 Yuna TTS 1회이며 `글레오` 호출어 감지는 제외했습니다. 자세한 범위와 이전 검증은 [검증 기록](gildongi-app/docs/verification.md)을 봅니다.
 
 차량·음성 공통 모듈 연결 후 추가 검증에서 단위 테스트 4개, 계측 테스트 16개, 콘솔 신호·화면 확인 8개가 통과했습니다. 직접 STT 시험 4개는 에뮬레이터 마이크 주입 중 native 종료가 발생해 사용자 요청으로 보류했습니다. 기기 마이크·Gleo 입력이나 앱 기능 기본값을 끄는 변경은 적용하지 않았습니다. 최신 범위와 화면은 [검증 기록](gildongi-app/docs/verification.md#차량음성-공통-모듈-연결--2026-11-07)을 봅니다.
+
+2026-11-08에는 A2UI 공통 라이브러리 연결 후 앱·카탈로그의 빌드·Lint, 단위 테스트 9개, Pleos API 34 계측 33회와 차량 상태별 화면 4회를 확인했습니다. 기존 직접 음성 주입 시험 1개는 건너뛰었습니다. 추천 미리보기의 A2UI 저장·다음 선택과 Gleo 맥락·차량 제한을 검증한 범위는 [최신 A2UI 검증 기록](gildongi-app/docs/verification.md#a2ui-공통-라이브러리-연결--2026-11-08)을 봅니다.
 
 ## 필요한 설정
 

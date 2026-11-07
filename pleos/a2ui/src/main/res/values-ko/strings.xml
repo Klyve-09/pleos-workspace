@@ -1,0 +1,4 @@
+<resources>
+    <string name="pleos_a2ui_loading">불러오는 중</string>
+    <string name="pleos_a2ui_error">내용을 표시하지 못했어요.</string>
+</resources>

@@ -53,6 +53,7 @@ import dev.sample.pleos.design.demo.catalog.ui.StatusBadge
 import dev.sample.pleos.design.demo.demos.actions.BasicButtonDemo
 import dev.sample.pleos.design.demo.demos.actions.IconButtonDemo
 import dev.sample.pleos.design.demo.demos.actions.ToggleButtonDemo
+import dev.sample.pleos.design.demo.demos.a2ui.A2uiDemo
 import dev.sample.pleos.design.demo.demos.controllers.SliderDemo
 import dev.sample.pleos.design.demo.demos.fields.TextFieldDemo
 import dev.sample.pleos.design.demo.demos.foundations.ColorsDemo
@@ -188,6 +189,7 @@ private fun ComponentDetail(entry: CatalogEntry) {
                 }
             }
             when (entry.id) {
+                "a2ui-components" -> A2uiDemo()
                 "basic-button" -> BasicButtonDemo()
                 "icon-button" -> IconButtonDemo()
                 "toggle-button" -> ToggleButtonDemo()

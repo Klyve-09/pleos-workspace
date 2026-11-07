@@ -108,6 +108,7 @@ kotlin {
 dependencies {
     implementation(project(":pleos:designsystem"))
     implementation(project(":pleos:gleo"))
+    implementation(project(":pleos:a2ui"))
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.core.splashscreen)
@@ -119,9 +120,6 @@ dependencies {
     implementation(libs.androidx.navigation3.ui)
     implementation(libs.kotlinx.serialization.core)
     implementation(libs.androidx.compose.material3)
-    implementation(libs.a2ui.compose.runtime)
-    implementation(libs.a2ui.compose.ui)
-    implementation(libs.a2ui.material3)
     implementation(project(":pleos:vehicle"))
     implementation(project(":pleos:tts"))
     implementation(project(":pleos:stt"))

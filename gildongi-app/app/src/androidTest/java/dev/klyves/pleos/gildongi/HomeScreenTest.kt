@@ -55,6 +55,8 @@ class HomeScreenTest {
         if (!recommendations.isDisplayed()) recommendations.performScrollTo()
         recommendations.assertIsDisplayed()
         compose.onNodeWithTag("recommendation-card").assertIsDisplayed()
+        compose.onNodeWithTag("gildongi-a2ui-surface").assertIsDisplayed()
+        saveA2uiScreenshot()
         compose.onNodeWithTag("about-button").assertIsDisplayed()
         compose.onNodeWithText(compose.activity.getString(R.string.app_name))
             .assertIsDisplayed().performSemanticsAction(
@@ -219,6 +221,9 @@ class HomeScreenTest {
                 ).fetchSemanticsNodes().isNotEmpty() &&
                 compose.onAllNodes(isDialog()).fetchSemanticsNodes().isEmpty()
         }
+        compose.waitUntil(timeoutMillis = 10_000) {
+            compose.onAllNodesWithTag("recommendation-card").fetchSemanticsNodes().isNotEmpty()
+        }
         compose.onNodeWithTag("home-screen").assertIsDisplayed()
     }
 
@@ -242,6 +247,14 @@ class HomeScreenTest {
         }
         assertTrue("A recommendation must have readable content", content.isNotEmpty())
         return content
+    }
+
+    private fun saveA2uiScreenshot() {
+        val bitmap = InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot()
+        java.io.File(compose.activity.filesDir, "a2ui-home.png").outputStream().use {
+            bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it)
+        }
+        bitmap.recycle()
     }
     companion object {
         @JvmStatic

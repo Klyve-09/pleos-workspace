@@ -15,6 +15,8 @@ adb shell am start -n dev.klyves.pleos.gildongi/.MainActivity
 
 메인 앱은 A2UI와 함께 빌드하기 위해 Gradle 9.8.0 / AGP 9.4.1 / Kotlin 2.4.20 / compileSdk 37.1을 사용합니다. JDK 17과 Android SDK Platform 37.1, Build Tools 36.0.0이 필요하며, 실행 대상은 Pleos Connect API 34입니다. SDK 경로는 `ANDROID_HOME` 또는 `gildongi-app/local.properties`의 `sdk.dir`로 설정합니다. macOS 기본 SDK 경로는 `~/Library/Android/sdk`, Linux는 `~/Android/Sdk`입니다.
 
+길동이앱과 디자인 카탈로그는 `pleos/a2ui`의 AndroidX 1.0.0-alpha02·프로토콜 v0.9.1을 공유합니다. Compose Runtime·UI·Foundation·Animation과 개발용 Tooling·UI 테스트는 1.13.0-alpha03으로 정렬하며, Material 3 1.5.0-rc01과 Pleos Connect v2.1.0 이미지는 유지합니다. 공통 모듈은 API 28 이상에서 실행되며 compileSdk 37.1을 실행 기기의 API로 요구하지 않습니다.
+
 공통 디자인 라이브러리는 저장소 루트의 `pleos/designsystem`에 있습니다. 길동이앱과 Compose 디자인 샘플의 Gradle 프로젝트가 모두 `:pleos:designsystem`으로 같은 소스를 포함합니다. 테마·컴포넌트·폰트의 수정은 이곳에서 관리하며, 길동이앱은 샘플 앱이나 실험 코드에 직접 의존하지 않습니다. `gildongi-app/`만 복사하지 말고 `pleos/`가 함께 있는 저장소 전체를 체크아웃해야 합니다. 모듈 사용법은 [공통 디자인 안내](../pleos/designsystem/README.md), 검증 결과는 [길동이앱 검증 기록](../gildongi-app/docs/verification.md)을 봅니다.
 
 공식 Vehicle 샘플과 Compose 디자인 샘플도 Gradle 9.8.0 / AGP 9.4.1 / Kotlin Compose plugin 2.4.20 / compileSdk 37.1 / JDK 17로 정렬했습니다. Pleos 문서가 요구하는 minSdk 28 이상을 적용하고, targetSdk 35와 실행 대상 API 34는 별도로 유지합니다. Vehicle SDK는 공식 문서의 2.3.2입니다. Compose BOM 2026.09.00을 공통으로 사용하며 Vehicle 샘플은 안정 Material 3 1.4.0, 디자인 샘플은 Expressive API를 위한 Material 3 1.5.0-rc01을 사용합니다. 각 샘플의 `docs/verification.md`에 검증 결과가 있습니다.

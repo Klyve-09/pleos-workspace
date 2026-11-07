@@ -29,7 +29,7 @@ adb shell am start -n dev.klyves.pleos.gildongi/.MainActivity
 
 카탈로그에서 확대한 화면용 글자·행간과 문단 간격도 공통 모듈의 `PleosTextStyles`·`PleosSpacing`으로 제공합니다. 앱 제목·설명과 오류 대체 화면에서 사용하며, 역할별 크기와 사용 예는 [모듈 안내](../pleos/designsystem/README.md#화면용-글자와-간격)를 봅니다.
 
-A2UI는 기존 1.0.0-alpha01과 메시지·액션 범위를 유지합니다. 이 라이브러리의 최소 의존성으로 Compose UI·Foundation·Runtime·Animation은 BOM 기본값보다 높은 1.13.0-alpha03이 선택됩니다. 개발 진단용 Compose Tooling과 UI 테스트도 이 버전에 맞춥니다. 최신 A2UI API로의 전환과 개별 Pleos 컴포넌트 연결은 후속 단계입니다.
+A2UI는 공통 `pleos:a2ui`를 통해 AndroidX 1.0.0-alpha02와 프로토콜 v0.9.1을 사용합니다. Compose UI·Foundation·Runtime·Animation은 BOM 기본값보다 높은 1.13.0-alpha03이 선택되며 개발 진단용 Tooling과 UI 테스트도 같은 버전입니다. 공통 카탈로그·렌더링 수명은 [A2UI 모듈](../pleos/a2ui/README.md)이 관리합니다. 추천 미리보기는 앱의 `GildongiRecommendation` 컴포넌트에 지역화한 데이터와 저장/다음 이벤트를 연결합니다. 선택·저장 상태는 기존 ViewModel에 유지하고, Gleo 추천 맥락과 차량 제한은 그대로 적용합니다([ADR 0010](../docs/adr/0010-pleos-a2ui-rendering.md)).
 
 빌드·테스트·이름 변경과 실제 Gleo 음성 진입 결과는 [검증 기록](docs/verification.md)을 봅니다.
 
@@ -149,7 +149,7 @@ gildongi-app/
 │       │       ├── navigation/                 # 화면 back stack와 About 열림 상태
 │       │       ├── about/AboutDialog.kt
 │       │       ├── notices/LicenseNoticeContent.kt
-│       │       ├── cards/                     # 기존 A2UI 환영 카드 기반
+│       │       ├── cards/                     # 앱 전용 A2UI 추천 카드 계약·데이터·이벤트
 │       │       ├── home/                      # Route, Screen, ViewModel, 독립 패널
 │       │       └── theme/GildongiTheme.kt
 │       └── res/
@@ -167,8 +167,8 @@ gildongi-app/
 - `MainActivity`: Compose 진입점. 화면이 보일 때 SDK 세션을 시작하고, 가려지면 해제합니다.
 - `PleosSession`: Vehicle·NaviHelper 연결과 정리, 권한이 이미 허용된 경우의 FusedLocation 연결을 담당합니다. SDK별 초기화 실패를 따로 처리합니다. 위치 권한 요청, 신호 조회·구독, 차량 제어, 모의 GPS 주입은 하지 않습니다.
 - `HomeViewModel`: 샘플 추천 선택과 카드별 저장 상태를 SavedStateHandle로 관리합니다. 실제 SDK나 LLM 요청을 실행하지 않습니다.
-- `WelcomeCardViewModel`: 기존 A2UI 메시지 처리와 환영 카드 렌더러를 `ui/cards`에 보존합니다. 새 홈 미리보기에서는 사용하지 않습니다.
-- `WelcomeCardMessages`: A2UI v0.9.1 메시지를 조립합니다. 모델이 UI를 생성하지 않는 [ADR 0001](../docs/adr/0001-judgment-pipeline.md)을 따릅니다.
+- `GildongiRecommendationComponent`: 기존 추천 미리보기의 외형을 렌더링하는 앱 전용 A2UI 계약입니다. 카드 문구·저장 상태·현재 카드 ID를 바인딩하고 저장/다음 이벤트를 내보냅니다.
+- `GildongiRecommendationSurface`: 공통 세션에 v0.9.1 메시지를 조립해 전달하고 현재 카드·추천 맥락·차량 상태에 맞는 이벤트만 기존 상태 처리로 전달합니다. 모델이 UI를 생성하지 않는 [ADR 0001](../docs/adr/0001-judgment-pipeline.md)을 따릅니다. 사용되지 않던 환영 카드 렌더러는 이 연결로 대체했습니다.
 - `GildongiTheme`: 공통 모듈의 `PleosTheme`을 감쌉니다. 원본 색상과 Material 역할을 분리하고, 주간·야간 색상·기본/강조 Asta Sans·모서리·모션을 공유합니다. 기존 A2UI 텍스트도 이 테마를 상속합니다.
 - `pleos:designsystem`: Vehicle·A2UI와 독립적인 Android 라이브러리입니다. 테마·공통 컴포넌트·화면용 글자와 간격을 제공하며, 폰트와 OFL 라이선스를 APK에 포함합니다. [모듈 안내](../pleos/designsystem/README.md)를 봅니다.
 

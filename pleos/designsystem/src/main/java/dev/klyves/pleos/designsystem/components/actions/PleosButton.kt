@@ -5,6 +5,7 @@ import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -39,6 +40,29 @@ fun PleosButton(
     leadingIcon: (@Composable () -> Unit)? = null,
     trailingIcon: (@Composable () -> Unit)? = null,
 ) {
+    PleosButton(
+        onClick = onClick, modifier = modifier, style = style, size = size,
+        enabled = enabled, loading = loading, loadingDescription = loadingDescription,
+        leadingIcon = leadingIcon, trailingIcon = trailingIcon,
+    ) {
+        Text(text, style = if (size == PleosControlSize.Small) MaterialTheme.typography.labelLarge else MaterialTheme.typography.bodyMedium)
+    }
+}
+
+/** Content slot for composed labels and icons; shares the same size and interaction contract. */
+@Composable
+fun PleosButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    style: PleosButtonStyle = PleosButtonStyle.Basic,
+    size: PleosControlSize = PleosControlSize.Medium,
+    enabled: Boolean = true,
+    loading: Boolean = false,
+    loadingDescription: String = "불러오는 중",
+    leadingIcon: (@Composable () -> Unit)? = null,
+    trailingIcon: (@Composable () -> Unit)? = null,
+    content: @Composable RowScope.() -> Unit,
+) {
     val colors = PleosTheme.colors
     val source = remember { MutableInteractionSource() }
     val pressed by source.collectIsPressedAsState()
@@ -71,7 +95,7 @@ fun PleosButton(
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
             if (loading) CircularProgressIndicator(Modifier.size(28.dp), color = foreground, strokeWidth = 3.dp)
             else leadingIcon?.invoke()
-            Text(text, style = if (size == PleosControlSize.Small) MaterialTheme.typography.labelLarge else MaterialTheme.typography.bodyMedium)
+            content()
             trailingIcon?.invoke()
         }
     }

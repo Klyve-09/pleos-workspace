@@ -1,6 +1,6 @@
 # Pleos 공통 디자인 시스템
 
-길동이앱과 Pleos Compose 디자인 샘플이 함께 사용하는 독립 Android 라이브러리입니다. 테마·폰트·표현 규칙과 공통 컴포넌트의 원본을 이 모듈 한곳에서 관리합니다. Vehicle SDK와 A2UI 의존성은 각 앱에서 관리합니다. Pleos가 배포하는 공식 UI 라이브러리는 아닙니다.
+길동이앱과 Pleos Compose 디자인 샘플이 함께 사용하는 독립 Android 라이브러리입니다. 테마·폰트·표현 규칙과 공통 컴포넌트의 원본을 이 모듈 한곳에서 관리합니다. Vehicle SDK와 A2UI는 별도 연동 모듈에서 관리하며 이 모듈은 해당 의존성을 갖지 않습니다. A2UI 컴포넌트 연결은 [`pleos/a2ui`](../a2ui/README.md)를 봅니다. Pleos가 배포하는 공식 UI 라이브러리는 아닙니다.
 
 - 기반: 디자인 샘플의 `e414503` 커밋에 포함된 테마·색상 대비 계약. 이후 Material 고정 색상 역할 보완도 샘플과 함께 반영했습니다.
 - `PleosColors.kt`: 공식 가이드의 원본 팔레트와 의미 토큰.
@@ -11,7 +11,7 @@
 - `res/font`와 `assets/licenses`: 앱에서 옮긴 동일한 Asta Sans와 OFL 원문. APK의 라이선스 경로는 `assets/licenses/AstaSans-OFL.txt`입니다.
 - `design/`: [공식 다운로드 Figma 원본](design/Pleos_Connect_design_assets_215.fig)을 수정 없이 보관합니다. Figma에서 Import해 코드와 비교할 수 있으며, 디자인 자료의 권리는 원저작자에게 있습니다.
 
-앱의 `GildongiTheme`과 디자인 카탈로그는 같은 `PleosTheme`을 사용합니다. 기존 Material A2UI 텍스트는 이 테마를 상속합니다. 공통 컴포넌트를 추가하는 것만으로 A2UI 렌더러가 바뀌지는 않으며, 개별 Pleos 컴포넌트의 A2UI 연결은 이후 단계에서 추가합니다.
+앱의 `GildongiTheme`과 디자인 카탈로그는 같은 `PleosTheme`을 사용합니다. Material A2UI 텍스트는 이 테마를 상속합니다. 버튼·카드·입력 필드·체크박스·슬라이더·탭의 A2UI 연결은 별도 `pleos/a2ui` 어댑터가 담당합니다. 이 모듈은 일반 Compose API와 콘텐츠 슬롯만 제공하며 A2UI를 참조하지 않습니다.
 
 `PleosIconButton`은 소개·돌아가기·저장 같은 아이콘 전용 동작에 사용합니다. `contentDescription`으로 동작 이름을 제공하고 내부 아이콘의 설명은 `null`로 두어 중복 읽기를 피합니다. `PleosControlSize`의 100/80/64dp 크기와 선택적 `selected` 상태를 지원하며, 디자인 카탈로그의 Actions → Icon button에서 크기와 선택·클릭 동작을 확인할 수 있습니다. 비활성화·로딩 API는 아직 제공하지 않습니다.
 

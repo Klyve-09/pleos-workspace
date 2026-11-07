@@ -257,9 +257,16 @@ class DesignLabTest {
             }
             val view = ComposeView(context).apply {
                 setContent {
+                  androidx.compose.runtime.CompositionLocalProvider(
+                    androidx.compose.ui.platform.LocalConfiguration provides configuration,
+                    androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(
+                        context.resources.displayMetrics.density, 1.3f,
+                    ),
+                  ) {
                     Box(Modifier.fillMaxSize()) {
                         Box(Modifier.requiredSize(628.dp, 855.dp)) { CatalogApp() }
                     }
+                  }
                 }
             }
             compose.activity.setContentView(view)

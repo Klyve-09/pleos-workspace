@@ -1,0 +1,4 @@
+<resources>
+    <string name="pleos_a2ui_loading">Loading…</string>
+    <string name="pleos_a2ui_error">This content could not be displayed.</string>
+</resources>
