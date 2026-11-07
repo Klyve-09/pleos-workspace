@@ -11,4 +11,8 @@
     <string name="font_license">Asta Sans 폰트 라이선스</string>
     <string name="font_license_unavailable">폰트 라이선스를 열지 못했어요. 창을 닫은 뒤 다시 시도해 주세요.</string>
     <string name="close_notice">닫기</string>
+    <string name="about_title">앱 소개</string>
+    <string name="about_previous">이전</string>
+    <string name="about_version">버전 %1$s</string>
+    <string name="about_description">여행 중과 출근 중처럼, 지금의 이동 상황에 맞는 내용을 추천하는 차량용 맞춤 추천 앱입니다.</string>
 </resources>

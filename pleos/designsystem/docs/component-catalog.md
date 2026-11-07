@@ -1,12 +1,12 @@
 # 공식 가이드별 컴포넌트 구현 현황
 
-확인일: 2026-10-31. 공식 디자인 가이드의 사이드바 분류와 공개 소스를 대조한 목록입니다. 공통 라이브러리는 독립적인 Compose 구현이며 공식 Pleos UI 라이브러리나 전체 디자인 시스템의 완성본이 아닙니다.
+가이드 대조 확인일: 2026-10-31. 공통 API 현황 갱신일: 2026-11-07. 공식 디자인 가이드의 사이드바 분류와 공개 소스를 대조한 목록입니다. 공통 라이브러리는 독립적인 Compose 구현이며 공식 Pleos UI 라이브러리나 전체 디자인 시스템의 완성본이 아닙니다.
 
 - **부분 구현**: 가이드의 형태·수치·상태 일부를 직접 반영했으나 전체 옵션과 시각적 일치는 검증하지 않았습니다.
 - **테마 어댑터**: Material 3 컴포넌트에 공통 색상·글꼴·일부 크기를 적용한 구현입니다. 공식 Pleos 컴포넌트를 재현했다는 의미가 아닙니다.
 - **미구현**: 해당 공개 API와 전용 구현 파일이 없습니다. 빈 Composable이나 동작하지 않는 placeholder는 만들지 않았습니다.
 
-아래 표는 14개 사이드바 분류를 모두 포함합니다. Bar와 Controllers는 같은 페이지 안의 유형도 따로 표시했습니다. 이 기준의 25개 항목 중 부분 구현 4개, 테마 어댑터 3개, 미구현 18개입니다. 보조 레이아웃 Panel과 버튼 공통 크기 정의는 이 개수에서 제외합니다.
+아래 표는 14개 사이드바 분류를 모두 포함합니다. Bar와 Controllers는 같은 페이지 안의 유형도 따로 표시했습니다. 이 기준의 25개 항목 중 부분 구현 6개, 테마 어댑터 3개, 미구현 16개입니다. 보조 레이아웃 Panel과 버튼 공통 크기 정의는 이 개수에서 제외합니다.
 
 ## 파일 구조
 
@@ -16,8 +16,9 @@
 pleos/designsystem/src/main/java/dev/pleosws/designsystem/components/  # 저장소 루트 기준
 ├── actions/
 │   ├── PleosButton.kt          # Basic button + PleosButtonStyle
+│   ├── PleosIconButton.kt      # 아이콘 전용 동작과 선택 상태
 │   ├── PleosToggleButton.kt    # Toggle button
-│   └── PleosControlSize.kt     # 두 버튼의 공통 크기 정의
+│   └── PleosControlSize.kt     # 버튼의 공통 크기 정의
 ├── controllers/
 │   └── PleosSlider.kt          # Continuous Slider 테마 어댑터
 ├── fields/
@@ -27,6 +28,8 @@ pleos/designsystem/src/main/java/dev/pleosws/designsystem/components/  # 저장�
 │   └── PleosSwitch.kt          # Switch 테마 어댑터
 ├── tabs/
 │   └── PleosTabs.kt
+├── popups/
+│   └── PleosPopup.kt           # 앱 내부 모달, 스크롤 본문과 고정 하단 버튼
 └── layout/
     └── PleosPanel.kt           # 샘플 화면용 컨테이너
 ```
@@ -40,7 +43,7 @@ pleos/designsystem/src/main/java/dev/pleosws/designsystem/components/  # 저장�
 | [Basic button](https://document.pleos.ai/docs/connect/guide/docs-design/components/actions/basic-button) | 부분 구현 | [PleosButton.kt](../src/main/java/dev/pleosws/designsystem/components/actions/PleosButton.kt) | Basic/Filled 위계, L/M/S, pressed·disabled·loading, 아이콘 슬롯. 색상과 치수 일부를 반영했습니다. Disabled 테두리·loading 시각·모든 세부 옵션이 원본과 같지는 않습니다. |
 | [Toggle button](https://document.pleos.ai/docs/connect/guide/docs-design/components/actions/toggle-button) | 부분 구현 | [PleosToggleButton.kt](../src/main/java/dev/pleosws/designsystem/components/actions/PleosToggleButton.kt) | checked·enabled, 공통 크기, selected 표면·그림자. Floating 옵션과 전용 pressed 시각은 제공하지 않으며 corner smoothing·그림자는 근사합니다. |
 | [Text button](https://document.pleos.ai/docs/connect/guide/docs-design/components/actions/text-button) | 미구현 | — | 전용 Text button API 없음. |
-| [Icon button](https://document.pleos.ai/docs/connect/guide/docs-design/components/actions/icon-button) | 미구현 | — | 전용 Icon button API 없음. Basic button의 아이콘 슬롯은 별도 Icon button 구현으로 세지 않습니다. |
+| [Icon button](https://document.pleos.ai/docs/connect/guide/docs-design/components/actions/icon-button) | 부분 구현 | [PleosIconButton.kt](../src/main/java/dev/pleosws/designsystem/components/actions/PleosIconButton.kt) | 공통 L/M/S 크기·모서리·Basic 표면, 선택적 selected 상태와 선택 표면, 접근성 이름·클릭 동작을 제공합니다. Material Surface의 상호작용 표시를 사용하며 가이드 전용 pressed 시각·비활성화·로딩 API는 제공하지 않습니다. |
 | [Keypad](https://document.pleos.ai/docs/connect/guide/docs-design/components/actions/keypad) | 미구현 | — | 키 배열·입력 동작을 갖춘 전용 API 없음. |
 
 공유 정의: [PleosControlSize.kt](../src/main/java/dev/pleosws/designsystem/components/actions/PleosControlSize.kt). `PleosControlSize`는 공통 크기 enum이며 별도의 공식 컴포넌트가 아닙니다.
@@ -88,7 +91,7 @@ pleos/designsystem/src/main/java/dev/pleosws/designsystem/components/  # 저장�
 
 | 공식 가이드 항목 | 상태 | 현재 소스 | 범위 |
 | --- | --- | --- | --- |
-| [System Popup](https://document.pleos.ai/docs/connect/guide/docs-design/components/popups/system-popup) | 미구현 | — | 전용 popup API 없음. |
+| [System Popup](https://document.pleos.ai/docs/connect/guide/docs-design/components/popups/system-popup) | 부분 구현 | [PleosPopup.kt](../src/main/java/dev/pleosws/designsystem/components/popups/PleosPopup.kt) | Medium 760 / Large 1200 최대 폭, 제목·선택 설명·사용자 본문, 본문 스크롤과 고정 버튼, 1/2개 버튼과 가로·세로·자동 배치. 전용 Header 아이콘·SubTitle 옵션, 원본 corner smoothing·shadow의 정밀 일치는 미구현. |
 | [Toast Popup](https://document.pleos.ai/docs/connect/guide/docs-design/components/popups/toast-popup) | 미구현 | — | 전용 popup API 없음. 아래 독립 Toast 항목과 구분합니다. |
 
 ## Tabs

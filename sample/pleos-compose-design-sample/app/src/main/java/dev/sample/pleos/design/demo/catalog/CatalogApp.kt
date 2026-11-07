@@ -51,12 +51,14 @@ import dev.sample.pleos.design.demo.catalog.ui.CatalogHome
 import dev.sample.pleos.design.demo.catalog.ui.CatalogLayout
 import dev.sample.pleos.design.demo.catalog.ui.StatusBadge
 import dev.sample.pleos.design.demo.demos.actions.BasicButtonDemo
+import dev.sample.pleos.design.demo.demos.actions.IconButtonDemo
 import dev.sample.pleos.design.demo.demos.actions.ToggleButtonDemo
 import dev.sample.pleos.design.demo.demos.controllers.SliderDemo
 import dev.sample.pleos.design.demo.demos.fields.TextFieldDemo
 import dev.sample.pleos.design.demo.demos.foundations.ColorsDemo
 import dev.sample.pleos.design.demo.demos.foundations.TypographyDemo
 import dev.sample.pleos.design.demo.demos.layout.PanelDemo
+import dev.sample.pleos.design.demo.demos.popups.SystemPopupDemo
 import dev.sample.pleos.design.demo.demos.selections.CheckboxDemo
 import dev.sample.pleos.design.demo.demos.selections.SwitchDemo
 import dev.sample.pleos.design.demo.demos.tabs.TabsDemo
@@ -187,6 +189,7 @@ private fun ComponentDetail(entry: CatalogEntry) {
             }
             when (entry.id) {
                 "basic-button" -> BasicButtonDemo()
+                "icon-button" -> IconButtonDemo()
                 "toggle-button" -> ToggleButtonDemo()
                 "text-field" -> TextFieldDemo()
                 "checkbox" -> CheckboxDemo()
@@ -194,6 +197,7 @@ private fun ComponentDetail(entry: CatalogEntry) {
                 "slider" -> SliderDemo()
                 "tabs" -> TabsDemo()
                 "panel" -> PanelDemo()
+                "system-popup" -> SystemPopupDemo()
                 "colors" -> ColorsDemo()
                 "typography" -> TypographyDemo()
             }

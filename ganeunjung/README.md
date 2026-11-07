@@ -61,7 +61,7 @@ Spotless와 ktlint는 이 프로젝트의 `.editorconfig`를 읽어 앱의 Kotli
 
 ## SBOM·오픈소스 고지·심사용 산출물
 
-홈의 `오픈소스 라이선스`에서 라이브러리 라이선스 목록과 Asta Sans 폰트의 OFL 원문을 열 수 있습니다. OSS Licenses 플러그인이 의존성 POM·라이브러리에 내장된 고지를 APK에 생성하고, Google OSS v2 화면에 공통 Pleos 주간·야간 색상과 글꼴을 적용합니다. 직접 포함한 폰트의 원문은 공유 디자인 모듈의 `assets/licenses/AstaSans-OFL.txt`를 읽습니다. 새 자산을 직접 포함하면 해당 고지도 함께 관리해야 합니다.
+홈 오른쪽 위 소개 버튼 → `오픈소스 라이선스`에서 라이브러리 라이선스 목록과 Asta Sans 폰트의 OFL 원문을 열 수 있습니다. OSS Licenses 플러그인이 의존성 POM·라이브러리에 내장된 고지를 APK에 생성하고, Google OSS v2 화면에 공통 Pleos 주간·야간 색상과 글꼴을 적용합니다. 직접 포함한 폰트의 원문은 공유 디자인 모듈의 `assets/licenses/AstaSans-OFL.txt`를 읽습니다. 새 자산을 직접 포함하면 해당 고지도 함께 관리해야 합니다.
 
 AGP는 debuggable 빌드에 OSS 플러그인이 요구하는 의존성 보고서를 생성하지 않습니다. 그대로 사용하면 실제 고지 대신 `Debug License Info` 안내문만 들어가므로, debug·diagnostics의 실제 런타임 외부 아티팩트 목록을 별도 JSON으로 생성해 OSS 추출 작업에 연결합니다. `verifySubmissionNotices`가 기본 debug 빌드에서 안내문 대체 여부와 각 고지의 본문 범위를 검사합니다.
 
@@ -85,27 +85,37 @@ SPDX 플러그인은 `debugRuntimeClasspath`를 대상으로 SBOM을 생성합�
 
 - `app/src/main/res/values/strings.xml`: 영어와 지원하지 않는 언어의 기본 문구
 - `app/src/main/res/values-ko/strings.xml`: 한국어 문구
+- 각 언어의 `home_strings.xml`: 홈 미리보기의 경로·추천 문구
 - `app/src/main/res/xml/locales_config.xml`: 지원 언어 `ko`, `en` 선언
 
-시스템 언어에 따라 앱 이름과 시작 화면을 표시합니다. Android 13 이상에서는 시스템의 앱 언어 설정에서도 한국어·영어를 선택할 수 있습니다. A2UI 카드 문구도 언어 변경에 맞춰 갱신하며, 언어를 바꿀 때 기존 카드 surface와 ViewModel 상태를 유지합니다.
+시스템 언어에 따라 앱 이름과 시작 화면·홈·소개 문구를 표시합니다. Android 13 이상에서는 시스템의 앱 언어 설정에서도 한국어·영어를 선택할 수 있습니다. 홈의 추천 선택·저장 상태는 화면별 ViewModel과 SavedStateHandle로 유지합니다.
 
 ## 스플래시 화면
 
-`core-splashscreen` 1.2.0으로 시작 테마와 앱 테마를 연결합니다. 일반 Android 12 이상은 원형 안전 영역에 맞춘 klyve 배지로 시스템 스플래시를 표시하고 페이드 후 메인에 진입합니다. Android 9~11과 차량 기기의 `startup/AppSplashScreen`은 마크와 `KLYVE` 글자가 함께 있는 가로형 로고를 화면 중앙에 표시합니다. 차량 런처가 시스템 시작 창을 표시하지 않는 경우에도 브랜드 이름이 보이도록 한 구성입니다. 900ms 동안 88%→100%로 확대하며 2초 타임아웃으로 시작 화면이 계속 남는 것을 막습니다.
+`core-splashscreen` 1.2.0으로 시작 테마와 앱 테마를 연결합니다. 시작 테마의 아이콘은 투명 리소스이며 주간·야간 배경색만 표시합니다. 첫 앱 화면을 그릴 준비가 되면 시작 창을 별도 아이콘 애니메이션 대기나 페이드 없이 제거합니다. Android 버전과 차량 런처에 관계없이 `startup/AppSplashScreen`이 마크와 `KLYVE` 글자를 함께 표시하는 유일한 브랜드 화면입니다. 시스템 시작 창의 종료 콜백이 생략되는 차량 런처에서도 앱 로고 재생과 Home 진입이 멈추지 않도록, 종료 콜백을 기다리는 상태를 두지 않습니다. 로고는 900ms 동안 88%→100%로 확대하며 2초 타임아웃으로 시작 화면이 계속 남는 것을 막습니다. 앱 준비 전 같은 색 배경이 잠깐 보일 수 있습니다.
 
 런처는 `app/src/main/res/drawable/ic_launcher.xml`의 가는중 경로 로고(흰 경로·초록 출발점)를 사용합니다. 앱 내부 스플래시는 밝은 배경에 `ic_klyve_lockup`(`#131417`), 어두운 배경에 `ic_klyve_lockup_light`(`#FFFFFF`)를 사용합니다. 각각 `branding/klyve/export/lockup.svg`, `lockup-light.svg`에서 생성한 벡터입니다. 가로·세로 비율 58:16을 유지하고 창 크기에 맞춰 최대 580dp 폭으로 표시합니다. klyve 마크를 수정할 때는 저장소 루트에서 `python3 branding/klyve/build.py`로 리소스를 재생성한 뒤 앱을 빌드합니다. 기존 SVG에서 Android 벡터만 다시 만들 때는 `python3 branding/klyve/build_android.py`를 실행합니다.
 
-주간·야간 배경은 앱 테마와 맞춥니다. 화면 재생성 시 스플래시를 다시 재생하지 않으며, 홈 배경의 klyve 워터마크 진입 애니메이션은 스플래시가 끝난 뒤 시작합니다. 시작 화면 재생 코드는 앱에 두고 샘플 프로젝트를 빌드 의존성으로 사용하지 않습니다.
+주간·야간 배경은 앱 테마와 맞춥니다. 화면 재생성 시 스플래시를 다시 재생하지 않으며, 시스템 애니메이션을 끈 경우에는 로고 확대를 기다리지 않고 Home으로 진행합니다. 시작 화면 재생 코드는 앱에 두고 샘플 프로젝트를 빌드 의존성으로 사용하지 않습니다.
 
 ## 홈 제목
 
 홈 제목은 `[가는중 아이콘] 가는중` 순서로 표시합니다. 기존 런처 벡터 `ic_launcher`를 56dp 크기로 재사용하고, 제목과 16dp 간격으로 세로 중앙을 맞춥니다. 아이콘은 원래 색을 유지하며 앱 이름과 중복해서 읽지 않도록 접근성 설명을 생략합니다.
 
-## 홈 배경
+## Home UI 미리보기와 화면 이동
 
-`ui/home/HomeBackground.kt`에서 공유 벡터 `ic_klyve_mark`를 화면 오른쪽 아래에 표시합니다. 원본 격자와 갈라진 모양을 유지하고, 배경 장식에는 테마의 파란색(`informativePositive`)을 12% 불투명도로 적용합니다. 카드와 스크롤은 별도 레이어에 있습니다.
+Figma의 HomeScreen에서 상단 헤더·32dp 바깥 여백·40dp 구역 간격·좌우 패널 구성을 가져오고, 실제 가는중 용도에 맞게 내용을 나눕니다. 넓은 창은 왼쪽 `JourneyContextPanel`과 오른쪽 `RecommendationPanel`, 좁은 창은 스크롤 가능한 세로 구성입니다. 기존 `HomeBackground` 워터마크는 새 홈에 배치하지 않습니다.
 
-진입 시 1.1초 동안 투명도 0→100%, 아래에서 24dp 상승, 크기 94%→100%를 함께 적용하고 멈춥니다. 픽셀 윤곽이 읽히도록 회전·블러를 제거했습니다. 잔잔하게 나타나는 구성이 커다란 회전·스프링 반동·계속 반복하는 효과보다 배경에 적합하다고 판단했습니다. `rememberSaveable`로 완료 상태를 보존하며 시스템 애니메이션 배율을 따릅니다.
+- 왼쪽: 강릉 안목해변으로 향하는 예시 경로, 목적지·도착 예정·남은 거리·잔량·주행 가능 거리. 지도는 Compose로 그린 UI 자리이며 실제 지도/내비게이션 SDK 화면이 아닙니다.
+- 오른쪽: 사진·제목·짧은 설명을 담은 추천 한 장. `다음 추천`으로 세 개의 예시를 순환하고, 카드별 `저장`을 토글합니다. 저장은 현재 작업의 복원 가능한 UI 상태이며 영구 보관 기능은 아닙니다.
+- 사진: 이 UI 미리보기를 위해 생성한 `drawable-nodpi/home_recommendation_coast.png`. 특정 실제 업소의 사진이 아니며 세 예시가 같은 이미지를 사용합니다.
+- 상단 `미리보기` 표시는 경로·차량 수치·추천이 샘플임을 나타냅니다. 실제 SDK 연결 세션은 기존 수명을 유지하지만 표시 데이터의 출처로 사용하지 않습니다.
+
+Navigation 3는 앱의 화면 이동을 담당합니다. About은 별도 페이지 대신 Home 위에 공통 `PleosPopup`으로 표시하며, 열림 상태를 MainNavigation에서 저장합니다. `GaneunjungApp`은 화면 조립, `HomeRoute`는 상태 연결, `HomeScreen`은 배치를 담당합니다. Home은 About 뒤에서도 구성과 추천 상태를 유지합니다. 이전 버전에서 저장한 About 목적지는 복원할 때 팝업으로 전환합니다.
+
+About의 앱 아이콘·이름·버전·소개에서 오픈소스 메뉴와 폰트 전문으로 이동해도 Dialog는 한 개만 유지하고 본문만 바꿉니다. `이전`과 시스템 Back은 폰트 → 라이선스 메뉴 → 소개 순서로 돌아가며, 소개에서 Back 또는 어느 페이지에서든 `닫기`를 누르면 팝업 전체를 닫습니다. 긴 본문을 스크롤해도 하단 버튼은 남습니다. 라이브러리 고지 목록·전문은 기존 Google OSS 별도 Activity를 사용합니다. 팝업의 현재 페이지는 Activity 재생성 후에도 복원합니다.
+
+LLM의 출력 범위와 장면별 카드 노출 정책은 실제 기능 연동 때 정합니다. 이번 UI 작업은 ADR 0001·0005의 판단·주행 제한 정책을 변경하지 않습니다.
 
 ## 기본 구조
 
@@ -120,8 +130,11 @@ ganeunjung/
 │       │   ├── data/pleos/PleosSession.kt
 │       │   └── ui/
 │       │       ├── GaneunjungApp.kt
-│       │       ├── cards/WelcomeCardMessages.kt
-│       │       ├── home/HomeViewModel.kt
+│       │       ├── navigation/                 # 화면 back stack와 About 열림 상태
+│       │       ├── about/AboutDialog.kt
+│       │       ├── notices/LicenseNoticeContent.kt
+│       │       ├── cards/                     # 기존 A2UI 환영 카드 기반
+│       │       ├── home/                      # Route, Screen, ViewModel, 독립 패널
 │       │       └── theme/GaneunjungTheme.kt
 │       └── res/
 ├── gradle/libs.versions.toml
@@ -137,12 +150,13 @@ ganeunjung/
 
 - `MainActivity`: Compose 진입점. 화면이 보일 때 SDK 세션을 시작하고, 가려지면 해제합니다.
 - `PleosSession`: Vehicle·NaviHelper 연결과 정리, 권한이 이미 허용된 경우의 FusedLocation 연결을 담당합니다. SDK별 초기화 실패를 따로 처리합니다. 위치 권한 요청, 신호 조회·구독, 차량 제어, 모의 GPS 주입은 하지 않습니다.
-- `HomeViewModel`: A2UI 메시지 처리와 카드 상태를 관리합니다. 앱이 조립한 로컬 환영 카드를 렌더링하며, 렌더링 오류 시 기본 Compose 텍스트를 표시합니다.
+- `HomeViewModel`: 샘플 추천 선택과 카드별 저장 상태를 SavedStateHandle로 관리합니다. 실제 SDK나 LLM 요청을 실행하지 않습니다.
+- `WelcomeCardViewModel`: 기존 A2UI 메시지 처리와 환영 카드 렌더러를 `ui/cards`에 보존합니다. 새 홈 미리보기에서는 사용하지 않습니다.
 - `WelcomeCardMessages`: A2UI v0.9.1 메시지를 조립합니다. 모델이 UI를 생성하지 않는 [ADR 0001](../docs/adr/0001-judgment-pipeline.md)을 따릅니다.
 - `GaneunjungTheme`: 공통 모듈의 `PleosTheme`을 감쌉니다. 원본 색상과 Material 역할을 분리하고, 주간·야간 색상·기본/강조 Asta Sans·모서리·모션을 공유합니다. 기존 A2UI 텍스트도 이 테마를 상속합니다.
 - `pleos:designsystem`: Vehicle·A2UI와 독립적인 Android 라이브러리입니다. 테마·공통 컴포넌트·화면용 글자와 간격을 제공하며, 폰트와 OFL 라이선스를 APK에 포함합니다. [모듈 안내](../pleos/designsystem/README.md)를 봅니다.
 
-현재 화면은 시작한 여정이 없는 상태만 보여 줍니다. 규칙 엔진, Jev 중계 서버, 여정·차량 데이터 모델, 경로 선택, 음성, 주행 중 화면 제한은 이후 기능에서 구현합니다. 주행 허용을 뜻하는 `distractionOptimized`는 선언하지 않았습니다. 기능을 추가할 때는 루트 [GLOSSARY](../GLOSSARY.md)와 [ADR](../docs/adr/)을 따릅니다.
+현재 화면은 출발 전 장면의 UI 미리보기입니다. 실제 지도 표시와 데이터 수집, 규칙 엔진, Jev 중계 서버, 경로 선택, 음성, 주행 중 화면 제한은 이후 기능에서 구현합니다. 주행 허용을 뜻하는 `distractionOptimized`는 선언하지 않았습니다. 기능을 추가할 때는 루트 [GLOSSARY](../GLOSSARY.md)와 [ADR](../docs/adr/)을 따릅니다.
 
 ## 릴리스 서명과 제출 APK
 

@@ -36,3 +36,11 @@
 - 샘플의 spacing, responsive layout, 추가 interaction, 임의 accent 사용은 데모 앱의 선택입니다. 위 표에 명시된 출처 수치와 구분해서 변경할 수 있습니다.
 
 2026-11-06 보완: 활성 Text Field·미선택 Checkbox·미선택 Switch의 경계는 `MaterialTheme.colorScheme.outline`을 사용합니다. 이는 기본 콘텐츠 표면에서 4.5:1 대비를 확보하기 위한 샘플의 역할 매핑이며, 원본 SVG의 모든 stroke 색을 그대로 재현한 결과로 주장하지 않습니다. 원본 팔레트와 Material 적용색의 차이는 [디자인 토큰](design-tokens.md)에 기록합니다.
+
+2026-11-07 보완: `PleosIconButton`은 앱에서 사용하는 아이콘 전용 동작을 공통 API로 제공합니다. 크기·모서리는 기존 `PleosControlSize`를, 기본 표면과 선택 표면은 기존 버튼 색상을 재사용합니다. `contentDescription`과 선택적 `selected` semantics를 제공하고 Material `Surface`의 클릭 상호작용을 사용합니다. 이 추가는 공식 Icon button 원본의 전체 상태·옵션을 새로 대조한 결과가 아니며, 전용 pressed·disabled·loading 시각을 구현했다고 주장하지 않습니다.
+
+## System Popup — 2026-11-07
+
+[공식 System Popup 가이드](https://document.pleos.ai/en/docs/connect/guide/docs-design/components/popups/system-popup)의 Root·Title·Description·Confirm/Cancel Action 구조, 사용자 Body, Large/Medium 및 Single/Vertical/Horizontal 버튼 배치를 확인했습니다. [크기 SVG](https://document.pleos.ai/assets/images/pop_size-f9d32156cd7f49791cef63ce50637d1a.svg)에는 Large 1200, Medium 760 폭이 명시되어 있습니다. 이 숫자를 Android dp 최대 폭으로 사용하는 것은 공통 모듈의 구현 선택입니다.
+
+`PleosPopup`은 앱 창 안에서 크기를 제한하는 Compose Dialog이며 공유 `backgroundPopup`·글꼴·32dp 모서리·버튼을 사용합니다. 원본 corner smoothing과 그림자는 근사하며, Header 아이콘·SubTitle의 독립 옵션은 제공하지 않습니다. 본문만 스크롤하고 제목·버튼을 고정하며, 좁은 창에서 자동으로 버튼을 세로 배치하는 동작을 추가했습니다. 기본 바깥 터치 닫기는 비활성화하고 Back/버튼 동작은 호출자가 정합니다. 가는중은 소개·고지 메뉴·폰트 전문을 같은 인스턴스의 본문으로 전환합니다. 네이티브 충전 설정 화면을 그대로 복제한 컴포넌트는 아닙니다.

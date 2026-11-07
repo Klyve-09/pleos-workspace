@@ -2,6 +2,64 @@
 
 현재 공통 디자인 소스는 저장소 루트의 `pleos/designsystem/`에 있으며, 가는중과 디자인 카탈로그가 `:pleos:designsystem`으로 함께 사용합니다. [공통 모듈 안내](../../pleos/designsystem/README.md)와 [ADR 0006](../../docs/adr/0006-shared-pleos-modules.md)을 봅니다. 아래의 이전 검증 기록에 나오는 `core:designsystem`과 AAR 경로는 당시 구조입니다.
 
+## About 공통 팝업·라이선스 전환 — 2026-11-07
+
+별도 About 페이지를 Home 위의 `AboutDialog`로 바꿨습니다. [Pleos System Popup 가이드](https://document.pleos.ai/en/docs/connect/guide/docs-design/components/popups/system-popup)를 바탕으로 `pleos/designsystem`에 `PleosPopup`을 추가하고, 제목·스크롤 본문·고정 하단 버튼을 공통으로 구성했습니다. Medium 최대 폭 760dp, Large 1200dp는 공식 SVG의 크기 표기를 Android dp로 해석한 값이며, 실제 앱 창보다 커지지 않습니다. 전체 가이드 구현 여부와 근거는 [컴포넌트 출처](../../pleos/designsystem/docs/component-sources.md)를 봅니다.
+
+소개 → 라이선스 목록 → 폰트 전문은 Dialog 한 개에서 본문만 교체합니다. `이전`·시스템 Back은 한 단계 돌아가고, `닫기`는 어느 단계에서도 팝업 전체를 닫습니다. 바깥 영역 터치로는 닫히지 않습니다. 라이브러리 고지 목록·전문은 기존 Google OSS Activity를 사용합니다. Home 추천 선택·저장 상태, Activity 재생성 후 팝업 열림·현재 단계 복원을 유지하며, 이전 버전 About 목적지도 복원 시 팝업으로 전환합니다.
+
+- 가는중 `:app:assembleDebug :app:lintDebug :app:assembleDebugAndroidTest :spotlessCheck` 성공. Lint 오류 0개, 기존 경고 33개입니다.
+- 디자인 카탈로그 `:app:assembleDebug :app:lintDebug` 성공. Lint 오류 0개, 기존 경고 2개·Hint 5개입니다. 공통 팝업의 크기·버튼 배치·긴 본문을 조작하는 예제를 추가했습니다.
+- Pleos Connect v2.1.0 / Android 14(API 34) 에뮬레이터에서 UI 테스트 **9개 통과**. Home 추천 상태·작은 창·재생성 복원, 폰트 원문 전체와 끝까지 스크롤, 단일 Dialog 유지, 단계별 Back·닫기·재열기, 실제 라이브러리 고지 표시를 검증했습니다.
+- 에뮬레이터의 한국어·영어 표시와 앱 영역 안의 팝업 배치를 확인했습니다. 팝업과 배경 어둡게 처리가 왼쪽 Driving view나 차량 시스템 바를 덮지 않습니다.
+- Galaxy Tab SM-T725N / Android 11(API 30)에 최종 Debug APK를 다시 설치했습니다. 가로·세로와 주간·야간 표시를 확인했고, 세로 야간의 긴 폰트 고지에서도 본문 스크롤과 하단 버튼을 사용할 수 있습니다. 검증 후 가로·주간 설정과 에뮬레이터 기본 앱 언어를 복원했습니다.
+
+검증은 두 기기의 기본 글꼴 배율에서 수행했습니다. 로그·원본 캡처는 `/tmp/ganeunjung-about-popup/`에 있습니다.
+
+![태블릿 About 공통 팝업 주간](screenshots/about-dialog-light.png)
+
+![태블릿 About 공통 팝업 야간](screenshots/about-dialog-dark.png)
+
+![태블릿 세로 야간 폰트 라이선스](screenshots/about-font-portrait-dark.png)
+
+## 시작 아이콘 제거·KLYVE 로고 통합 — 2026-11-07
+
+`Theme.Ganeunjung.Starting`의 아이콘을 `splash_transparent`로 바꾸고, 시작 창은 앱과 같은 주간·야간 배경색만 표시하도록 했습니다. 시스템 시작 창이 종료될 준비가 되면 즉시 제거합니다. 이전 아이콘 애니메이션 잔여 시간 대기·180ms 페이드·시스템 종료 콜백 대기 상태와 사용하지 않는 `SystemSplashExit.kt`, `splash_ganeunjung.xml`은 제거했습니다.
+
+브랜드 연출은 `AppSplashScreen`의 마크+KLYVE 가로 로고로 통일합니다. 기존 900ms 확대·2초 타임아웃·Activity 재생성 시 재생 방지·애니메이션 비활성화 시 Home 진입을 유지합니다. 앱이 준비되기 전 같은 색 배경이 잠깐 보일 수 있으며, 로고 표시와 Home 진입은 차량 런처의 시스템 시작 창 종료 콜백을 기다리지 않습니다.
+
+- `:app:assembleDebug :app:lintDebug :app:assembleDebugAndroidTest :spotlessCheck` 성공. Lint 오류 0개, 경고 33개입니다. 이전 32개 외에 시작 화면에서 사용하지 않게 된 생성 브랜드 리소스 `ic_klyve_splash`의 미사용 경고가 추가됐습니다.
+- Pleos Connect v2.1.0 / API 34 / arm64-v8a 에뮬레이터에서 기존 UI 테스트 **7개 통과**. Home·About·Activity 재생성과 추천 상태 복원·작은 창·라이선스 동작을 확인했습니다.
+- Galaxy Tab SM-T725N / Android 11(API 30)과 Pleos 에뮬레이터에서 Cold start를 주간·야간으로 녹화해 확인했습니다. 아이콘만 나오는 화면 없이 배경색 → 마크+KLYVE → Home으로 진행합니다. 태블릿은 변경 전 녹화와 비교했습니다.
+- 두 기기에서 `animator_duration_scale=0`으로 시작해 Home에 도달하는 것을 확인했습니다. 검증 중 앱 크래시 로그가 없었고, 주간 테마·애니메이션 배율 1.0을 복원한 뒤 최종 APK를 실행했습니다.
+- 최종 Debug APK를 태블릿에 다시 설치했습니다. 녹화·프레임·실행 로그는 `/tmp/ganeunjung-splash-single/`에 있습니다. 아래 이미지는 태블릿 녹화에서 추출한 전체 로고 화면입니다.
+
+검증 대상은 위 태블릿과 차량 에뮬레이터입니다. 일반 Android 12 이상 기기의 시스템 시작 창 전환을 별도 실기에서 검증한 결과는 아닙니다.
+
+![통합 KLYVE 시작 화면 주간](screenshots/single-splash-light.png)
+
+![통합 KLYVE 시작 화면 야간](screenshots/single-splash-dark.png)
+
+## Home UI 미리보기·Navigation — 2026-11-07
+
+Home을 왼쪽 지도·차량 정보 패널과 오른쪽 사진 중심 추천 카드로 재구성했습니다. Figma의 1682×1210 프레임에 있는 헤더, 바깥 여백 32dp와 구역 간격 40dp, Pleos 색상·글꼴·모서리를 사용합니다. 넓고 높은 가로 창은 2단, 작은 창과 세로 창은 스크롤 가능한 세로 구성입니다. 소개 버튼은 Navigation 3으로 About을 열고, 라이선스는 About에서 기존 창으로 진입합니다.
+
+이번 범위는 UI/UX입니다. 지도는 실제 지리 데이터 없이 Compose로 그린 예시이며 경로·차량 수치·추천 세 개는 샘플입니다. 추천 사진은 이 미리보기를 위해 생성한 이미지 한 장을 공유합니다. SDK 세션 연결 수명은 유지하지만 화면 데이터로 연결하지 않았습니다. LLM 요청·실제 지도 SDK·추천 판단·주행 상태별 노출 정책은 구현하지 않았고 ADR 0001·0005도 변경하지 않았습니다.
+
+`GaneunjungApp`은 Navigation 연결, `HomeRoute`는 상태 수집, `HomeScreen`은 패널 배치를 담당합니다. `HomeViewModel`은 추천 선택과 카드별 저장 상태를 단일 상태로 갱신하고 SavedStateHandle에 복원 값을 보관합니다. 기존 A2UI 환영 카드 처리기는 `ui/cards/WelcomeCardViewModel.kt`로 옮겨 보존했습니다. 소개용 공통 `PleosIconButton`과 디자인 카탈로그 예제도 추가했습니다.
+
+- `:app:assembleDebug :app:lintDebug :app:assembleDebugAndroidTest :spotlessCheck` 성공. Lint 오류 0개, 경고 32개입니다. 유지한 SDK·라이브러리 버전 안내, 공유 브랜드 미사용 리소스와 기존 설정 관련 경고가 포함됩니다.
+- 디자인 카탈로그 `:app:assembleDebug :app:lintDebug` 성공. Lint 오류 0개, 경고 2개와 힌트 5개입니다.
+- Pleos Connect v2.1.0 / API 34 / arm64-v8a 에뮬레이터에서 UI 테스트 **7개 통과**: 홈 패널·공통 Asta Sans, 추천 전환과 카드별 저장, 시스템 Back, About에서 Activity 재생성 후 복원, 628×855dp 구성의 스크롤·조작, 폰트 고지 원문·스크롤과 라이브러리 고지 접근을 검증했습니다.
+- 처음에는 빠르게 다음 추천·저장을 누르면 분리된 Flow의 조합 시점 때문에 저장 표시 검증이 실패했습니다. 샘플 상태를 단일 StateFlow로 동기 갱신하도록 바꾸고 같은 검증을 통과했습니다.
+- 실제 1682×1210dp 앱 창에서 한국어 주간·야간과 영어 배치를 확인했습니다. 추천 변경 시 카드 내부 스크롤은 위로 돌아가며, About 왕복 시 기존 선택·저장 상태가 유지됩니다. 검증 후 에뮬레이터의 주간 테마와 기본 앱 언어를 복원했습니다.
+
+작은 창 검증은 같은 에뮬레이터 안에서 Compose 콘텐츠를 628×855dp로 제한해 수행했습니다. 별도 물리 디스플레이·실차·모든 글꼴 배율을 확인한 결과는 아닙니다. APK는 `app/build/outputs/apk/debug/app-debug.apk`, 로그는 `/tmp/ganeunjung-home-final-build.log`, `/tmp/ganeunjung-home-final-tests.log`, `/tmp/ganeunjung-home-catalog-build.log`에 있습니다.
+
+![Home 미리보기 주간](screenshots/home-preview-light.png)
+
+![Home 미리보기 야간](screenshots/home-preview-dark.png)
+
 ## 가로형 klyve 스플래시 — 2026-11-07
 
 `AppSplashScreen`을 마크와 `KLYVE` 글자가 함께 있는 가로형 로고로 변경했습니다. `lockup.svg`·`lockup-light.svg`에서 생성한 공유 VectorDrawable을 사용하고, 밝은 배경에는 `#131417`, 어두운 배경에는 `#FFFFFF`로 표시합니다. 58:16 비율과 창 크기에 맞춘 최대 580dp 폭을 적용합니다.

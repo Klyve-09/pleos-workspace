@@ -25,7 +25,7 @@ import androidx.compose.ui.unit.dp
 import dev.pleosws.ganeunjung.R
 import kotlinx.coroutines.withTimeoutOrNull
 
-/** Full klyve lockup for older Android versions and embedded hosts. */
+/** The single branded launch screen on every supported Android version and embedded host. */
 @Composable
 internal fun AppSplashScreen(animate: Boolean, onFinished: () -> Unit) {
     val finish by rememberUpdatedState(onFinished)

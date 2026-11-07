@@ -1,66 +1,38 @@
 package dev.pleosws.ganeunjung.ui.home
 
-import androidx.a2ui.compose.runtime.A2uiMessageParser
-import androidx.a2ui.compose.ui.A2uiMessageProcessor
-import androidx.a2ui.model.catalog.functions.A2uiLocaleProvider
-import androidx.a2ui.model.processor.processInput
-import androidx.a2ui.model.protocol.A2uiClientErrorMessage
-import androidx.compose.material3.a2ui.catalog.MaterialA2uiBasicCatalogV1Defaults
-import androidx.compose.material3.a2ui.catalog.materialA2uiBasicCatalogV1
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.viewModelScope
-import dev.pleosws.ganeunjung.ui.cards.WelcomeCardMessages
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.launch
-import timber.log.Timber
 
-class HomeViewModel : ViewModel() {
-    // The initial catalog is text-only. Media and external URL actions are not used by our cards.
-    private val catalog = materialA2uiBasicCatalogV1(
-        image = MaterialA2uiBasicCatalogV1Defaults.image { _, _, _, _, _ -> },
-        video = MaterialA2uiBasicCatalogV1Defaults.video { _, _, _ -> },
-        audioPlayer = MaterialA2uiBasicCatalogV1Defaults.audioPlayer { _, _, _, _ -> },
-        urlOpener = {},
-        messageFormatter = { pattern, _, _ -> pattern },
-        localeProvider = A2uiLocaleProvider.Default,
+/** Local UI preview only. SDK data and recommendation generation are separate integration work. */
+class HomeViewModel(private val savedState: SavedStateHandle) : ViewModel() {
+    private val state = MutableStateFlow(
+        HomeUiState(
+            recommendationIndex = (savedState.get<Int>("recommendationIndex") ?: 0)
+                .mod(HomePreviewCards.size),
+            savedRecommendationIds = savedState.get<ArrayList<String>>("savedRecommendationIds")
+                ?.toSet().orEmpty(),
+        ),
     )
-    private val processor = A2uiMessageProcessor(catalogs = listOf(catalog))
-    private val parser = A2uiMessageParser()
-    private val _hasRenderingError = MutableStateFlow(false)
+    val uiState = state.asStateFlow()
 
-    val surfaces = processor.activeSurfaces
-    val hasRenderingError = _hasRenderingError.asStateFlow()
+    fun nextRecommendation() {
+        val nextIndex = (state.value.recommendationIndex + 1).mod(HomePreviewCards.size)
+        updateState(state.value.copy(recommendationIndex = nextIndex))
+    }
 
-    init {
-        viewModelScope.launch(Dispatchers.Default) { processor.collectMessages() }
-        viewModelScope.launch {
-            processor.outboundEvents.collect { message ->
-                if (message is A2uiClientErrorMessage) {
-                    Timber.tag(TAG).e("Card rendering failed.")
-                    _hasRenderingError.value = true
-                }
-            }
+    fun toggleSavedRecommendation() {
+        val current = state.value
+        val saved = current.savedRecommendationIds.toMutableSet().apply {
+            if (!add(current.recommendation.id)) remove(current.recommendation.id)
         }
-        processMessage(WelcomeCardMessages.createSurface())
+        updateState(current.copy(savedRecommendationIds = saved))
     }
 
-    // Compose supplies localized text again when the app language changes.
-    fun updateWelcomeText(title: String, body: String) {
-        processMessage(WelcomeCardMessages.updateText(title, body))
-    }
-
-    private fun processMessage(message: String) {
-        runCatching {
-            processor.processInput(parser, message)
-        }.onFailure {
-            Timber.tag(TAG).e(it, "Could not prepare the welcome card.")
-            _hasRenderingError.value = true
-        }
-    }
-
-    private companion object {
-        const val TAG = "GaneunjungCards"
+    private fun updateState(next: HomeUiState) {
+        savedState["recommendationIndex"] = next.recommendationIndex
+        savedState["savedRecommendationIds"] = ArrayList(next.savedRecommendationIds)
+        state.value = next
     }
 }

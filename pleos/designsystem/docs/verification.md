@@ -1,15 +1,23 @@
-# 공통 디자인 라이브러리 통합 검증 — 2026-11-07
+# 공통 디자인 검증
+
+## System Popup — 2026-11-07
+
+`PleosPopup`을 추가하고 가는중의 About과 디자인 카탈로그에서 같은 소스를 사용합니다. Medium·Large 최대 폭, 제목·스크롤 본문·고정 버튼, 단일·가로·세로 동작 배치를 제공합니다. 구현 범위와 공식 가이드 근거는 [컴포넌트 출처](component-sources.md)를 봅니다.
+
+두 소비 앱의 `:app:assembleDebug :app:lintDebug`가 성공했습니다. 앱 Lint 오류는 모두 0개이며, 가는중은 기존 경고 33개, 카탈로그는 기존 경고 2개·Hint 5개입니다. 가는중의 Pleos 에뮬레이터 UI 테스트 9개에서 단일 Dialog 유지·단계 전환·본문 끝까지 스크롤·복원을 확인했고, 태블릿 가로·세로 및 주간·야간 표시도 확인했습니다. 상세 명령과 범위는 [가는중 검증 기록](../../../ganeunjung/docs/verification.md)과 [카탈로그 검증 기록](../../../sample/pleos-compose-design-sample/docs/verification.md)을 봅니다.
+
+## 공통 디자인 라이브러리 통합 — 2026-11-07
 
 가는중의 `core/designsystem`과 디자인 샘플의 `pleos-ui`를 저장소 루트의 `pleos/designsystem`으로 통합했습니다. 두 Gradle 프로젝트는 같은 소스를 `:pleos:designsystem`으로 사용하며, 빌드 결과물은 각 프로젝트의 `build/pleos/designsystem/`에 분리합니다.
 
-## 변경 범위
+### 변경 범위
 
 - 중복 테마·색상·폰트·OFL 원문·색상 대비 테스트를 한 벌로 합쳤습니다. 샘플의 공통 컴포넌트 9개 Kotlin 파일은 패키지를 `dev.pleosws.designsystem`으로 바꾸어 옮겼으며, 패키지 변경을 제외한 소스가 기존과 같음을 확인했습니다.
 - 카탈로그의 화면용 글자·간격 복사본을 제거하고 `PleosTextStyles`·`PleosSpacing`을 직접 사용합니다. 카탈로그 전용 크기·메뉴 폭·반응형 분기점은 샘플 앱에서 관리합니다.
 - 디자인 토큰·컴포넌트 출처·구현 현황과 수정하지 않은 Figma 참고 원본을 공통 모듈로 모았습니다. 폰트·OFL·Figma 파일이 이관 전과 바이트 단위로 같음을 확인했습니다.
 - Vehicle·A2UI와 가는중의 추천 기능은 공통 디자인 모듈의 의존성에 포함하지 않았습니다.
 
-## 빌드와 자동 검증
+### 빌드와 자동 검증
 
 저장소 루트에서 `source scripts/env.sh`로 JDK·SDK를 설정한 뒤 다음 명령을 실행했습니다.
 
@@ -39,7 +47,7 @@ UI 테스트는 Pleos Connect v2.1.0 / Android 14(API 34) / 2560×1440 / density
 
 앱 Lint 항목은 기존의 target API·빌드 도구/의존성 버전·속성 호환성·백업 설정·상태 boxing 안내입니다. 이관한 Slider와 샘플의 Clipboard·Compose 테스트 API, Gradle에서도 기존 폐기 예정 API 안내가 출력되며 이번 구조 변경에서는 해당 API를 교체하지 않았습니다.
 
-## APK·AAR와 실제 실행
+### APK·AAR와 실제 실행
 
 - 두 앱의 debug APK와 각 빌드가 생성한 AAR에 Asta Sans가 정확히 한 번 포함되고, 폰트·OFL 내용이 공통 원본과 일치하는 것을 ZIP 엔트리와 바이트 비교로 확인했습니다.
 - 두 최종 APK를 같은 Pleos 에뮬레이터에 설치·실행하고 가는중 시작 화면과 샘플 카탈로그의 제목·본문·검색·목록을 확인했습니다. 테스트가 저장한 일반 카탈로그와 큰 글꼴의 좁은 버튼 상세 화면도 확인했습니다. 검증 후 가는중을 화면에 남겼습니다.

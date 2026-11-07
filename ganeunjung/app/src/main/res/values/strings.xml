@@ -11,4 +11,8 @@
     <string name="font_license">Asta Sans font license</string>
     <string name="font_license_unavailable">The font license could not be opened. Close this window and try again.</string>
     <string name="close_notice">Close</string>
+    <string name="about_title">About</string>
+    <string name="about_previous">Previous</string>
+    <string name="about_version">Version %1$s</string>
+    <string name="about_description">A vehicle app that recommends content for your journey, from trips to your daily commute.</string>
 </resources>

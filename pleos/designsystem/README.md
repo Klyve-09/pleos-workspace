@@ -7,11 +7,15 @@
 - `PleosColorScheme.kt`: Material 색상 역할과 콘텐츠 대비 보정.
 - `PleosTheme.kt`: Asta Sans, 기본·강조 Typography, 16/24/32dp 모서리, standard 모션.
 - `PleosPresentation.kt`: 설정 앱과 비교해 보완한 화면용 글자 스타일(`PleosTextStyles`)과 간격(`PleosSpacing`).
-- `components/`: 버튼·토글 버튼·슬라이더·텍스트 필드·패널·체크박스·스위치·탭과 공통 컨트롤 크기. 가이드 반영 범위와 Material 어댑터의 차이는 [컴포넌트 출처](docs/component-sources.md)와 [컴포넌트 구현 현황](docs/component-catalog.md)를 봅니다.
+- `components/`: 버튼·아이콘 버튼·토글 버튼·슬라이더·텍스트 필드·패널·팝업·체크박스·스위치·탭과 공통 컨트롤 크기. 가이드 반영 범위와 Material 어댑터의 차이는 [컴포넌트 출처](docs/component-sources.md)와 [컴포넌트 구현 현황](docs/component-catalog.md)를 봅니다.
 - `res/font`와 `assets/licenses`: 앱에서 옮긴 동일한 Asta Sans와 OFL 원문. APK의 라이선스 경로는 `assets/licenses/AstaSans-OFL.txt`입니다.
 - `design/`: [공식 다운로드 Figma 원본](design/Pleos_Connect_design_assets_215.fig)을 수정 없이 보관합니다. Figma에서 Import해 코드와 비교할 수 있으며, 디자인 자료의 권리는 원저작자에게 있습니다.
 
 앱의 `GaneunjungTheme`과 디자인 카탈로그는 같은 `PleosTheme`을 사용합니다. 기존 Material A2UI 텍스트는 이 테마를 상속합니다. 공통 컴포넌트를 추가하는 것만으로 A2UI 렌더러가 바뀌지는 않으며, 개별 Pleos 컴포넌트의 A2UI 연결은 이후 단계에서 추가합니다.
+
+`PleosIconButton`은 소개·돌아가기·저장 같은 아이콘 전용 동작에 사용합니다. `contentDescription`으로 동작 이름을 제공하고 내부 아이콘의 설명은 `null`로 두어 중복 읽기를 피합니다. `PleosControlSize`의 100/80/64dp 크기와 선택적 `selected` 상태를 지원하며, 디자인 카탈로그의 Actions → Icon button에서 크기와 선택·클릭 동작을 확인할 수 있습니다. 비활성화·로딩 API는 아직 제공하지 않습니다.
+
+`PleosPopup`은 System Popup 가이드에 대응하는 앱 내부 모달입니다. 제목·선택 설명·스크롤 본문·고정 하단 버튼을 제공하며 Medium 760dp / Large 1200dp 최대 폭을 현재 앱 창에 맞춰 줄입니다. 한 개 또는 두 개 버튼과 가로·세로·자동 배치를 지원합니다. 제목과 하단 버튼은 본문 스크롤에 포함하지 않습니다. 바깥 터치로 닫히지 않으며 닫기 버튼과 시스템 Back의 동작은 호출자가 정합니다. 같은 팝업 안에서 본문만 전환하면 정보 페이지를 중첩 없이 구성할 수 있습니다. 카탈로그의 Popups → System Popup에서 확인할 수 있습니다.
 
 ## 화면용 글자와 간격
 

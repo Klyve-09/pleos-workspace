@@ -6,6 +6,7 @@ import org.gradle.api.artifacts.component.ModuleComponentIdentifier
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.spdx.sbom)
     alias(libs.plugins.google.oss.licenses)
 }
@@ -96,6 +97,10 @@ dependencies {
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
+    implementation(libs.androidx.lifecycle.viewmodel.navigation3)
+    implementation(libs.androidx.navigation3.runtime)
+    implementation(libs.androidx.navigation3.ui)
+    implementation(libs.kotlinx.serialization.core)
     implementation(libs.androidx.compose.material3)
     implementation(libs.a2ui.compose.runtime)
     implementation(libs.a2ui.compose.ui)
