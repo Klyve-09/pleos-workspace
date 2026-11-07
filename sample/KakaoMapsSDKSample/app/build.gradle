@@ -15,7 +15,7 @@ android {
 
     defaultConfig {
         applicationId "com.kakao.maps.open.android"
-        minSdk 26
+        minSdk 28
         targetSdk 33
         versionCode 1
         versionName "1.0"
@@ -56,5 +56,6 @@ dependencies {
         // KMLocation publishes a test-only dependency as a runtime dependency.
         exclude group: 'androidx.test.ext', module: 'junit-ktx'
     }
-    implementation 'ai.pleos.playground:FusedLocation:1.1.3'
+    implementation project(':pleos:location')
+    implementation project(':pleos:kakaonavi')
 }

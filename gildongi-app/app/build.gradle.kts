@@ -17,6 +17,10 @@ val signingProperties = Properties().apply {
     if (signingPropertiesFile.isFile) signingPropertiesFile.inputStream().use(::load)
 }
 val hasReleaseSigning = signingPropertiesFile.isFile
+val localProperties = Properties().apply {
+    rootProject.file("local.properties").takeIf { it.isFile }?.inputStream()?.use(::load)
+}
+val kakaoNativeAppKey = localProperties.getProperty("kakao.nativeAppKey", "")
 val jevRelayUrl = providers.gradleProperty("gildongi.jevRelayUrl").orElse("").get()
 require(
     jevRelayUrl.isEmpty() ||
@@ -38,6 +42,7 @@ android {
         versionName = "0.1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("String", "JEV_RELAY_URL", "\"\"")
+        buildConfigField("String", "KAKAO_NATIVE_APP_KEY", JsonOutput.toJson(kakaoNativeAppKey))
     }
 
     if (hasReleaseSigning) {
@@ -121,7 +126,11 @@ dependencies {
     implementation(project(":pleos:tts"))
     implementation(project(":pleos:stt"))
     implementation(libs.pleos.navi.helper)
-    implementation(libs.pleos.fused.location)
+    implementation(project(":pleos:location"))
+    implementation(project(":pleos:kakaonavi"))
+    implementation("com.kakaomobility.knsdk:knsdk:1.12.8-hotfix05") {
+        exclude(group = "androidx.test.ext", module = "junit-ktx")
+    }
     implementation(libs.timber)
     implementation(libs.google.oss.licenses)
     "diagnosticsImplementation"(libs.leakcanary)

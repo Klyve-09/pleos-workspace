@@ -1,5 +1,19 @@
 # 공통 디자인 기반 검증
 
+## Pleos 위치·카카오 지도 공통 모듈 — 2026-11-07
+
+`pleos/location`과 `pleos/kakaonavi`를 추가하고 길동이앱과 FusedLocation·Kakao 샘플에 연결했습니다. Home 좌측의 Canvas 예시를 실제 KNMapView로 교체했습니다. 목적지 선택·좌표 입력, 경로 탐색·회전 안내·남은 거리와 시간·전체 경로·현재 위치·종료를 연결했습니다. 새 유효 Gleo 이동 상황은 이전 경로를 지우고 현재 위치 지도를 유지합니다. 화면 이탈은 안내와 위치 구독을 종료합니다. 범위는 [ADR 0009](../../docs/adr/0009-shared-location-and-kakao-navigation.md)를 봅니다.
+
+검증 결과:
+
+- 길동이앱, Kakao 샘플, FusedLocation 샘플의 `assembleDebug`·`lintDebug` 통과. 길동이앱 `spotlessCheck` 통과.
+- 차량 화면 판단 단위 테스트 4개, 위치 유효성·캐시 신선도 테스트 2개, 목적지 좌표 검증 테스트 1개 통과.
+- Pleos Connect v2.1.0 / Android 14 / arm64 / 사용자 10에서 실제 카카오 지도와 Pleos 현재 위치 표시를 확인했습니다.
+- `NavigationIntegrationTest` 1개 통과: 서울역 선택 후 실제 Kakao 경로·안내 수치 수신, 새 Gleo Intent 뒤 이전 목적지·경로 제거와 지도 유지, Activity 재생성 뒤 지도·이동 상황 복원. 실제 Gleo 음성 해석 시험과 구분합니다.
+- 최초 화면의 고정 지도 높이로 목적지 버튼이 밀리는 문제를 수정했습니다. 재생성 테스트의 최초 실행 Intent와 Gleo Intent 불일치로 ActivityScenario가 이벤트를 무시한 문제는 동일 Intent 필터로 시험해 해결했습니다.
+
+실행 로그는 Git 제외 `logs/gildongi-navigation/`, 빌드 로그는 로컬 `/tmp/gildongi-*-build.log`에 있습니다. 키는 Git 제외 local.properties에 설정했으며 커밋하지 않습니다. 사용자 요청에 따라 에뮬레이터 GPS 추가 시연 설정과 두 샘플의 추가 실행 시험은 후속으로 남기고 구현·빌드 결과를 main에 커밋합니다. x86_64·실차 측위·백그라운드 안내·Kakao 음성/차로/안전 운행 UI는 이번 실행 검증 범위 밖입니다.
+
 현재 앱은 `길동이앱` / `Gildongi App`, 패키지는 `dev.klyves.pleos.gildongi`, 프로젝트·폴더는 `gildongi-app`, Gleo 호출 이름은 `길동이`입니다. 이름 변경 이전의 검증 기록에 나오는 앱 이름·패키지·로그·명령·화면은 당시 값을 보존합니다. 현재 실행 명령은 [앱 안내](../README.md)를 봅니다.
 
 ## 길동이앱 이름·프로젝트 변경 — 2026-11-07

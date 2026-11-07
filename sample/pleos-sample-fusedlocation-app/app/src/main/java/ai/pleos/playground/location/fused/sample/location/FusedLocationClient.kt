@@ -1,8 +1,6 @@
 package ai.pleos.playground.location.fused.sample.location
 
-import ai.pleos.playground.location.fused.FusedLocation
-import ai.pleos.playground.location.fused.listener.FusedLocationListener
-import ai.pleos.playground.location.fused.listener.ProximityAlertListener
+import dev.klyves.pleos.location.PleosLocationClient
 import ai.pleos.playground.location.fused.model.ProximityAlertEvent
 import ai.pleos.playground.location.fused.model.ProximityAlertRequest
 import ai.pleos.playground.location.fused.model.LocationData
@@ -28,7 +26,16 @@ class FusedLocationClient(
         fun onProximityAlertError(exception: Exception)
     }
 
-    private val fusedLocation = FusedLocation(context.applicationContext)
+    private val fusedLocation = PleosLocationClient(
+        context.applicationContext,
+        object : PleosLocationClient.Listener {
+            override fun onLocationChanged(location: LocationData?) = callback.onLocationChanged(location)
+            override fun onError(error: Exception) = callback.onError(error)
+            override fun onProximityAlertRegistered(alertId: String) = callback.onProximityAlertRegistered(alertId)
+            override fun onProximityTransition(event: ProximityAlertEvent) = callback.onProximityTransition(event)
+            override fun onProximityAlertError(error: Exception) = callback.onProximityAlertError(error)
+        },
+    )
     private val locationManager =
         context.applicationContext.getSystemService(Context.LOCATION_SERVICE) as LocationManager
     private var isInitialized = false
@@ -36,30 +43,6 @@ class FusedLocationClient(
     private var isMockProviderReady = false
     private val mockProviderMarker =
         File(context.applicationContext.noBackupFilesDir, "mock-gps-provider")
-
-    private val listener = object : FusedLocationListener {
-        override fun onChanged(location: LocationData?) {
-            callback.onLocationChanged(location)
-        }
-
-        override fun onError(exception: Exception) {
-            callback.onError(exception)
-        }
-    }
-
-    private val proximityAlertListener = object : ProximityAlertListener {
-        override fun onRegistered(alertId: String) {
-            callback.onProximityAlertRegistered(alertId)
-        }
-
-        override fun onTransition(event: ProximityAlertEvent) {
-            callback.onProximityTransition(event)
-        }
-
-        override fun onError(exception: Exception) {
-            callback.onProximityAlertError(exception)
-        }
-    }
 
     fun isSupported(): Boolean {
         return fusedLocation.isSupported().also {
@@ -71,7 +54,7 @@ class FusedLocationClient(
         if (isInitialized) return
 
         removeMockProvider()
-        fusedLocation.initialize()
+        check(fusedLocation.initialize()) { "FusedLocation initialization is unavailable." }
         isInitialized = true
     }
 
@@ -79,25 +62,25 @@ class FusedLocationClient(
         check(isInitialized) { "FusedLocationClient must be initialized before use." }
         if (isSubscribed) return
 
-        fusedLocation.registerFusedLocationCallback(listener)
+        fusedLocation.startUpdates()
         isSubscribed = true
     }
 
     fun stopUpdates() {
         if (!isSubscribed) return
 
-        fusedLocation.unregisterFusedLocationCallback(listener)
+        fusedLocation.stopUpdates()
         isSubscribed = false
     }
 
     fun getLastKnownLocation() {
         check(isInitialized) { "FusedLocationClient must be initialized before use." }
-        fusedLocation.getLastKnownLocation(listener)
+        fusedLocation.getLastKnownLocation()
     }
 
     fun addProximityAlert(request: ProximityAlertRequest) {
         check(isInitialized) { "FusedLocationClient must be initialized before use." }
-        fusedLocation.addProximityAlert(request, proximityAlertListener)
+        fusedLocation.addProximityAlert(request)
     }
 
     fun removeProximityAlert(alertId: String) {

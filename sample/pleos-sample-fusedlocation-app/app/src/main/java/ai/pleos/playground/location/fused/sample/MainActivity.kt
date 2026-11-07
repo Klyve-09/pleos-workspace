@@ -65,6 +65,18 @@ class MainActivity : ComponentActivity() {
             FUSED_LOCATION_PERMISSION_NAME
         ) == PackageManager.PERMISSION_GRANTED
 
+    override fun onStart() {
+        super.onStart()
+        if (hasFusedLocationPermission() && viewModel.checkSupported()) {
+            viewModel.onPermissionResult(true)
+        }
+    }
+
+    override fun onStop() {
+        viewModel.onBackground()
+        super.onStop()
+    }
+
     companion object {
         private const val FUSED_LOCATION_PERMISSION_NAME =
             "pleos.car.permission.FUSED_LOCATION"

@@ -4,6 +4,8 @@
 
 제출용 메인 프로젝트는 `gildongi-app/`, 앱 모듈은 `gildongi-app/app/`입니다. Android Studio에서 `gildongi-app/`을 엽니다. 프로젝트 구조와 릴리스 서명·APK 내보내기는 [메인 프로젝트 안내](../gildongi-app/README.md)를 봅니다.
 
+Home 지도를 사용하려면 Git 제외 `gildongi-app/local.properties`에 `kakao.nativeAppKey=발급받은_네이티브_앱_키`를 설정하고 앱 패키지·서명의 키 해시를 Kakao에 등록합니다. 앱의 **위치 사용 허용**에서 정확한 Android 위치와 Pleos 위치 권한을 허용합니다. 지도·길안내 실행 확인은 arm64 Pleos Connect 에뮬레이터에서 진행했습니다. 실제 위치 재생을 위한 GPS 시연 설정은 별도이며, 국내 좌표를 사용해야 합니다.
+
 ```sh
 # 저장소 루트에서 실행
 ./gildongi-app/gradlew -p gildongi-app :app:assembleDebug :app:lintDebug

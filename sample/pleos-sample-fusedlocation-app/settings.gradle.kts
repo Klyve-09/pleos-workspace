@@ -23,3 +23,6 @@ dependencyResolutionManagement {
 
 rootProject.name = "FusedLocationSampleApp"
 include(":app")
+include(":pleos:location")
+project(":pleos").projectDir = file("../../pleos")
+project(":pleos:location").projectDir = file("../../pleos/location")

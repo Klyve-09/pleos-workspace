@@ -23,7 +23,7 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 adb shell am start -n dev.klyves.pleos.gildongi/.MainActivity
 ```
 
-실행 대상은 Pleos Connect v2.1.0(API 34) 에뮬레이터입니다. `compileSdk 37.1`은 A2UI의 빌드 요구사항이며, `minSdk 28`과 `targetSdk 35`는 별도로 유지합니다. APK에 ABI 필터를 두지 않아 arm64와 x86_64 에뮬레이터에서 같은 앱 코드를 사용합니다.
+실행 대상은 Pleos Connect v2.1.0(API 34) 에뮬레이터입니다. `compileSdk 37.1`은 A2UI의 빌드 요구사항이며, `minSdk 28`과 `targetSdk 35`는 별도로 유지합니다. APK에 ABI 필터를 두지 않습니다. Kakao 지도·안내 실행 검증은 arm64 Pleos 에뮬레이터에서 수행하며 x86_64는 별도 검증 대상입니다.
 
 디자인 기반은 길동이앱과 디자인 카탈로그가 공유하는 `pleos:designsystem`입니다. Compose BOM 2026.09.00과 Material 3 1.5.0-rc01을 사용하며, `MaterialExpressiveTheme`에 원본 팔레트·대비 보정·Asta Sans·모서리·standard 모션을 연결합니다. Material 3 RC는 안정 버전과 구분합니다.
 
@@ -118,14 +118,14 @@ SPDX 플러그인은 `debugRuntimeClasspath`를 대상으로 SBOM을 생성합�
 
 홈 제목은 `[길동이앱 아이콘] 길동이앱` 순서로 표시합니다. 기존 런처 벡터 `ic_launcher`를 56dp 크기로 재사용하고, 제목과 16dp 간격으로 세로 중앙을 맞춥니다. 아이콘은 원래 색을 유지하며 앱 이름과 중복해서 읽지 않도록 접근성 설명을 생략합니다.
 
-## Home UI 미리보기와 화면 이동
+## Home 지도·추천과 화면 이동
 
 Figma의 HomeScreen에서 상단 헤더·32dp 바깥 여백·40dp 구역 간격·좌우 패널 구성을 가져오고, 실제 길동이앱 용도에 맞게 내용을 나눕니다. 넓은 창은 왼쪽 `JourneyContextPanel`과 오른쪽 `RecommendationPanel`, 좁은 창은 스크롤 가능한 세로 구성입니다. 기존 `HomeBackground` 워터마크는 새 홈에 배치하지 않습니다.
 
-- 왼쪽: 강릉 안목해변으로 향하는 예시 경로, 목적지·도착 예정·남은 거리. 지도는 Compose로 그린 UI 자리이며 실제 지도/내비게이션 SDK 화면이 아닙니다.
+- 왼쪽: Pleos 차량 위치를 받는 실제 Kakao 지도와 길안내입니다. 확인된 정차 중 명시적으로 목적지를 선택한 뒤 안내를 시작합니다. 남은 거리·시간·회전 안내는 같은 Kakao 경로에서 가져옵니다.
 - 오른쪽: 사진·제목·짧은 설명을 담은 추천 한 장. `다음 추천`으로 세 개의 예시를 순환하고, 카드별 `저장`을 토글합니다. 저장은 현재 작업의 복원 가능한 UI 상태이며 영구 보관 기능은 아닙니다.
 - 사진: 이 UI 미리보기를 위해 생성한 `drawable-nodpi/home_recommendation_coast.png`. 특정 실제 업소의 사진이 아니며 세 예시가 같은 이미지를 사용합니다.
-- 상단 `미리보기` 표시는 경로·장소 추천이 예시임을 나타냅니다. 별도 차량 상태 줄의 잔량·주행 가능 거리는 실제 SDK 수신값이며 예시 차량 수치는 제거했습니다.
+- 상단 `추천 미리보기`는 오른쪽 장소 추천이 예시임을 나타냅니다. 지도와 차량 상태 줄의 수치는 실제 SDK 수신값입니다.
 
 Navigation 3는 앱의 화면 이동을 담당합니다. About은 별도 페이지 대신 Home 위에 공통 `PleosPopup`으로 표시하며, 열림 상태를 MainNavigation에서 저장합니다. `GildongiApp`은 화면 조립, `HomeRoute`는 상태 연결, `HomeScreen`은 배치를 담당합니다. Home은 About 뒤에서도 구성과 추천 상태를 유지합니다. 이전 버전에서 저장한 About 목적지는 복원할 때 팝업으로 전환합니다.
 
@@ -172,7 +172,15 @@ gildongi-app/
 - `GildongiTheme`: 공통 모듈의 `PleosTheme`을 감쌉니다. 원본 색상과 Material 역할을 분리하고, 주간·야간 색상·기본/강조 Asta Sans·모서리·모션을 공유합니다. 기존 A2UI 텍스트도 이 테마를 상속합니다.
 - `pleos:designsystem`: Vehicle·A2UI와 독립적인 Android 라이브러리입니다. 테마·공통 컴포넌트·화면용 글자와 간격을 제공하며, 폰트와 OFL 라이선스를 APK에 포함합니다. [모듈 안내](../pleos/designsystem/README.md)를 봅니다.
 
-차량 데이터와 음성은 `pleos:vehicle`, `pleos:tts`, `pleos:stt`로 연결합니다. `distractionOptimized`를 선언하며, 차속·기어·플랫폼 UX 제한이 확인된 P·0km/h에서만 전체 카드를 표시합니다. D·0km/h는 신호 대기로 구분하고, 이동·권한 부족·수신 오류·오래된 차속은 제한 화면을 유지합니다. 실제 장소 추천·규칙 엔진·경로 선택은 후속 범위입니다. [ADR 0008](../docs/adr/0008-vehicle-signals-and-speech-integration.md)을 참고하세요.
+차량 데이터와 음성은 `pleos:vehicle`, `pleos:tts`, `pleos:stt`로 연결합니다. `distractionOptimized`를 선언하며, 차속·기어·플랫폼 UX 제한이 확인된 P·0km/h에서만 전체 카드와 지도 조작을 제공합니다. D·0km/h는 신호 대기로 구분하고, 이동·권한 부족·수신 오류·오래된 차속은 지도·안내만 읽기 전용으로 유지합니다. 실제 장소 추천·규칙 엔진은 후속 범위입니다. [ADR 0008](../docs/adr/0008-vehicle-signals-and-speech-integration.md), [ADR 0009](../docs/adr/0009-shared-location-and-kakao-navigation.md)를 참고하세요.
+
+## 지도 설정과 실행
+
+`pleos:location`과 `pleos:kakaonavi`를 사용합니다. Git 제외 `local.properties`에 `kakao.nativeAppKey=발급받은_네이티브_앱_키`를 설정하고 앱 패키지·APK 서명 키 해시를 Kakao에 등록합니다. 정확한 Android 위치와 Pleos 차량 위치 권한을 **위치 사용 허용**으로 요청합니다. 지도 인증·데이터·경로 요청에는 네트워크가 필요합니다.
+
+확인된 정차 중 **목적지 선택 → 안내 시작** 순서로 사용합니다. 서울역·안목해변 선택 또는 이름·WGS84 위도·경도 입력을 지원합니다. 기본 경로는 없으며 Gleo 문장에서 목적지를 추출하지 않습니다. 새 유효 이동 상황은 이전 목적지·경로·도착 정보를 지우고 현재 위치 지도를 유지합니다.
+
+화면 이탈·Activity 재생성은 안내를 종료하며 재진입 시 현재 위치 지도를 다시 표시합니다. 백그라운드 안내는 이번 범위에 포함하지 않습니다. 위치 모듈은 15초보다 오래된 원본 좌표를 최신이라고 취급하지 않습니다. 속도와 정확도 입력의 데모 추정 한계는 [모듈 안내](../pleos/kakaonavi/README.md)를 봅니다.
 
 ## 차량 정보·한국어 음성
 

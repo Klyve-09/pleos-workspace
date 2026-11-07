@@ -21,6 +21,7 @@ dependencyResolutionManagement {
         maven("https://nexus-playground.pleos.ai/repository/maven-releases/") {
             content { includeGroupByRegex("ai\\.pleos\\..*") }
         }
+        maven("https://devrepo.kakaomobility.com/repository/kakao-mobility-android-knsdk-public/")
     }
 }
 
@@ -32,7 +33,7 @@ project(":pleos").projectDir = file("../pleos")
 project(":pleos:designsystem").projectDir = file("../pleos/designsystem")
 project(":pleos:gleo").projectDir = file("../pleos/gleo")
 
-for (name in listOf("vehicle", "tts", "stt")) {
+for (name in listOf("vehicle", "tts", "stt", "location", "kakaonavi")) {
     include(":pleos:$name")
     project(":pleos:$name").projectDir = file("../pleos/$name")
 }

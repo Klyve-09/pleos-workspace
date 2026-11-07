@@ -14,7 +14,7 @@
 
 - `pleos/`는 Pleos 디자인과 SDK 연동에 관한 공통 모듈을 모으는 폴더이며, 하위 폴더가 각각 독립 라이브러리 모듈입니다.
 - 길동이앱과 공통 모듈의 패키지·Android namespace는 `dev.klyves.pleos`로 시작합니다. 예: `dev.klyves.pleos.gildongi`, `dev.klyves.pleos.designsystem`, `dev.klyves.pleos.gleo`.
-- 현재 공통 모듈은 `pleos/designsystem`, `pleos/gleo`, `pleos/vehicle`, `pleos/tts`, `pleos/stt`입니다. 차량·음성 연동 범위와 검증은 [ADR 0008](docs/adr/0008-vehicle-signals-and-speech-integration.md)을 따릅니다. 디자인 시스템은 길동이앱과 디자인 카탈로그가 같은 소스를 사용하며, 테마·컴포넌트·폰트·디자인 문서를 관리합니다. Gleo 모듈은 길동이앱과 Gleo 샘플이 Intent 해석·Action 정규화·Callback 전송을 공유합니다.
+- 현재 공통 모듈은 `pleos/designsystem`, `pleos/gleo`, `pleos/vehicle`, `pleos/tts`, `pleos/stt`, `pleos/location`, `pleos/kakaonavi`입니다. 차량·음성 연동은 [ADR 0008](docs/adr/0008-vehicle-signals-and-speech-integration.md), 위치·지도·길안내는 [ADR 0009](docs/adr/0009-shared-location-and-kakao-navigation.md)을 따릅니다. 디자인 시스템은 길동이앱과 디자인 카탈로그가 같은 소스를 사용하며, 테마·컴포넌트·폰트·디자인 문서를 관리합니다. Gleo 모듈은 길동이앱과 Gleo 샘플이 Intent 해석·Action 정규화·Callback 전송을 공유합니다.
 - 디자인 시스템은 Vehicle SDK와 A2UI에 의존하지 않습니다. SDK 연동 모듈은 실제 재사용 코드가 필요해질 때 추가합니다.
 - 여행 중·출근 중 추천 같은 길동이앱 고유 기능은 앱에 둡니다. 의존 방향과 소유 범위는 [ADR 0006](docs/adr/0006-shared-pleos-modules.md)을 따릅니다.
 

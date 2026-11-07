@@ -76,6 +76,12 @@ fun HomeScreen(
                     style = MaterialTheme.typography.bodyLarge,
                     modifier = Modifier.testTag("restricted-home"),
                 )
+                JourneyContextPanel(
+                    Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()),
+                    expanded = false,
+                    journeyContext = state.journeyContext,
+                    interactionAllowed = false,
+                )
                 return@Column
             }
             if (twoPane) {
@@ -87,6 +93,7 @@ fun HomeScreen(
                         Modifier.weight(.59f).fillMaxHeight(),
                         expanded = true,
                         journeyContext = state.journeyContext,
+                        interactionAllowed = true,
                     )
                     RecommendationPanel(
                         state = state,
@@ -107,6 +114,7 @@ fun HomeScreen(
                         Modifier.fillMaxWidth(),
                         expanded = false,
                         journeyContext = state.journeyContext,
+                        interactionAllowed = true,
                     )
                     RecommendationPanel(
                         state,

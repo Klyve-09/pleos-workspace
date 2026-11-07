@@ -44,6 +44,7 @@ class MainViewModel(application: Application) :
         if (_uiState.value.isSupported != true && !checkSupported()) return
 
         if (!isGranted) {
+            fusedLocationClient.release()
             _uiState.update {
                 it.copy(
                     permissionState = PermissionState.DENIED,
@@ -53,7 +54,13 @@ class MainViewModel(application: Application) :
             return
         }
 
-        fusedLocationClient.initialize()
+        try {
+            fusedLocationClient.initialize()
+        } catch (exception: Exception) {
+            _uiState.update { it.copy(isInitialized = false) }
+            onError(exception)
+            return
+        }
         _uiState.update {
             it.copy(
                 permissionState = PermissionState.GRANTED,
@@ -236,6 +243,19 @@ class MainViewModel(application: Application) :
     override fun onCleared() {
         fusedLocationClient.release()
         super.onCleared()
+    }
+
+    fun onBackground() {
+        fusedLocationClient.release()
+        _uiState.update {
+            it.copy(
+                isInitialized = false,
+                isSubscribed = false,
+                proximityAlertId = null,
+                proximityAlertArea = null,
+                proximityAlertState = ProximityAlertState.IDLE,
+            )
+        }
     }
 
     private fun canUseFusedLocation(): Boolean {

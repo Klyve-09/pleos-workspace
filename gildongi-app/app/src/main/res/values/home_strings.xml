@@ -3,10 +3,10 @@
     <string name="home_current_situation">Current journey</string>
     <string name="home_journey_context_note">Destination and route information are not available yet.</string>
     <string name="home_no_context_recommendations">There are no recommendations for this journey yet.</string>
-    <string name="home_preview">Preview</string>
+    <string name="home_preview">Recommendation preview</string>
     <string name="home_about">About Gildongi App</string>
     <string name="home_journey_label">YOUR JOURNEY</string>
-    <string name="home_journey_title">On the way to Gangneung</string>
+    <string name="home_journey_title">Your journey</string>
     <string name="home_travel_situation">Travel</string>
     <string name="home_departure_scene">Before departure</string>
     <string name="home_route_preview">Route preview</string>

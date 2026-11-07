@@ -1,11 +1,9 @@
 package dev.klyves.pleos.gildongi.data.pleos
 
-import ai.pleos.playground.location.fused.FusedLocation
 import ai.pleos.playground.navi.constants.NaviErrorCode
 import ai.pleos.playground.navi.helper.NaviHelper
 import ai.pleos.playground.navi.helper.listener.NaviHelperEventListener
 import android.content.Context
-import android.content.pm.PackageManager
 import android.os.Handler
 import android.os.Looper
 import androidx.annotation.MainThread
@@ -18,7 +16,6 @@ class PleosSession(context: Context) {
 
     private var started = false
     private var navigation: NaviHelper? = null
-    private var location: FusedLocation? = null
     private var navigationListenerAttached = false
 
     private val navigationListener = object : NaviHelperEventListener {
@@ -34,7 +31,6 @@ class PleosSession(context: Context) {
         started = true
 
         startNavigation()
-        startLocationIfPermitted()
     }
 
     /** Call from Activity.onStop; no service binding or listener outlives the screen. */
@@ -43,7 +39,6 @@ class PleosSession(context: Context) {
         if (!started) return
         started = false
 
-        releaseLocation()
         releaseNavigation()
     }
 
@@ -83,28 +78,6 @@ class PleosSession(context: Context) {
         }
     }
 
-    private fun startLocationIfPermitted() {
-        if (applicationContext.checkSelfPermission(FUSED_LOCATION_PERMISSION) !=
-            PackageManager.PERMISSION_GRANTED
-        ) {
-            return
-        }
-
-        try {
-            val client = FusedLocation(applicationContext)
-            location = client
-            if (!client.isSupported()) {
-                releaseLocation()
-                return
-            }
-            client.initialize()
-            // Location callbacks will be registered by the feature that consumes them.
-        } catch (error: Exception) {
-            Timber.tag(TAG).w(error, "Location service is unavailable.")
-            releaseLocation()
-        }
-    }
-
     private fun releaseNavigation() {
         val client = navigation ?: return
         navigation = null
@@ -117,15 +90,7 @@ class PleosSession(context: Context) {
             .onFailure { Timber.tag(TAG).w(it, "Could not release navigation service.") }
     }
 
-    private fun releaseLocation() {
-        val client = location ?: return
-        location = null
-        runCatching { client.release() }
-            .onFailure { Timber.tag(TAG).w(it, "Could not release location service.") }
-    }
-
     companion object {
-        const val FUSED_LOCATION_PERMISSION = "pleos.car.permission.FUSED_LOCATION"
         private const val TAG = "PleosSession"
     }
 }

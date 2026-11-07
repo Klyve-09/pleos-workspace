@@ -20,7 +20,7 @@ Configure the Pleos Playground Maven repository and SDK dependency:
 
 ```kotlin
 maven("https://nexus-playground.pleos.ai/repository/maven-releases/")
-implementation("ai.pleos.playground:FusedLocation:1.1.3")
+implementation(project(":pleos:location"))
 ```
 
 The SDK and its transitive dependencies must be published to this repository before building the sample in a fresh environment.
@@ -69,3 +69,7 @@ adb emu geo fix 127.0276 37.4979
 ```
 
 `geo fix` expects longitude first and latitude second and is only available on emulators.
+
+## Shared implementation
+
+This sample uses `:pleos:location` from the repository root (minSdk 28). Initialization, subscriptions, last-location access, proximity callbacks, and release are implemented by `PleosLocationClient`, shared with Gildongi and the Kakao sample. The sample wrapper keeps UI callbacks and mock GPS injection. Leaving the screen releases subscriptions and proximity registrations; returning initializes a fresh client. Keep the full repository layout when building.

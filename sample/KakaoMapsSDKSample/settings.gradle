@@ -25,3 +25,7 @@ dependencyResolutionManagement {
 }
 rootProject.name = "KakaoMaps Api Demo"
 include ':app'
+include ':pleos:location', ':pleos:kakaonavi'
+project(':pleos').projectDir = file('../../pleos')
+project(':pleos:location').projectDir = file('../../pleos/location')
+project(':pleos:kakaonavi').projectDir = file('../../pleos/kakaonavi')
