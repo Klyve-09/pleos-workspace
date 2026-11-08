@@ -1,6 +1,6 @@
 # 에뮬레이터 검증용 Jev 중계
 
-API 키를 APK에 넣지 않고 Jev Choice의 요청·응답을 확인하던 로컬 검토 도구입니다. 2026-11-08에 길동이앱의 직접 STT와 Jev 음성 중계 연결을 제거했으며 현재 앱에서 사용하지 않습니다([ADR 0011](../../docs/adr/0011-gleo-only-voice-entry.md)). 이전 전체 경로 검증은 [에뮬레이터 종료 현상](../../docs/research/pleos-emulator-stt-injection-crash.md)으로 보류했습니다. Python 표준 라이브러리만 사용하며 `127.0.0.1`에만 바인딩합니다. 공용 배포 서버가 아닙니다. 운영 중계 서버는 ADR 0001의 Cloudflare Workers 배포와 인증 설정을 별도로 구성해야 합니다.
+API 키를 APK에 넣지 않고 Jev Choice의 요청·응답을 확인하던 로컬 검토 도구입니다. 2026-11-08에 길동이앱의 직접 STT와 Jev 음성 중계 연결을 제거했으며 현재 앱에서 사용하지 않습니다([ADR 0011](../../docs/adr/0011-gleo-only-voice-entry.md)). 이전 전체 경로 검증은 [에뮬레이터 종료 현상](../../docs/research/pleos-emulator-stt-injection-crash.md)으로 보류했습니다. Python 표준 라이브러리만 사용하며 `127.0.0.1`에만 바인딩합니다. 공용 배포 서버가 아닙니다. 운영 서버는 [3단계 플랜](../../gildongi-app/docs/step-3-recommendation-agent-plan.md)의 공통 추천 서버로, ADR 0001의 Cloudflare Workers 방향에 따라 별도로 구성합니다. 이 도구를 그 서버로 쓰지 않습니다.
 
 키는 서버 환경 변수 `TYPESAFE_API_KEY`, 모델은 `TYPESAFE_MODEL=jev-1.14.0`으로 제공합니다. 파일을 사용한다면 git에서 제외된 `logs/` 아래에 권한 600으로 저장합니다. 소스·BuildConfig·assets·명령 로그에 키를 넣지 않습니다.
 

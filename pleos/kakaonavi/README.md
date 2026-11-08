@@ -8,6 +8,7 @@
 - `PleosGpsAdapter`: Pleos 위치를 `setExternalGps`로 전달합니다. 위치 구독은 소유하지 않으며 `pleos/location`에서 받은 유효한 위치를 소비합니다.
 - `NavigationState`: 지도 준비·경로 요청·안내·오류를 구분하는 불변 스냅샷입니다. 거리·시간이 없는 경우 -1이며 0이나 예시 값으로 대체하지 않습니다.
 - 앱은 메인 스레드에서 `start()`, `attachMap(view, night)`, `updateLocation(fix)`, `navigate(destination)`를 호출합니다. 화면 이탈 시 `stop()`, 네이티브 뷰 해제 시 `detachMap(view)`와 뷰 수명 정리를 수행합니다.
+- `navigate()`는 진행 중인 안내를 먼저 종료한 뒤 새 경로를 요청합니다. 장소 미리보기나 후보 평가에 쓰지 않고, 사용자가 확정한 목적지에만 씁니다.
 
 공통 모듈은 위치 권한 창, 목적지 선택 UI, 이동 상황 해석, 추천이나 차량 상태 정책을 소유하지 않습니다. 지도 표시와 경로 수치는 같은 Kakao 엔진에서 가져오며 NaviHelper 경로와 합치지 않습니다. 카카오 샘플의 with UI 비교 화면은 별도 SDK UI 어댑터를 유지하고 위치·GPS 변환은 공통 모듈을 사용합니다.
 

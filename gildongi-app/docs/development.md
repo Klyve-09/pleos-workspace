@@ -2,6 +2,8 @@
 
 목표는 현재 `gildongi-app/`을 기반으로 앱 실행 구조, 통합 여정 상태·이벤트 감지, 추천 Agent, 공통 A2UI Renderer, 추천 장소와 지도 연계, 여행·출근 시나리오를 순서대로 구현하고 Pleos Connect 에뮬레이터 데모까지 진행하는 것입니다. 2026-11-08에 단계 0의 문서·파일 정리를 마쳤으며 다음은 단계 1의 앱 실행 구조 개발입니다. [1단계 앱 실행 구조](step-1-app-entry-plan.md), [2단계 Trip Context Engine·Event Detection Engine](step-2-trip-context-event-detection-plan.md), [3단계 추천 Agent](step-3-recommendation-agent-plan.md), [4단계 공통 A2UI Renderer](step-4-common-a2ui-renderer-plan.md), [5단계 추천 장소와 지도 연계](step-5-recommendation-map-integration-plan.md)의 플랜을 작성했으며 다섯 단계의 구현은 아직 시작하지 않았습니다.
 
+1~5단계의 범위·계약·완료 기준은 각 단계 플랜이 기준(SSOT)입니다. 이 문서와 용어집·README·공통 모듈 문서는 플랜을 요약하거나 참조하며, 내용이 다르면 플랜을 따르고 해당 문서를 고칩니다.
+
 ## 시작 기준
 
 | 재사용할 기반 | 현재 범위 |
@@ -27,7 +29,7 @@
 | 4. 공통 A2UI Renderer | [우측 추천 카드·이미지·TTS·차량 상태별 표출](step-4-common-a2ui-renderer-plan.md) 개발 | Travel·Commute 공통 출력, 제한 전환·현재성·음성 충돌·성능 검증 |
 | 5. 추천 장소와 지도 연계 | [추천 핀·카드 선택 연동·차량 제한·목적지 확인](step-5-recommendation-map-integration-plan.md) 개발 | 같은 장소의 카드·핀 일치, 명시적 안내 시작, 제한·취소·늦은 결과·성능 검증 |
 | 6. 여행 중 | 입력·장면·추천 내용·성공 조건 확정 후 한 여정의 추천·선택·차량 상태별 전달 구현 | 출발 전 → 주행 중 → 경유지 정차 → 도착의 연결 확인 |
-| 7. 출근 중 | 출근 시나리오·성공 조건 확정 후 추천과 신호 대기 전달 구현 | 출발 전 → 주행 중 → 신호 대기 → 도착의 연결 확인 |
+| 7. 출근 중 | 출근 시나리오·성공 조건과 신호 대기 전달 정책(별도 ADR) 확정 후 추천·전달 구현 | 출발 전 → 주행 중 → 신호 대기 → 도착의 연결 확인 |
 | 8. 통합 | 새 Gleo 맥락·오래된 응답·권한·연결 오류·화면 복원 검증 | 이전 여정의 카드·경로가 새 맥락에 섞이지 않음 |
 | 9. 데모 | Pleos 에뮬레이터 입력·진행 절차·대표 화면 정리 | 같은 debug APK로 두 시나리오를 반복 시연 가능 |
 
@@ -43,7 +45,7 @@
 
 단계 5에서는 같은 추천 장소를 우측 카드와 좌측 지도 핀에 연결합니다. 카드·핀 선택은 장소 미리보기로 처리하고, 실제 안내는 정차 중 목적지를 별도로 확인한 뒤 시작합니다. 현재 위치·활성 경로·확정 목적지와 추천 후보를 구분하며 제한 상태에서는 추천 탐색을 닫고 읽기 전용 지도를 유지합니다. 초기 범위는 단일 목적지 선택·변경이며, 최종 목적지를 유지하는 경유지 추가와 실제 계산에 따른 우회 정보·경로 비교는 후속 범위로 둡니다. 데이터 계약·기존 안내 변경·취소·검증 기준은 [5단계 플랜](step-5-recommendation-map-integration-plan.md)에 있습니다.
 
-여행·출근 범위와 전달 정책은 [ADR 0005](../../docs/adr/0005-recommendations-by-travel-situation.md), 현재 차량 화면 제한은 [ADR 0008](../../docs/adr/0008-vehicle-signals-and-speech-integration.md)을 따릅니다. 출근 중 짧은 카드·TTS 전달을 구현할 때도 플랫폼 UX 제한을 유지합니다. 직접 STT를 재도입하지 않습니다([ADR 0011](../../docs/adr/0011-gleo-only-voice-entry.md)).
+여행·출근 범위는 [ADR 0005](../../docs/adr/0005-recommendations-by-travel-situation.md), 차량 화면 제한과 신호 대기 전달은 [ADR 0008](../../docs/adr/0008-vehicle-signals-and-speech-integration.md)의 상태 줄 정책을 따릅니다. ADR 0005의 출근 중 신호 대기 TTS·짧은 카드와 여행 중 끼어들기는 장기 기획이며, 도입할 때 별도 ADR로 정하고 플랫폼 UX 제한을 유지합니다([4단계 플랜](step-4-common-a2ui-renderer-plan.md)). 직접 STT를 재도입하지 않습니다([ADR 0011](../../docs/adr/0011-gleo-only-voice-entry.md)).
 
 각 단계는 debug 빌드·Lint와 해당 기능 검증 후 다음으로 진행합니다.
 
