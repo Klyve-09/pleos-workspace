@@ -11,6 +11,8 @@
 
 공통 모듈은 위치 권한 창, 목적지 선택 UI, 이동 상황 해석, 추천이나 차량 상태 정책을 소유하지 않습니다. 지도 표시와 경로 수치는 같은 Kakao 엔진에서 가져오며 NaviHelper 경로와 합치지 않습니다. 카카오 샘플의 with UI 비교 화면은 별도 SDK UI 어댑터를 유지하고 위치·GPS 변환은 공통 모듈을 사용합니다.
 
+길동이앱의 에뮬레이터 기준은 GPX → Android Emulator GPS → `pleos/location` → `PleosGpsAdapter` → Kakao 내장형 지도·안내입니다. NaviHelper나 기본 내비 앱의 GPS 파이프라인을 경유하지 않습니다. [ADR 0012](../../docs/adr/0012-embedded-kakao-navigation-for-emulator.md)와 [GPX 재생 안내](../../testdata/routes/ilsan-gunsan/README.md)를 봅니다.
+
 ## SDK 의존성
 
 이 모듈은 `knsdk:1.12.8-hotfix05`를 `compileOnly`로 참조합니다. 실행 앱은 다음 중 **하나만** 제공합니다.

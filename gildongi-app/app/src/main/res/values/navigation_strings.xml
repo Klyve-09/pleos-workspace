@@ -23,6 +23,7 @@
     <string name="navigation_remaining">%1$.1f km · %2$d min · Arrival %3$s</string>
     <string name="navigation_destination_help">Select a place, or enter a destination name and coordinates.</string>
     <string name="navigation_seoul_station">Seoul Station</string>
+    <string name="navigation_gunsan_city_hall">Gunsan City Hall</string>
     <string name="navigation_anmok_beach">Anmok Beach</string>
     <string name="navigation_destination_name">Destination name</string>
     <string name="navigation_latitude">Latitude</string>

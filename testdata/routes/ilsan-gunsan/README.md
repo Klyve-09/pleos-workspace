@@ -42,14 +42,39 @@ Android Emulator / Pleos Extended Controls의 **Location → Routes → Import G
 2. **Enable GPS signal**을 켜고 **Import GPX/KML**을 누릅니다.
 3. 이 폴더의 **`ilsan-station-to-gunsan-city-hall-stops.gpx`**를 선택합니다.
 4. **Saved routes**에서 가져온 경로를 선택합니다. **Repeat playback**은 끄고 **Playback speed → Speed 1X**로 설정합니다.
-5. 내비 앱에서 **군산시청**을 목적지로 설정한 뒤 **Play Route**를 누릅니다. 초기 위치가 달라 경로를 잡기 어렵다면 먼저 Single points에서 위 출발 좌표를 설정합니다. 출발 후 30초 동안은 같은 위치에서 대기합니다.
+5. **길동이앱**에서 **목적지 선택 → 군산시청 → 안내 시작**을 누른 뒤 **Play Route**를 누릅니다. 초기 위치가 달라 경로를 잡기 어렵다면 먼저 Single points에서 위 출발 좌표를 설정합니다. 출발 후 30초 동안은 같은 위치에서 대기합니다. 목적지 선택에는 Virtual Console의 P·0km/h 입력이 필요합니다.
 6. 지도 이동과 정차를 확인합니다. 첫 신호 대기는 재생 시작 2분 20초 후입니다.
 
 배속을 올리면 정차 시간도 같은 비율로 줄어듭니다. 예를 들어 3X에서는 전체 58분 56초, 45초 정차는 15초가 됩니다. 정차 판정 테스트에는 1X를 사용합니다.
 
 이 파일은 GPS 위치·이동 속도의 입력입니다. 앱에서 차량 차속(VHAL/Vehicle SDK)을 별도로 사용한다면 해당 차량 신호는 Virtual Console에서 따로 설정해야 합니다. 내비 앱의 탐색 결과는 지도 데이터와 경로 옵션에 따라 이 파일의 경로와 달라져 재탐색이 발생할 수 있습니다.
 
-Pleos 기본 내비에서 GPS를 보내도 위치가 바뀌지 않는 경우, 저장소의 [기존 NMEA 체크섬 문제 검증 기록](../../../docs/research/voice-location-gleo-emulator.md)도 확인합니다. 해당 기록은 2026-10-31 환경에 관한 것으로, 현재 테스트 앱의 결과를 의미하지는 않습니다.
+2026-11-08 사용자 확인에서는 이 GPX로 Pleos 기본 Navigation 앱·NaviHelper의 GPS 연동 문제가 관찰됐습니다. 길동이앱은 [ADR 0012](../../../docs/adr/0012-embedded-kakao-navigation-for-emulator.md)에 따라 Pleos FusedLocation 좌표를 Kakao 내장형 SDK의 외부 GPS로 전달합니다. NaviHelper의 경로 조회 성공을 GPS 이동 성공으로 취급하지 않습니다. [이전 NMEA 조사](../../../docs/research/voice-location-gleo-emulator.md)는 별도 환경의 관측 기록입니다.
+
+## 터미널 재생·내장형 길안내 검증
+
+저장소 루트에서 실행합니다. GPX 파일 검사에는 기기가 필요하지 않습니다.
+
+```sh
+./scripts/replay-gildongi-route.py --inspect
+```
+
+부팅한 Pleos 에뮬레이터에서 처음 120초를 재생하려면 다음 명령을 사용합니다. 기본 배속은 1X이며, `--start-seconds`로 구간을 고르고 `--duration`을 생략하면 전체 경로를 재생합니다. Extended Controls의 경로 재생은 먼저 중지해 두어 두 입력이 경쟁하지 않게 합니다.
+
+```sh
+source scripts/env.sh
+./scripts/replay-gildongi-route.py --duration 120
+```
+
+이 명령은 GPS만 전달합니다. 차량 차속·기어는 콘솔에서 별도로 설정합니다. 정상 종료·중단 시 시작 전에 조회한 GPS 좌표를 복원하며, 초기 위치가 없었다면 복원하지 않습니다. GPX의 과거 절대 시각을 기기에 보내지 않고 점 사이 간격으로 재생해 에뮬레이터가 현재 시각의 위치를 생성합니다.
+
+앱·테스트 APK를 빌드·설치하고 위치·차량 런타임 권한을 부여한 뒤 실제 내장형 길안내 시험을 실행할 수 있습니다. 설치 명령은 [환경 안내](../../../docs/setup.md#길동이앱-차량음성-연동-검증)를 봅니다.
+
+```sh
+./scripts/replay-gildongi-route.py --verify-navigation
+```
+
+이 시험은 P·0km/h 콘솔 세션을 유지하고 일산역 위치에서 앱의 **군산시청** 경로를 시작합니다. 경로 준비 후 GPX를 재생해 실제 Pleos 위치가 100m 이상 이동하고 Kakao 남은 거리가 달라지는지 확인합니다. 종료 시 차량 입력·GPS 좌표를 복원합니다. 결과·계측 로그·대표 화면은 Git 제외 `logs/gildongi-gpx/실행시각/`에 생성합니다. P를 유지하므로 주행 중 카드 제한 시험과 구분합니다.
 
 ## 재생성 및 확인 범위
 

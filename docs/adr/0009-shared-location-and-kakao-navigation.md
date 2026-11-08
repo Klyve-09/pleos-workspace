@@ -1,5 +1,7 @@
 # 위치·카카오 길안내를 공통 모듈로 연결하고 목적지는 앱에서 명시적으로 선택한다
 
+2026-11-08: 에뮬레이터의 내장형 Kakao 단일 경로, NaviHelper 연결 제거와 GPX 검증은 [ADR 0012](0012-embedded-kakao-navigation-for-emulator.md)로 구체화했다. 아래 위치·목적지·차량 제한 정책은 유지한다.
+
 2026-11-07. ADR 0006에 따라 `pleos/location`, `pleos/kakaonavi`를 추가한다. 길동이앱과 FusedLocation·Kakao 샘플은 검증한 공통 소스를 사용한다. ADR 0008에서 앱에 남겼던 위치 초기화는 위치 모듈로 옮긴다.
 
 ## 책임과 수명

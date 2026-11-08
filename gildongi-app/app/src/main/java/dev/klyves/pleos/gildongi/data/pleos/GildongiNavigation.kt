@@ -21,7 +21,7 @@ data class GildongiNavigationState(
 val LocalGildongiNavigation = staticCompositionLocalOf<GildongiNavigation?> { null }
 val LocalNavigationPermission = staticCompositionLocalOf<() -> Unit> { {} }
 
-/** Activity-owned foreground session. The map and engine consume one Pleos location subscription. */
+/** Foreground owner: one Pleos fix stream feeds the embedded Kakao map and guidance engine. */
 class GildongiNavigation(private val context: Context) : AutoCloseable {
     private val mutableState = MutableStateFlow(GildongiNavigationState())
     val state = mutableState.asStateFlow()
@@ -73,6 +73,18 @@ class GildongiNavigation(private val context: Context) : AutoCloseable {
 
     fun navigate(destination: NavigationDestination) {
         if (active && interactionAllowed && hasPlatformPermission()) navigator.navigate(destination)
+    }
+
+    fun stopGuidance() {
+        if (active && interactionAllowed) navigator.stopGuidance()
+    }
+
+    fun showOverview() {
+        if (active && interactionAllowed) navigator.showOverview()
+    }
+
+    fun followLocation() {
+        if (active && interactionAllowed) navigator.followLocation()
     }
 
     fun clearJourney() {

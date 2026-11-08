@@ -23,6 +23,7 @@
     <string name="navigation_remaining">%1$.1f km · %2$d분 · %3$s 도착 예정</string>
     <string name="navigation_destination_help">장소를 선택하거나 목적지 이름과 좌표를 입력해 주세요.</string>
     <string name="navigation_seoul_station">서울역</string>
+    <string name="navigation_gunsan_city_hall">군산시청</string>
     <string name="navigation_anmok_beach">안목해변</string>
     <string name="navigation_destination_name">목적지 이름</string>
     <string name="navigation_latitude">위도</string>

@@ -22,7 +22,6 @@ import dev.klyves.pleos.gildongi.data.pleos.GildongiNavigation
 import dev.klyves.pleos.gildongi.data.pleos.GildongiServices
 import dev.klyves.pleos.gildongi.data.pleos.LocalGildongiNavigation
 import dev.klyves.pleos.gildongi.data.pleos.LocalNavigationPermission
-import dev.klyves.pleos.gildongi.data.pleos.PleosSession
 import dev.klyves.pleos.gildongi.integration.gleo.JourneyGleoAction
 import dev.klyves.pleos.gildongi.journey.JourneyContextViewModel
 import dev.klyves.pleos.gildongi.startup.AppSplashScreen
@@ -34,7 +33,6 @@ import dev.klyves.pleos.location.PleosLocationClient
 import dev.klyves.pleos.vehicle.VehicleMonitor
 
 class MainActivity : ComponentActivity() {
-    private val pleosSession by lazy { PleosSession(applicationContext) }
     private val services by lazy { GildongiServices(applicationContext) }
     private val navigation by lazy { GildongiNavigation(applicationContext) }
     private val locationPermissions =
@@ -128,7 +126,6 @@ class MainActivity : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
-        pleosSession.start()
         services.start()
         navigation.start()
     }
@@ -136,7 +133,6 @@ class MainActivity : ComponentActivity() {
     override fun onStop() {
         navigation.stop()
         services.stop()
-        pleosSession.stop()
         super.onStop()
     }
 

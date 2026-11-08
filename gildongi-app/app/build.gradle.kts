@@ -112,7 +112,6 @@ dependencies {
     implementation(libs.androidx.compose.material3)
     implementation(project(":pleos:vehicle"))
     implementation(project(":pleos:tts"))
-    implementation(libs.pleos.navi.helper)
     implementation(project(":pleos:location"))
     implementation(project(":pleos:kakaonavi"))
     implementation("com.kakaomobility.knsdk:knsdk:1.12.8-hotfix05") {

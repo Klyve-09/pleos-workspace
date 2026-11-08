@@ -195,19 +195,19 @@ internal fun ColumnScope.JourneyNavigationPanel(expanded: Boolean, interactionAl
                 ) {
                     PleosButton(
                         stringResource(R.string.navigation_stop),
-                        owner.navigator::stopGuidance,
+                        owner::stopGuidance,
                         size = PleosControlSize.Small,
                         modifier = Modifier.testTag("stop-navigation"),
                     )
                     if (navigation.phase == NavigationState.Phase.GUIDING) {
                         PleosButton(
                             stringResource(R.string.navigation_overview),
-                            owner.navigator::showOverview,
+                            owner::showOverview,
                             size = PleosControlSize.Small,
                         )
                         PleosButton(
                             stringResource(R.string.navigation_follow),
-                            owner.navigator::followLocation,
+                            owner::followLocation,
                             size = PleosControlSize.Small,
                         )
                     }
@@ -243,6 +243,14 @@ private fun DestinationDialog(onDismiss: () -> Unit, onConfirm: (NavigationDesti
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(stringResource(R.string.navigation_destination_help))
+                TextButton(
+                    onClick = {
+                        name = "군산시청"
+                        latitude = "35.967371"
+                        longitude = "126.736846"
+                    },
+                    modifier = Modifier.testTag("destination-gunsan"),
+                ) { Text(stringResource(R.string.navigation_gunsan_city_hall)) }
                 TextButton(
                     onClick = {
                         name = "서울역"
