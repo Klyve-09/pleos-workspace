@@ -62,7 +62,7 @@ Pleos 에뮬레이터에서는 **GPX → 에뮬레이터 GPS → Pleos FusedLoca
 | `ui/` | 화면 조립·상태 연결·앱 전용 A2UI 카드 |
 | `../pleos/` | 독립 공통 라이브러리 |
 
-앱이 사용하는 공통 모듈은 `designsystem`, `a2ui`, `gleo`, `vehicle`, `tts`, `location`, `kakaonavi`입니다. `stt`는 샘플 검토용이며 앱에 포함하지 않습니다. 앱은 `sample/`에 직접 의존하지 않습니다. 소유 범위는 [ADR 0006](../docs/adr/0006-shared-pleos-modules.md), A2UI 계약은 [ADR 0010](../docs/adr/0010-pleos-a2ui-rendering.md)을 따릅니다.
+앱이 사용하는 공통 모듈은 `designsystem`, `a2ui`, `gleo`, `vehicle`, `tts`, `location`, `kakaonavi`입니다. STT 검토 코드는 STT 샘플 내부에서만 관리합니다. 앱은 `sample/`에 직접 의존하지 않습니다. 소유 범위는 [ADR 0006](../docs/adr/0006-shared-pleos-modules.md), A2UI 계약은 [ADR 0010](../docs/adr/0010-pleos-a2ui-rendering.md)을 따릅니다.
 
 공통 모듈 산출물은 이 프로젝트의 `build/pleos/` 아래에 생성합니다. 디자인 토큰·컴포넌트·폰트는 [디자인 시스템](../pleos/designsystem/README.md), A2UI alpha02·v0.9.1 렌더링은 [A2UI 모듈](../pleos/a2ui/README.md)에서 관리합니다.
 

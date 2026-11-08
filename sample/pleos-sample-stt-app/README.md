@@ -9,7 +9,9 @@ Pleos Connect 에뮬레이터에서 한국어 마이크 음성을 텍스트로 �
 
 화면을 벗어나면 인식과 마이크 사용을 중지하고 리스너·SDK 연결을 해제합니다. 다시 돌아와도 자동으로 듣지 않습니다. 인식 결과는 명령을 실행하지 않고 화면에 표시합니다.
 
-검토용 [`pleos/stt`](../../pleos/stt/README.md) 모듈을 사용합니다. 샘플은 화면과 사용자 조작만 담당합니다. 길동이앱은 직접 STT를 제거하고 Gleo로 이동 상황을 받습니다([ADR 0011](../../docs/adr/0011-gleo-only-voice-entry.md)).
+인식기와 인식 상태는 이 샘플 내부의 `dev.pleosws.sttsample.PleosSpeechRecognizer`에서 관리하고 SpeechToText SDK를 직접 참조합니다. 공통 STT 모듈은 제거했으며 길동이앱은 Gleo로 이동 상황을 받습니다([ADR 0011](../../docs/adr/0011-gleo-only-voice-entry.md)).
+
+인식기는 메인 스레드에서 사용하며 초기화는 8초, 인식 요청은 15초 제한을 둡니다. 인식 종료 이벤트 뒤에도 최종 결과를 기다리고 `COMPLETE`만 최종 결과로 소비합니다. 새 요청마다 SDK 객체를 교체해 이전 요청과 해제 후 콜백을 무시합니다.
 
 ## SDK 설정
 
@@ -46,7 +48,11 @@ adb -s emulator-5554 logcat -s PleosSttSample:I AndroidRuntime:E
 - 개발 APK: `app/build/outputs/apk/debug/app-debug.apk`
 - 기본 실행 대상: Pleos Connect v2.1.0 / Android 14 / API 34
 
-## 검증 기록 — 2026-11-02
+## 공통 모듈 제거 후 빌드 확인 — 2026-11-08
+
+인식기·인식 상태를 이 샘플 내부로 옮기고 SDK를 직접 참조한 뒤 `assembleDebug`, `lintDebug`가 통과했습니다. Lint 오류 0개·경고 10개이며 직접 STT 마이크 주입은 다시 실행하지 않았습니다. 빌드 로그는 Git 제외 `logs/gildongi-stt-module-removal-20261108/sample-build.log`에 있습니다.
+
+## 음성 인식 검증 기록 — 2026-11-02
 
 - macOS ARM64 / JDK 17에서 `assembleDebug`, `lintDebug` 성공. Lint 오류 0개, targetSdk·백업 설정 관련 경고 2개입니다.
 - Pleos Connect v2.1.0 / API 34 / arm64-v8a / 사용자 10에서 설치·SDK 초기화·`request()`의 `onReady`를 확인했습니다. 앱의 `STT_SERVICE` 권한만으로 동작하며, 앱에 별도의 Android 마이크 권한을 부여하지 않았습니다.

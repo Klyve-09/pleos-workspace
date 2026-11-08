@@ -5,9 +5,6 @@ import android.os.Bundle
 import android.util.Log
 import android.widget.Button
 import android.widget.TextView
-import dev.klyves.pleos.stt.PleosSpeechRecognizer
-import dev.klyves.pleos.stt.RecognitionPhase
-import dev.klyves.pleos.stt.RecognitionState
 
 class MainActivity : Activity() {
     private lateinit var speech: PleosSpeechRecognizer

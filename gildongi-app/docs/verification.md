@@ -2,6 +2,14 @@
 
 기준일: 2026-11-08. 기본 프로젝트 골격의 검증 결과를 요약합니다. 여행·출근 추천 시나리오 전체를 완료한 결과는 아닙니다. 이름·아이콘·레이아웃 변경 과정은 Git 이력에서 확인합니다.
 
+## 공통 STT 모듈 제거 — 2026-11-08
+
+공통 STT 모듈을 삭제하고 인식기·인식 상태는 STT 샘플 내부로 옮겼습니다. 샘플은 SpeechToText SDK를 직접 참조하며 공통 모듈은 일곱 개입니다. 길동이앱의 직접 STT 실행 코드·의존성·권한은 이미 제거된 상태였으며 이번에는 앱 실행 코드를 변경하지 않았습니다([ADR 0011](../../docs/adr/0011-gleo-only-voice-entry.md)).
+
+길동이앱의 `assembleDebug`, `lintDebug`, `testDebugUnitTest`, `assembleDebugAndroidTest`, `spotlessCheck`와 STT 샘플의 `assembleDebug`, `lintDebug`가 통과했습니다. 앱 단위 테스트 4개 작업은 기존 산출물을 재사용했습니다. Lint 오류는 양쪽 모두 0개이며 경고는 앱 50개·샘플 10개입니다. 앱의 debug 런타임 의존성에 STT 모듈·SDK가 없고, APK 매니페스트에 STT·녹음 권한, DEX에 직접 STT SDK·인식기·인식 상태 클래스가 없음을 확인했습니다.
+
+Pleos Connect v2.1.0 / Android 14(API 34) / arm64-v8a / 사용자 10에서 Gleo 최초·추가 Intent·입력 검증·상태 복원·Callback 계측 5개와 실제 TTS 완료·중지 후 재생 계측 1개가 통과했습니다. 직접 STT 마이크 주입과 실제 Gleo 발화 인식은 이번에 실행하지 않았습니다. 원본 빌드·계측·APK 검사 결과는 Git 제외 `logs/gildongi-stt-module-removal-20261108/`에 있습니다.
+
 ## Kakao 내장형 단일 경로·GPX 연결 — 2026-11-08
 
 [ADR 0012](../../docs/adr/0012-embedded-kakao-navigation-for-emulator.md)에 따라 앱의 NaviHelper SDK·NAVI_ROUTE 권한·서비스 바인딩을 제거했습니다. 지도·길안내는 기존 `pleos/kakaonavi`의 Kakao 내장형 SDK를 사용하고, Pleos FusedLocation 좌표를 외부 GPS로 전달합니다. 기본 Navigation 앱을 실행하거나 경로를 동기화하지 않습니다. 목적지 선택에 군산시청을 추가하고 지도·안내 조작은 앱 소유자에서 차량 제한을 다시 검사합니다.

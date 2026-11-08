@@ -21,7 +21,7 @@ android {
 }
 
 dependencies {
-    implementation(project(":pleos:stt"))
+    implementation("ai.pleos.playground:SpeechToText:3.3.1")
 }
 
 kotlin { compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) } }

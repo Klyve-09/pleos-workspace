@@ -1,4 +1,4 @@
-package dev.klyves.pleos.stt
+package dev.pleosws.sttsample
 
 import ai.pleos.playground.stt.SpeechToText
 import ai.pleos.playground.stt.constant.ErrorType
