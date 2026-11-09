@@ -3,12 +3,16 @@ package dev.klyves.pleos.gildongi.recommendation
 import android.content.Context
 import android.os.SystemClock
 import androidx.compose.runtime.staticCompositionLocalOf
+import dev.klyves.pleos.gildongi.data.pleos.GildongiNavigation
 import dev.klyves.pleos.gildongi.journey.JourneyEntryPhase
 import dev.klyves.pleos.gildongi.journey.TripMotion
 import dev.klyves.pleos.gildongi.journey.TripSignal
 import dev.klyves.pleos.gildongi.journey.TripSnapshot
 import dev.klyves.pleos.gildongi.journey.TripTime
 import dev.klyves.pleos.gildongi.vehicle.VehiclePresentation
+import dev.klyves.pleos.kakaonavi.MapMarker
+import dev.klyves.pleos.kakaonavi.NavigationDestination
+import dev.klyves.pleos.kakaonavi.NavigationState
 import dev.klyves.pleos.vehicle.SignalStatus
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -27,7 +31,7 @@ internal class GildongiRecommendations(
     private val memory: RecommendationMemory,
     private val snapshot: () -> TripSnapshot,
     private val isParked: () -> Boolean,
-    private val sdkReady: () -> Boolean,
+    private val navigation: GildongiNavigation,
     private val speechAllowed: () -> Boolean,
     private val onRead: (RecommendationCardEntry) -> Unit,
     private val onOutputChanged: () -> Unit,
@@ -44,19 +48,29 @@ internal class GildongiRecommendations(
     private val places = KakaoRecommendationPlaces()
     private val cards = mutableListOf<RecommendationCardEntry>()
     private var shownId: Long? = null
-    private var pickedId: Long? = null
+    private var confirmation: DestinationConfirmation? = null
     private var request: Request? = null
     private var job: Job? = null
     private var expiry: Job? = null
     private var status = RecommendationStatus.IDLE
     private var presentation = VehiclePresentation.UNKNOWN
+    private val mapState get() = navigation.state.value.navigation
+    private val sdkReady get() = mapState.mapReady &&
+        (
+            mapState.phase == NavigationState.Phase.READY ||
+                mapState.phase == NavigationState.Phase.GUIDING
+            )
+
+    init {
+        navigation.navigator.setMarkerListener(::selectMarker)
+    }
 
     fun search(kind: PlaceRequest, expectedRevision: Long) {
         val current = snapshot()
         val session = CardSession.from(current) ?: return
         if (!canInteract(current) || session.revision != expectedRevision || request != null) return
         val origin = current.origin() ?: return show(RecommendationStatus.NEEDS_LOCATION)
-        if (!sdkReady()) return show(RecommendationStatus.NEEDS_MAP)
+        if (!sdkReady) return show(RecommendationStatus.NEEDS_MAP)
         val destination = if (kind.commute) {
             current.commuteDestination() ?: return show(RecommendationStatus.NEEDS_ROUTE)
         } else {
@@ -172,7 +186,6 @@ internal class GildongiRecommendations(
             RecommendationAction.NEXT -> {
                 if (cards.size < 2) return
                 shownId = cards[output.position % cards.size].id
-                pickedId = null
                 publish(current)
             }
             RecommendationAction.SAVE -> {
@@ -180,21 +193,83 @@ internal class GildongiRecommendations(
                 memory.save(place, System.currentTimeMillis())
                 publish(current)
             }
-            RecommendationAction.SELECT -> {
-                if (entry.card !is RecommendationCard.Place) return
-                pickedId = entry.id
-                publish(current)
+            RecommendationAction.SHOW_ON_MAP -> {
+                if (output.canShowOnMap) {
+                    entry.mappablePlace()?.providerId?.let(
+                        navigation::showMarker,
+                    )
+                }
             }
+            RecommendationAction.SELECT -> openConfirmation(current, entry)
             RecommendationAction.READ -> {
                 if (entry.card !is RecommendationCard.Checklist && speechAllowed()) onRead(entry)
             }
         }
     }
 
+    private fun selectMarker(id: String, mapGeneration: Int) {
+        val current = snapshot()
+        onTripUpdated(current)
+        if (!canInteract(current) ||
+            !mapState.mapReady ||
+            mapGeneration != mapState.mapGeneration
+        ) {
+            return
+        }
+        if (state.value.current?.mappablePlace()?.providerId == id) return
+        val entry = cards.lastOrNull { it.mappablePlace()?.providerId == id } ?: return
+        shownId = entry.id
+        publish(current)
+    }
+
+    private fun openConfirmation(current: TripSnapshot, entry: RecommendationCardEntry) {
+        if (!state.value.canConfirmDestination || confirmation != null) return
+        val place = entry.mappablePlace() ?: return
+        confirmation = DestinationConfirmation(
+            ++memory.sequence,
+            entry,
+            NavigationDestination(
+                place.name.take(100),
+                place.approach.latitude,
+                place.approach.longitude,
+            ),
+            place.address,
+            mapState.destination,
+            mapState.routeRevision,
+            mapState.mapGeneration,
+            navigation.state.value.journeyGeneration,
+        )
+        publish(current)
+    }
+
+    fun dismissConfirmation(id: Long) {
+        if (confirmation?.id != id) return
+        confirmation = null
+        onTripUpdated(snapshot())
+    }
+
+    fun confirmDestination(id: Long) {
+        val current = snapshot()
+        onTripUpdated(current)
+        val target = confirmation?.takeIf { it.id == id } ?: return
+        confirmation = null
+        publish(current)
+        navigation.navigate(target.destination, target.journeyGeneration) {
+            val latest = snapshot()
+            // Replacing a destination clears the previous route as part of this request.
+            val session = CardSession.from(latest)?.copy(route = target.entry.session.route)
+            canInteract(latest) &&
+                session == target.entry.session &&
+                mapState.mapGeneration == target.mapGeneration &&
+                mapState.routeRevision == target.routeRevision &&
+                isCurrentPlace(target.entry, latest) &&
+                SystemClock.elapsedRealtime() < target.entry.expiresAt
+        }
+    }
+
     fun onPresentation(value: VehiclePresentation) {
         if (presentation == value) return
         presentation = value
-        pickedId = null
         onTripUpdated(snapshot(), invalidateActions = true)
     }
 
@@ -211,7 +286,6 @@ internal class GildongiRecommendations(
         val lostCards = cards.removeAll { !isCurrent(it, current) }
         if (lostCards) scheduleExpiry()
         if (cards.none { it.id == shownId }) shownId = cards.lastOrNull()?.id
-        if (pickedId != shownId) pickedId = null
         if (cards.isEmpty() && lostCards && status == RecommendationStatus.SELECTED) {
             status = RecommendationStatus.EXPIRED
         }
@@ -240,7 +314,7 @@ internal class GildongiRecommendations(
         expiry = null
         cards.clear()
         shownId = null
-        pickedId = null
+        confirmation = null
         show(RecommendationStatus.IDLE)
     }
 
@@ -279,7 +353,6 @@ internal class GildongiRecommendations(
         if (cards.size >= 4) cards.removeAt(0)
         cards += entry
         if (showNow || cards.none { it.id == shownId }) shownId = entry.id
-        if (pickedId != shownId) pickedId = null
         scheduleExpiry()
         show(RecommendationStatus.SELECTED)
     }
@@ -304,27 +377,63 @@ internal class GildongiRecommendations(
         val index = cards.indexOfFirst { it.id == shownId }
         val entry = cards.getOrNull(index)
         val place = (entry?.card as? RecommendationCard.Place)?.place?.place
+        val parked = canInteract(current)
+        val selected = entry?.mappablePlace()
+        val canConfirm = parked &&
+            selected != null &&
+            navigation.canNavigate() &&
+            mapState.phase != NavigationState.Phase.ROUTING
+        confirmation = confirmation?.takeIf {
+            canConfirm &&
+                it.entry.id == entry?.id &&
+                it.mapGeneration == mapState.mapGeneration &&
+                it.previousDestination === mapState.destination &&
+                it.routeRevision == mapState.routeRevision &&
+                it.journeyGeneration == navigation.state.value.journeyGeneration
+        }
         val next = RecommendationOutput(
-            status,
-            entry,
-            index + 1,
-            cards.size,
-            place != null && memory.saved.containsKey(place.id),
-            pickedId != null && pickedId == entry?.id,
-            memory.saved.isNotEmpty(),
-            current.summary() != null,
-            entry != null && speechAllowed(),
-            previous.actionRevision,
+            status = status,
+            current = entry,
+            position = index + 1,
+            count = cards.size,
+            saved = place != null && memory.saved.containsKey(place.id),
+            selected = parked && selected != null && mapState.mapReady && !mapState.markerError,
+            canShowOnMap = parked &&
+                selected != null &&
+                navigation.canNavigate() &&
+                !mapState.markerError,
+            canConfirmDestination = canConfirm,
+            confirmation = confirmation,
+            hasChecklist = memory.saved.isNotEmpty(),
+            hasSummary = current.summary() != null,
+            canRead = entry != null && speechAllowed(),
+            actionRevision = previous.actionRevision,
         )
         if (next != previous || invalidateActions) {
             mutableState.value = next.copy(actionRevision = previous.actionRevision + 1)
             onOutputChanged()
         }
+        val markers = if (parked) {
+            cards.mapNotNull { card ->
+                card.mappablePlace()?.let {
+                    MapMarker(
+                        requireNotNull(it.providerId),
+                        it.name,
+                        it.point.latitude,
+                        it.point.longitude,
+                        card.id,
+                    )
+                }
+            }.distinctBy { it.id }
+        } else {
+            emptyList()
+        }
+        navigation.navigator.setMarkers(markers, selected?.providerId)
     }
 
     private fun isCurrent(request: Request, trip: TripSnapshot): Boolean =
         hasCurrentSession(request.session, trip) &&
-            sdkReady() &&
+            sdkReady &&
             (trip.origin()?.distanceTo(request.origin) ?: Float.POSITIVE_INFINITY) <= 100 &&
             (request.destination == null || trip.commuteDestination() == request.destination)
 
@@ -335,12 +444,7 @@ internal class GildongiRecommendations(
             return false
         }
         return when (entry.card) {
-            is RecommendationCard.Place -> sdkReady() &&
-                entry.origin?.let {
-                    (trip.origin()?.distanceTo(it) ?: Float.POSITIVE_INFINITY) <=
-                        100
-                } ==
-                true &&
+            is RecommendationCard.Place -> isCurrentPlace(entry, trip) &&
                 (entry.destination == null || trip.commuteDestination() == entry.destination)
             is RecommendationCard.Summary -> trip.summary()?.let { fresh ->
                 entry.card.rangeMeters == null || fresh.rangeMeters != null
@@ -348,6 +452,14 @@ internal class GildongiRecommendations(
             is RecommendationCard.Checklist -> true
         }
     }
+
+    private fun isCurrentPlace(entry: RecommendationCardEntry, trip: TripSnapshot): Boolean =
+        entry.origin?.let {
+            (trip.origin()?.distanceTo(it) ?: Float.POSITIVE_INFINITY) <= 100
+        } == true
+
+    private fun RecommendationCardEntry.mappablePlace(): RecommendationPlace? =
+        (card as? RecommendationCard.Place)?.place?.place?.takeIf { it.isMappable }
 
     private fun hasCurrentSession(session: CardSession, current: TripSnapshot): Boolean =
         session == CardSession.from(current) &&

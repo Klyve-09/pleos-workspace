@@ -1,10 +1,12 @@
 package dev.klyves.pleos.gildongi.recommendation
 
+import com.kakaomobility.knsdk.KNCarFuel
 import com.kakaomobility.knsdk.KNRoutePriority
 import com.kakaomobility.knsdk.KNSDK
 import com.kakaomobility.knsdk.KNSearchReqType
 import com.kakaomobility.knsdk.common.objects.KNPOI
 import com.kakaomobility.knsdk.common.util.IntPoint
+import com.kakaomobility.knsdk.common.util.MBR
 import com.kakaomobility.knsdk.trip.kntrip.KNTrip
 import com.kakaomobility.knsdk.trip.kntrip.knroute.KNRoute
 import kotlin.coroutines.resume
@@ -18,6 +20,65 @@ import timber.log.Timber
 /** Queries through the existing initialized Kakao SDK. Route estimates own independent KNTrips. */
 internal class KakaoRecommendationPlaces : RecommendationPlaces {
     override suspend fun search(kind: PlaceRequest, center: PlacePoint): List<RecommendationPlace> {
+        val category = when (kind) {
+            PlaceRequest.PARKING -> 20
+            PlaceRequest.RESTAURANT -> 30
+            PlaceRequest.CONVENIENCE -> 72
+            else -> null
+        }
+        return if (category != null) {
+            searchAround(category, center, if (kind.commute) 500 else 3_000)
+        } else {
+            searchKeyword(kind, center)
+        }
+    }
+
+    private suspend fun searchAround(
+        category: Int,
+        center: PlacePoint,
+        radius: Int,
+    ): List<RecommendationPlace> {
+        val point = KNSDK.convertWGS84ToKATEC(center.longitude, center.latitude)
+        val x = point.x.roundToInt()
+        val y = point.y.roundToInt()
+        val bounds = MBR(
+            IntPoint(x - radius, y - radius),
+            IntPoint(x + radius, y + radius),
+        )
+        val pois = suspendCancellableCoroutine { continuation ->
+            // This category query covers non-fuel POIs and still requires a fuel argument.
+            KNSDK.reqPoiSearchAround(category, KNCarFuel.KNCarFuel_Electric, point, bounds) {
+                    error,
+                    result,
+                ->
+                if (error != null || result == null) {
+                    continuation.resumeWithException(RecommendationProviderError("kakao_lookup"))
+                } else {
+                    continuation.resume(result.poiList.orEmpty())
+                }
+            }
+        }
+        Timber.tag("GildongiRecommendation").i("kakaoResults=%d", pois.size)
+        return pois.take(10).mapNotNull { poi ->
+            val id = poi.poiId.trim().takeUnless(String::isBlank)?.let { "kakao:$it" }
+                ?: return@mapNotNull null
+            val name = poi.name.trim().take(120)
+            val location = IntPoint(poi.x, poi.y).toWgs84()
+            if (name.isBlank() || !location.isValid) return@mapNotNull null
+            val approach = poi.guideList.orEmpty().firstNotNullOfOrNull { guide ->
+                IntPoint(guide.x, guide.y).toWgs84().takeIf {
+                    it.isValid && location.distanceTo(it) <= 120
+                }
+            } ?: location
+            val address = poi.rnaddr.orEmpty().ifBlank { poi.addr.orEmpty() }.trim().take(160)
+            RecommendationPlace(id, name, address, location, approach, id)
+        }
+    }
+
+    private suspend fun searchKeyword(
+        kind: PlaceRequest,
+        center: PlacePoint,
+    ): List<RecommendationPlace> {
         val point = center.toKatec()
         val pois = suspendCancellableCoroutine { continuation ->
             KNSDK.reqSearch(
@@ -49,10 +110,17 @@ internal class KakaoRecommendationPlaces : RecommendationPlaces {
                 approach.isValid && location.distanceTo(approach) <= 120
             }
             // The keyword API can omit place IDs even when the point and address are present.
-            // This key only deduplicates results inside the current request.
-            val id = guide?.poiId?.takeUnless(String::isBlank)
-                ?: "$name|$address|${poi.pos.x},${poi.pos.y}"
-            RecommendationPlace(id, name, address, location, guide?.pos?.toWgs84() ?: location)
+            // The fallback only deduplicates cards and is never used as a map or destination ID.
+            val providerId = guide?.poiId?.trim()?.takeUnless(String::isBlank)?.let { "kakao:$it" }
+            val id = providerId ?: "$name|$address|${poi.pos.x},${poi.pos.y}"
+            RecommendationPlace(
+                id,
+                name,
+                address,
+                location,
+                guide?.pos?.toWgs84() ?: location,
+                providerId,
+            )
         }
     }
 

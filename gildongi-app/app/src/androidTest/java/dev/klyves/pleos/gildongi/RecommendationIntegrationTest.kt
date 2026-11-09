@@ -1,7 +1,10 @@
 package dev.klyves.pleos.gildongi
 
 import android.content.Intent
+import android.os.SystemClock
 import android.util.Log
+import android.view.View
+import android.view.ViewGroup
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertIsDisplayed
@@ -17,15 +20,22 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.kakaomobility.knsdk.KNSDK
+import com.kakaomobility.knsdk.common.util.FloatPoint
+import com.kakaomobility.knsdk.map.knmapview.KNMapView
 import dev.klyves.pleos.gildongi.journey.TripConflict
 import dev.klyves.pleos.gildongi.journey.TripContextEngine
 import dev.klyves.pleos.gildongi.journey.TripMotion
 import dev.klyves.pleos.gildongi.journey.TripSignal
 import dev.klyves.pleos.gildongi.recommendation.PlacePoint
 import dev.klyves.pleos.gildongi.recommendation.RecommendationCard
+import dev.klyves.pleos.gildongi.recommendation.RecommendationOutput
+import dev.klyves.pleos.gildongi.recommendation.RecommendationPlace
+import dev.klyves.pleos.gildongi.recommendation.RecommendationStatus
 import dev.klyves.pleos.vehicle.SignalStatus
 import kotlinx.coroutines.flow.StateFlow
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.Rule
@@ -79,8 +89,6 @@ class RecommendationIntegrationTest {
             screen.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it)
         }
         screen.recycle()
-        click("recommendation-select")
-        waitFor("recommendation-selected")
         click("recommendation-save")
         waitFor("recommendation-saved")
         click("recommendation-show-checklist")
@@ -114,6 +122,110 @@ class RecommendationIntegrationTest {
     }
 
     @Test
+    fun networkRecoveryDoesNotReplayAnInterruptedRecommendation() = withJourney(
+        "군산으로 여행 중",
+    ) { trip, scenario ->
+        val kind = InstrumentationRegistry.getArguments().getString("interruptedSearch")
+        assumeTrue(kind in setOf("CAFE", "SHORT_BREAK"))
+        Log.i("GildongiMapCheck", "delay-search")
+        SystemClock.sleep(1_000)
+        click("recommendation-search-$kind")
+        lateinit var output: StateFlow<RecommendationOutput>
+        scenario.onActivity { output = it.recommendationOutput }
+        assertEquals(RecommendationStatus.SEARCHING, output.value.status)
+        Log.i("GildongiMapCheck", "disconnect-search")
+        val interruptedAt = SystemClock.elapsedRealtime()
+        compose.waitUntil(12_000) { output.value.status != RecommendationStatus.SEARCHING }
+        assertFalse(hasResult())
+        assertEquals(TripMotion.PARKED, trip.value.snapshot.motion)
+        compose.onNodeWithTag("native-navigation-map").assertExists()
+        Log.i(
+            "GildongiMapCheck",
+            "restore-search ms=${SystemClock.elapsedRealtime() - interruptedAt}",
+        )
+        SystemClock.sleep(4_000)
+        assertFalse(hasResult())
+        assertFalse(trip.value.snapshot.navigation.guiding)
+    }
+
+    @Test
+    fun travelCardAndNativePinSelectEachOtherBeforeGuidance() = withJourney(
+        "군산으로 여행 중",
+    ) { trip, scenario ->
+        search("RESTAURANT")
+        val restaurant = selectedPlace(scenario)
+        val restaurantId = requireNotNull(restaurant.providerId)
+        checkMarker(scenario, restaurant, selected = true)
+        click("recommendation-show-on-map")
+        click("recommendation-save")
+        click("recommendation-show-checklist")
+        compose.waitUntil(5_000) {
+            taggedText("recommendation-title") ==
+                context.getString(R.string.recommendation_saved_places)
+        }
+        checkMarker(scenario, restaurant, selected = false)
+        click("recommendation-next")
+        compose.waitUntil(5_000) { taggedText("recommendation-title") == restaurant.name }
+        checkMarker(scenario, restaurant, selected = true)
+        click("recommendation-next")
+        tapMarker(scenario, restaurantId)
+        compose.waitUntil(5_000) { taggedText("recommendation-title") == restaurant.name }
+        checkMarker(scenario, restaurant, selected = true)
+        tapMarker(scenario, restaurantId)
+        assertEquals(restaurant.name, taggedText("recommendation-title"))
+        assertFalse(trip.value.snapshot.navigation.guiding)
+        capture("step5-card-and-pin.png")
+        click("recommendation-select")
+        waitFor("recommended-destination-dialog")
+        assertEquals(restaurant.name, taggedText("recommended-destination-name"))
+        assertFalse(trip.value.snapshot.navigation.guiding)
+        capture("step5-confirmation.png")
+        if (InstrumentationRegistry.getArguments().getString("vehicleTransitions") == "true") {
+            Log.i("GildongiMapCheck", "signal-wait")
+            waitFor("restricted-home")
+            compose.onNodeWithTag("recommended-destination-dialog").assertDoesNotExist()
+            scenario.onActivity { assertTrue(hostMarkers(it.window.decorView).isEmpty()) }
+            Log.i("GildongiMapCheck", "park")
+            compose.waitUntil(15_000) { taggedText("recommendation-title") == restaurant.name }
+            waitFor("recommendation-select")
+            compose.onNodeWithTag("recommended-destination-dialog").assertDoesNotExist()
+            click("recommendation-select")
+        }
+        if (InstrumentationRegistry.getArguments().getString("cancelRouting") == "true") {
+            Log.i("GildongiMapCheck", "delay-route")
+            // The host applies emulator network latency before the confirmed request.
+            SystemClock.sleep(1_000)
+            click("confirm-recommended-destination")
+            compose.waitUntil(5_000) {
+                taggedText("navigation-status") == context.getString(R.string.navigation_routing)
+            }
+            Log.i("GildongiMapCheck", "routing")
+            waitFor("restricted-home")
+            compose.waitUntil(5_000) {
+                taggedText("navigation-status") ==
+                    context.getString(R.string.navigation_route_cancelled)
+            }
+            Log.i("GildongiMapCheck", "restore-route")
+            SystemClock.sleep(4_000)
+            assertFalse(trip.value.snapshot.navigation.guiding)
+            assertEquals(null, trip.value.snapshot.navigation.destination)
+            waitFor("recommendation-select")
+            click("recommendation-select")
+        }
+        click("confirm-recommended-destination")
+        compose.waitUntil(35_000) {
+            val state = trip.value.snapshot
+            state.navigation.guiding && state.routeProgress != null
+        }
+        val destination = requireNotNull(trip.value.snapshot.navigation.destination)
+        assertEquals(restaurant.name, destination.name)
+        assertEquals(restaurant.approach.latitude, destination.latitude, 0.0)
+        assertEquals(restaurant.approach.longitude, destination.longitude, 0.0)
+        waitFor("navigation-metrics")
+        capture("step5-guidance.png")
+    }
+
+    @Test
     fun commuteParkingLeavesTheConfirmedRouteActive() = withJourney("안양으로 출근 중") { trip, _ ->
         val choose = compose.onNodeWithTag("choose-destination")
         if (!choose.isDisplayed()) choose.performScrollTo()
@@ -134,8 +246,23 @@ class RecommendationIntegrationTest {
         assertEquals(revision, trip.value.snapshot.navigation.routeRevision)
         compose.onNodeWithTag("navigation-destination").assertTextContains("안양시청")
         compose.onNodeWithTag("recommendation-read").assertDoesNotExist()
+        click("recommendation-select")
+        click("cancel-recommended-destination")
+        assertEquals(revision, trip.value.snapshot.navigation.routeRevision)
         click("recommendation-show-summary")
         compose.waitUntil(10_000) { taggedText("recommendation-title") == "안양시청" }
+        click("recommendation-next")
+        waitFor("recommendation-select")
+        val parkingName = taggedText("recommendation-title")
+        click("recommendation-select")
+        assertEquals(parkingName, taggedText("recommended-destination-name"))
+        click("confirm-recommended-destination")
+        compose.waitUntil(35_000) {
+            val state = trip.value.snapshot.navigation
+            state.guiding &&
+                state.routeRevision != revision &&
+                state.destination?.name == parkingName
+        }
     }
 
     private fun withJourney(
@@ -178,12 +305,87 @@ class RecommendationIntegrationTest {
         button.performClick()
         val searching = context.getString(R.string.recommendation_searching)
         compose.waitUntil(15_000) {
-            hasResult() || taggedText("recommendation-status")?.let { it != searching } == true
+            hasResult() ||
+                taggedText("recommendation-status")?.let { it != searching } == true
         }
         assertTrue(
             "Recommendation ended with status ${taggedText("recommendation-status")}",
             hasResult(),
         )
+    }
+
+    private fun selectedPlace(scenario: ActivityScenario<MainActivity>): RecommendationPlace {
+        lateinit var place: RecommendationPlace
+        scenario.onActivity {
+            val card = it.recommendationOutput.value.current?.card as RecommendationCard.Place
+            place = card.place.place
+        }
+        return place
+    }
+
+    private fun checkMarker(
+        scenario: ActivityScenario<MainActivity>,
+        place: RecommendationPlace,
+        selected: Boolean,
+    ) {
+        scenario.onActivity { activity ->
+            val marker = hostMarkers(activity.window.decorView).single {
+                it.info == place.providerId
+            }
+            val expected = KNSDK.convertWGS84ToKATEC(place.point.longitude, place.point.latitude)
+            assertEquals(expected.x, marker.coordinate.x.toDouble(), 0.2)
+            assertEquals(expected.y, marker.coordinate.y.toDouble(), 0.2)
+            assertEquals(selected, marker.priority == 10)
+        }
+    }
+
+    private fun tapMarker(scenario: ActivityScenario<MainActivity>, id: String) {
+        val screen = IntArray(2)
+        scenario.onActivity { activity ->
+            val map = requireNotNull(findMap(activity.window.decorView))
+            val marker = map.getMarkers().single { it.info == id }
+            val point: FloatPoint = map.katecToScreen(marker.coordinate)
+            map.getLocationOnScreen(screen)
+            screen[0] += point.x.toInt()
+            screen[1] += point.y.toInt() - (12 * map.resources.displayMetrics.density).toInt()
+        }
+        val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
+        val now = SystemClock.uptimeMillis()
+        listOf(android.view.MotionEvent.ACTION_DOWN, android.view.MotionEvent.ACTION_UP).forEach {
+            val event = android.view.MotionEvent.obtain(
+                now,
+                now,
+                it,
+                screen[0].toFloat(),
+                screen[1].toFloat(),
+                0,
+            )
+            event.source = android.view.InputDevice.SOURCE_TOUCHSCREEN
+            try {
+                assertTrue(automation.injectInputEvent(event, true))
+            } finally {
+                event.recycle()
+            }
+        }
+    }
+
+    private fun findMap(view: View): KNMapView? = when (view) {
+        is KNMapView -> view
+        is ViewGroup -> (0 until view.childCount).firstNotNullOfOrNull {
+            findMap(view.getChildAt(it))
+        }
+        else -> null
+    }
+
+    private fun hostMarkers(root: View) = findMap(root)?.getMarkers().orEmpty()
+        .filter { (it.info as? String)?.startsWith("kakao:") == true }
+
+    private fun capture(fileName: String) {
+        val screenshot = InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot()
+        context.cacheDir.resolve(fileName).outputStream().use {
+            screenshot.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it)
+        }
+        screenshot.recycle()
     }
 
     private fun click(tag: String) {

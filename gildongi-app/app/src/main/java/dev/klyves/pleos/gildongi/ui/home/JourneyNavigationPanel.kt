@@ -57,7 +57,7 @@ internal fun ColumnScope.JourneyNavigationPanel(expanded: Boolean, interactionAl
     val navigation = state.navigation
     val requestPermission = LocalNavigationPermission.current
     val generation = state.journeyGeneration
-    var destinationOpen by rememberSaveable(generation) { mutableStateOf(false) }
+    var destinationOpen by remember(generation, navigation.mapGeneration) { mutableStateOf(false) }
     LaunchedEffect(interactionAllowed) {
         if (!interactionAllowed) destinationOpen = false
     }
@@ -116,7 +116,10 @@ internal fun ColumnScope.JourneyNavigationPanel(expanded: Boolean, interactionAl
             style = MaterialTheme.typography.bodySmall,
             modifier = Modifier.testTag("navigation-status"),
         )
-        navigation.destination?.let { destination ->
+        if (navigation.markerError && interactionAllowed) {
+            Text(stringResource(R.string.navigation_marker_error))
+        }
+        navigation.destination?.takeIf { navigation.guidanceStarted }?.let { destination ->
             Text(
                 destination.name,
                 style = MaterialTheme.typography.titleSmall,
@@ -204,12 +207,15 @@ internal fun ColumnScope.JourneyNavigationPanel(expanded: Boolean, interactionAl
                             owner::showOverview,
                             size = PleosControlSize.Small,
                         )
-                        PleosButton(
-                            stringResource(R.string.navigation_follow),
-                            owner::followLocation,
-                            size = PleosControlSize.Small,
-                        )
                     }
+                }
+                if (navigation.mapReady && state.location.phase == LocationState.Phase.AVAILABLE) {
+                    PleosButton(
+                        stringResource(R.string.navigation_follow),
+                        owner::followLocation,
+                        size = PleosControlSize.Small,
+                        modifier = Modifier.testTag("navigation-follow"),
+                    )
                 }
             }
         }
@@ -305,6 +311,7 @@ private fun DestinationDialog(onDismiss: () -> Unit, onConfirm: (NavigationDesti
 private fun navigationStatus(state: NavigationState): Int = when {
     state.error == NavigationState.Error.AUTHENTICATION -> R.string.navigation_auth_error
     state.error == NavigationState.Error.LOCATION -> R.string.navigation_location_stale
+    state.error == NavigationState.Error.CANCELLED -> R.string.navigation_route_cancelled
     state.error != NavigationState.Error.NONE -> R.string.navigation_error
     state.phase == NavigationState.Phase.NOT_CONFIGURED -> R.string.navigation_not_configured
     state.phase == NavigationState.Phase.STARTING -> R.string.navigation_loading

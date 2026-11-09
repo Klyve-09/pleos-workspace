@@ -88,7 +88,12 @@ internal fun GildongiResultSurface(
             CardText(
                 stringResource(kind),
                 place.name,
-                listOf(stringResource(card.category.label), place.address, facts)
+                listOf(
+                    stringResource(card.category.label),
+                    place.address,
+                    facts,
+                    if (place.isMappable) "" else stringResource(R.string.recommendation_unmapped),
+                )
                     .filter(String::isNotBlank).joinToString("\n"),
                 stringResource(R.string.recommendation_kakao_source),
                 position,
@@ -121,7 +126,8 @@ internal fun GildongiResultSurface(
     val actions = buildList {
         if (card is RecommendationCard.Place) {
             if (!output.saved) add(RecommendationAction.SAVE)
-            if (!output.selected) add(RecommendationAction.SELECT)
+            if (output.canShowOnMap) add(RecommendationAction.SHOW_ON_MAP)
+            if (output.canConfirmDestination) add(RecommendationAction.SELECT)
         }
         if (card !is RecommendationCard.Checklist && output.canRead) add(RecommendationAction.READ)
         if (output.count > 1) add(RecommendationAction.NEXT)
@@ -281,6 +287,7 @@ private fun RecommendationCardBody(
                             RecommendationAction.SAVE -> R.string.home_save
                             RecommendationAction.NEXT -> R.string.home_next
                             RecommendationAction.READ -> R.string.recommendation_read
+                            RecommendationAction.SHOW_ON_MAP -> R.string.recommendation_show_on_map
                             RecommendationAction.SELECT -> R.string.recommendation_select
                         }
                         PleosButton(

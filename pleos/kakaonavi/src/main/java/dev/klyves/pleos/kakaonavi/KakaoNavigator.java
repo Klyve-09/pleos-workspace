@@ -25,14 +25,18 @@ import com.kakaomobility.knsdk.trip.kntrip.KNTrip;
 import com.kakaomobility.knsdk.trip.kntrip.knroute.KNRoute;
 import dev.klyves.pleos.location.LocationFix;
 import java.io.File;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
+import java.util.function.BooleanSupplier;
 import kotlin.Unit;
 
 /** Main-thread foreground engine shared by Compose and View hosts. It never owns a location subscription. */
 public final class KakaoNavigator implements AutoCloseable {
     public interface Listener { void onState(NavigationState state); }
+    public interface MarkerListener { void onMarkerSelected(String id, int mapGeneration); }
     private static boolean installed;
     private static String authenticatedKey = "";
     private final Context context;
@@ -40,6 +44,13 @@ public final class KakaoNavigator implements AutoCloseable {
     private final Listener listener;
     private final Handler main = new Handler(Looper.getMainLooper());
     private final PleosGpsAdapter gps = new PleosGpsAdapter();
+    private MarkerListener markerListener;
+    private final KakaoMarkers mapMarkers = new KakaoMarkers(main, (id, token) -> {
+        if (markerListener != null) markerListener.onMarkerSelected(id, token);
+    });
+    private List<MapMarker> markers = Collections.emptyList();
+    private String selectedMarker;
+    private boolean markerError;
     private NavigationState.Phase phase = NavigationState.Phase.STOPPED;
     private NavigationState.Error error = NavigationState.Error.NONE;
     private NavigationDestination destination;
@@ -57,6 +68,8 @@ public final class KakaoNavigator implements AutoCloseable {
     private String direction = "", directionNames = "", road = "";
     private boolean active, authenticated, mapReady, mapBinding, following = true, gestures = true, night;
     private int generation, routeRequest, mapRequest;
+    private BooleanSupplier pendingRoute;
+    private Runnable routeTimeout;
 
     public KakaoNavigator(Context context, String appKey, String appVersion, Listener listener) {
         this.context = context.getApplicationContext();
@@ -68,7 +81,8 @@ public final class KakaoNavigator implements AutoCloseable {
     public NavigationState getState() {
         return new NavigationState(phase, error, destination, meters, seconds,
                 direction, directionNames, road, mapReady, following,
-                routeRevision, routeUpdatedAt, guidanceStarted, guidanceEnd, progress, matchedPosition);
+                routeRevision, routeUpdatedAt, guidanceStarted, guidanceEnd, progress, matchedPosition,
+                mapRequest, markerError);
     }
 
     private void publish() { listener.onState(getState()); }
@@ -141,20 +155,25 @@ public final class KakaoNavigator implements AutoCloseable {
             this.night = night;
             return;
         }
+        mapMarkers.detach();
         ++mapRequest;
         map = view;
         this.night = night;
         mapReady = false;
         mapBinding = false;
+        cancelPendingRoute();
+        publish();
         bindMap();
     }
 
     public void detachMap(KNMapView view) {
         if (map != view) return;
+        mapMarkers.detach();
         ++mapRequest;
         map = null;
         mapReady = false;
         mapBinding = false;
+        cancelPendingRoute();
         publish();
     }
 
@@ -171,6 +190,8 @@ public final class KakaoNavigator implements AutoCloseable {
                             mapBinding = false;
                             if (sdkError != null) { fail(NavigationState.Error.MAP); return; }
                             mapReady = true;
+                            mapMarkers.attach(view, request);
+                            renderMarkers();
                             setGesturesEnabled(gestures);
                             if (route != null) view.setRoute(route);
                             drawFix();
@@ -195,8 +216,7 @@ public final class KakaoNavigator implements AutoCloseable {
 
     private void drawFix() {
         if (!mapReady || map == null || fix == null || !fix.isFresh(System.currentTimeMillis())) return;
-        DoublePoint p = KNSDK.INSTANCE.convertWGS84ToKATEC(fix.longitude, fix.latitude);
-        FloatPoint point = new FloatPoint((float) p.getX(), (float) p.getY());
+        FloatPoint point = KakaoMarkers.project(fix.latitude, fix.longitude);
         if (map.getUserLocation() != null) {
             map.getUserLocation().setVisible(true);
             map.getUserLocation().animate(point, fix.heading, 500L, false);
@@ -206,8 +226,13 @@ public final class KakaoNavigator implements AutoCloseable {
 
     /** A confirmed destination is required; no default or inferred route is ever started. */
     public void navigate(NavigationDestination target) {
-        if (!active || !authenticated || !mapReady) return;
-        if (fix == null || !fix.isFresh(System.currentTimeMillis())) {
+        navigate(target, () -> true);
+    }
+
+    /** The foreground host may revoke a confirmed request until SDK guidance starts. */
+    public void navigate(NavigationDestination target, BooleanSupplier allowed) {
+        if (!active || !authenticated || !mapReady || pendingRoute != null || !allowed.getAsBoolean()) return;
+        if (!hasFreshFix()) {
             error = NavigationState.Error.LOCATION;
             publish();
             return;
@@ -215,10 +240,12 @@ public final class KakaoNavigator implements AutoCloseable {
         stopGuidance(NavigationState.GuidanceEnd.DESTINATION_REPLACED);
         guidanceEnd = null;
         destination = target;
+        pendingRoute = allowed;
         phase = NavigationState.Phase.ROUTING;
         error = NavigationState.Error.NONE;
+        final int token = generation, request = ++routeRequest, mapToken = mapRequest;
         publish();
-        final int token = generation, request = ++routeRequest;
+        if (!canApplyRoute(token, request, mapToken)) return;
         DoublePoint originPoint = KNSDK.INSTANCE.convertWGS84ToKATEC(fix.longitude, fix.latitude);
         DoublePoint destinationPoint = KNSDK.INSTANCE.convertWGS84ToKATEC(target.longitude, target.latitude);
         KNPOI origin = new KNPOI("Pleos", new IntPoint((int) Math.round(originPoint.getX()), (int) Math.round(originPoint.getY())));
@@ -226,51 +253,77 @@ public final class KakaoNavigator implements AutoCloseable {
         try {
             KNSDK.INSTANCE.makeTripWithStart(origin, end, null, "pleos", (sdkError, trip) -> {
                 main.post(() -> {
-                    if (!current(token) || routeRequest != request) return;
+                    if (!canApplyRoute(token, request, mapToken)) return;
                     if (sdkError != null || trip == null) { fail(NavigationState.Error.ROUTE); return; }
-                    routeTrip(trip, token, request);
+                    try {
+                        routeTrip(trip, token, request, mapToken);
+                    } catch (RuntimeException failure) { fail(NavigationState.Error.ROUTE); }
                 });
                 return Unit.INSTANCE;
             });
-            main.postDelayed(() -> {
-                if (current(token) && routeRequest == request && phase == NavigationState.Phase.ROUTING) {
-                    ++routeRequest;
-                    fail(NavigationState.Error.ROUTE);
-                }
-            }, 30_000);
+            routeTimeout = () -> {
+                if (canApplyRoute(token, request, mapToken)) fail(NavigationState.Error.ROUTE);
+            };
+            main.postDelayed(routeTimeout, 30_000);
         } catch (RuntimeException failure) { fail(NavigationState.Error.ROUTE); }
     }
 
-    private void routeTrip(KNTrip trip, int token, int request) {
+    private boolean hasFreshFix() {
+        return fix != null && fix.isFresh(System.currentTimeMillis());
+    }
+
+    private boolean canApplyRoute(int token, int request, int mapToken) {
+        if (!current(token) || routeRequest != request || pendingRoute == null) return false;
+        if (!mapReady || mapRequest != mapToken || !hasFreshFix() || !pendingRoute.getAsBoolean()) {
+            cancelPendingRoute();
+            return false;
+        }
+        return true;
+    }
+
+    public void recheckPendingRoute() {
+        canApplyRoute(generation, routeRequest, mapRequest);
+    }
+
+    private void cancelPendingRoute() {
+        if (pendingRoute == null) return;
+        stopGuidance(NavigationState.GuidanceEnd.USER_REQUEST);
+        error = NavigationState.Error.CANCELLED;
+        publish();
+    }
+
+    private void clearPendingRoute() {
+        pendingRoute = null;
+        if (routeTimeout != null) main.removeCallbacks(routeTimeout);
+        routeTimeout = null;
+    }
+
+    private void routeTrip(KNTrip trip, int token, int request, int mapToken) {
         trip.routeWithPriority(KNRoutePriority.KNRoutePriority_Recommand, 0, (sdkError, routes) -> {
             main.post(() -> {
-                if (!current(token) || routeRequest != request) return;
-                if (sdkError != null || routes == null || routes.isEmpty() || map == null || !mapReady) {
+                if (!canApplyRoute(token, request, mapToken)) return;
+                if (sdkError != null || routes == null || routes.isEmpty()) {
                     fail(NavigationState.Error.ROUTE);
                     return;
                 }
-                route = routes.get(0);
-                map.setRoute(route);
-                guidance = KNSDK.INSTANCE.sharedGuidance();
-                if (guidance == null) { fail(NavigationState.Error.SDK); return; }
-                guideSession = new GuideSession();
-                guidance.setGuideStateDelegate(guideSession);
-                guidance.setLocationGuideDelegate(guideSession);
-                guidance.setRouteGuideDelegate(guideSession);
-                markRouteUpdated();
-                meters = route.getTotalDist();
-                seconds = route.getTotalTime();
-                following = true;
-                gps.feed(KNSDK.INSTANCE.sharedGpsManager(), fix);
-                phase = NavigationState.Phase.GUIDING;
-                guidance.startWithTrip(trip, KNRoutePriority.KNRoutePriority_Recommand, 0);
-                publish();
+                try {
+                    route = routes.get(0);
+                    guidance = KNSDK.INSTANCE.sharedGuidance();
+                    if (guidance == null) { fail(NavigationState.Error.SDK); return; }
+                    guideSession = new GuideSession(token, request, mapToken);
+                    guidance.setGuideStateDelegate(guideSession);
+                    guidance.setLocationGuideDelegate(guideSession);
+                    guidance.setRouteGuideDelegate(guideSession);
+                    gps.feed(KNSDK.INSTANCE.sharedGpsManager(), fix);
+                    guidance.startWithTrip(trip, KNRoutePriority.KNRoutePriority_Recommand, 0);
+                } catch (RuntimeException failure) { fail(NavigationState.Error.ROUTE); }
             });
             return Unit.INSTANCE;
         });
     }
 
     public void setGesturesEnabled(boolean enabled) {
+        boolean changed = gestures != enabled;
         gestures = enabled;
         if (mapReady && map != null) {
             map.setUsePanningGesture(enabled);
@@ -278,25 +331,79 @@ public final class KakaoNavigator implements AutoCloseable {
             map.setUseBearingGesture(enabled);
             map.setUseTiltGesture(enabled);
         }
+        if (changed) {
+            renderMarkers();
+            if (!enabled) {
+                if (!following) followLocation();
+                recheckPendingRoute();
+            }
+        }
     }
 
-    public void followLocation() { following = true; drawFix(); publish(); }
+    public void setMarkerListener(MarkerListener listener) { markerListener = listener; }
+
+    public void setMarkers(List<MapMarker> values, String selectedId) {
+        if (markers.equals(values) && Objects.equals(selectedMarker, selectedId)) return;
+        markers = new ArrayList<>(values);
+        selectedMarker = selectedId;
+        renderMarkers();
+    }
+
+    private void renderMarkers() {
+        boolean failed = false;
+        try {
+            mapMarkers.update(markers, selectedMarker, gestures);
+        } catch (RuntimeException failure) {
+            failed = true;
+            Log.w("PleosKakaoNavi", "Could not update host markers");
+        }
+        if (markerError != failed) {
+            markerError = failed;
+            publish();
+        }
+    }
+
+    public void showMarker(String id) {
+        if (!gestures || map == null || !mapReady || !hasFreshFix()) return;
+        FloatPoint target = mapMarkers.position(id);
+        if (target == null || map.getWidth() < 100 || map.getHeight() < 100) return;
+        FloatPoint origin = KakaoMarkers.project(fix.latitude, fix.longitude);
+        // Give coincident or very close points a useful street-level viewport.
+        FloatPoint min = new FloatPoint(Math.min(origin.getX(), target.getX()) - 30,
+                Math.min(origin.getY(), target.getY()) - 30);
+        FloatPoint max = new FloatPoint(Math.max(origin.getX(), target.getX()) + 30,
+                Math.max(origin.getY(), target.getY()) + 30);
+        showRegion(new KNMapCoordinateRegion().initWithMinMax(min, max), 32);
+    }
+
+    public void followLocation() {
+        following = true;
+        drawFix();
+        publish();
+    }
 
     public void showOverview() {
         if (map == null || !mapReady || route == null || map.getWidth() < 100 || map.getHeight() < 100) return;
+        showRegion(new KNMapCoordinateRegion().initWithRoute(Collections.singletonList(route)), 24);
+    }
+
+    private void showRegion(KNMapCoordinateRegion region, int paddingDp) {
         following = false;
-        float pad = 24 * context.getResources().getDisplayMetrics().density;
-        map.moveCamera(new KNMapCameraUpdate().fitTo(new KNMapCoordinateRegion().initWithRoute(Collections.singletonList(route)),
+        float pad = Math.min(paddingDp * map.getResources().getDisplayMetrics().density,
+                Math.min(map.getWidth(), map.getHeight()) / 4f);
+        map.moveCamera(new KNMapCameraUpdate().fitTo(region,
                 new RectF(pad, pad, map.getWidth() - pad, map.getHeight() - pad)).bearingTo(0f).tiltTo(0f), false, false);
         publish();
     }
 
     public void stopGuidance() {
-        stopGuidance(NavigationState.GuidanceEnd.USER_REQUEST);
+        if (pendingRoute != null) cancelPendingRoute();
+        else stopGuidance(NavigationState.GuidanceEnd.USER_REQUEST);
     }
 
     public void stopGuidance(NavigationState.GuidanceEnd reason) {
         ++routeRequest;
+        clearPendingRoute();
         guideSession = null;
         if (guidanceStarted) guidanceEnd = reason;
         guidanceStarted = false;
@@ -333,6 +440,9 @@ public final class KakaoNavigator implements AutoCloseable {
         ++mapRequest;
         main.removeCallbacksAndMessages(null);
         stopGuidance(NavigationState.GuidanceEnd.FOREGROUND_STOP);
+        mapMarkers.detach();
+        markerError = false;
+        following = true;
         if (authenticated) {
             KNSDK.INSTANCE.handleWillResignActive();
             KNSDK.INSTANCE.handleDidEnterBackground();
@@ -355,14 +465,37 @@ public final class KakaoNavigator implements AutoCloseable {
 
     private final class GuideSession implements KNGuidance_GuideStateDelegate,
             KNGuidance_LocationGuideDelegate, KNGuidance_RouteGuideDelegate {
+        private final int token, request, mapToken;
+
+        GuideSession(int token, int request, int mapToken) {
+            this.token = token;
+            this.request = request;
+            this.mapToken = mapToken;
+        }
+
         private void onGuide(KNGuidance source, Runnable action) {
             main.post(() -> {
-                if (active && guideSession == this && guidance == source) { action.run(); publish(); }
+                if (active && guidanceStarted && guideSession == this && guidance == source) {
+                    action.run();
+                    publish();
+                }
             });
         }
 
         @Override public void guidanceGuideStarted(KNGuidance value) {
-            onGuide(value, () -> guidanceStarted = true);
+            main.post(() -> {
+                if (guideSession != this || guidance != value || !canApplyRoute(token, request, mapToken)) return;
+                clearPendingRoute();
+                guidanceStarted = true;
+                phase = NavigationState.Phase.GUIDING;
+                markRouteUpdated();
+                meters = route.getTotalDist();
+                seconds = route.getTotalTime();
+                following = true;
+                drawFix();
+                map.setRoute(route);
+                publish();
+            });
         }
         @Override public void guidanceCheckingRouteChange(KNGuidance value) {}
         @Override public void guidanceRouteUnchanged(KNGuidance value) {}
@@ -392,7 +525,11 @@ public final class KakaoNavigator implements AutoCloseable {
             });
         }
         @Override public void guidanceGuideEnded(KNGuidance value) {
-            onGuide(value, () -> stopGuidance(NavigationState.GuidanceEnd.UNKNOWN));
+            main.post(() -> {
+                if (guideSession != this || guidance != value) return;
+                if (pendingRoute != null) fail(NavigationState.Error.ROUTE);
+                else stopGuidance(NavigationState.GuidanceEnd.UNKNOWN);
+            });
         }
         @Override public void guidanceDidUpdateRoutes(KNGuidance value, List<KNRoute> routes, KNMultiRouteInfo info) {
             onGuide(value, () -> {

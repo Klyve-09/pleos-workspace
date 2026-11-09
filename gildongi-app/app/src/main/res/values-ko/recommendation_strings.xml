@@ -24,8 +24,12 @@
     <string name="recommendation_summary">이동 요약</string>
     <string name="recommendation_checklist">장소 체크리스트</string>
     <string name="recommendation_saved_places">저장한 장소</string>
-    <string name="recommendation_select">목적지 후보 선택</string>
-    <string name="recommendation_selected">목적지 후보를 선택했어요.</string>
+    <string name="recommendation_select">목적지 선택</string>
+    <string name="recommendation_selected">지도에서 선택된 장소</string>
+    <string name="recommendation_show_on_map">지도에서 보기</string>
+    <string name="recommendation_unmapped">이 장소는 지도와 길안내에 연결할 수 없어요.</string>
+    <string name="recommendation_confirm_destination">목적지 확인</string>
+    <string name="recommendation_replace_destination">이 장소로 안내를 시작하면 %1$s까지의 기존 안내가 종료됩니다.</string>
     <string name="recommendation_photo_description">%1$s 장소 사진</string>
     <string name="recommendation_photo_credit">사진 · %1$s · 위키미디어 공용 · CC BY-SA 4.0</string>
     <string name="recommendation_kakao_source">장소와 경로 추정 · Kakao</string>

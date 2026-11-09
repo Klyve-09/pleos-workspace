@@ -71,12 +71,7 @@ class MainActivity : ComponentActivity() {
             memory = recommendationMemory,
             snapshot = { trip.state.value.snapshot },
             isParked = ::isParked,
-            sdkReady = {
-                navigation.navigator.state.phase in setOf(
-                    NavigationState.Phase.READY,
-                    NavigationState.Phase.GUIDING,
-                )
-            },
+            navigation = navigation,
             speechAllowed = ::canReadWithNavigation,
             onRead = ::readRecommendation,
             onOutputChanged = ::checkRecommendationSpeech,
@@ -130,6 +125,7 @@ class MainActivity : ComponentActivity() {
             lifecycleScope.launch {
                 trip.state.collect {
                     recommendations.onTripUpdated(it.snapshot)
+                    navigation.navigator.recheckPendingRoute()
                     checkRecommendationSpeech()
                 }
             }

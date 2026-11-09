@@ -22,6 +22,7 @@ internal enum class PlaceRequest(
 
 internal data class PlacePoint(val latitude: Double, val longitude: Double) {
     val isValid: Boolean get() = latitude in -90.0..90.0 && longitude in -180.0..180.0
+    val isMappable: Boolean get() = isValid && (latitude != 0.0 || longitude != 0.0)
 
     fun distanceTo(other: PlacePoint): Float = FloatArray(1).also {
         Location.distanceBetween(latitude, longitude, other.latitude, other.longitude, it)
@@ -34,7 +35,10 @@ internal data class RecommendationPlace(
     val address: String,
     val point: PlacePoint,
     val approach: PlacePoint,
-)
+    val providerId: String?,
+) {
+    val isMappable: Boolean get() = providerId != null && point.isMappable && approach.isMappable
+}
 
 internal const val MAX_TRAVEL_ROAD_METERS = 4_000
 

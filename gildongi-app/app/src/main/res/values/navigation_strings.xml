@@ -36,4 +36,6 @@
     <string name="navigation_arrived">Destination reached</string>
     <string name="navigation_depart">Depart</string>
     <string name="navigation_continue">Follow the route</string>
+    <string name="navigation_marker_error">Some place pins could not be displayed.</string>
+    <string name="navigation_route_cancelled">Route request cancelled.</string>
 </resources>

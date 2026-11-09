@@ -36,4 +36,6 @@
     <string name="navigation_arrived">목적지 도착</string>
     <string name="navigation_depart">출발</string>
     <string name="navigation_continue">경로를 따라 이동</string>
+    <string name="navigation_marker_error">일부 장소 핀을 표시하지 못했어요.</string>
+    <string name="navigation_route_cancelled">경로 탐색이 취소되었어요.</string>
 </resources>

@@ -24,8 +24,12 @@
     <string name="recommendation_summary">Journey summary</string>
     <string name="recommendation_checklist">Saved place checklist</string>
     <string name="recommendation_saved_places">Saved places</string>
-    <string name="recommendation_select">Select destination candidate</string>
-    <string name="recommendation_selected">Candidate selected</string>
+    <string name="recommendation_select">Use as destination</string>
+    <string name="recommendation_selected">Selected on the map</string>
+    <string name="recommendation_show_on_map">Show on map</string>
+    <string name="recommendation_unmapped">Map and guidance are unavailable for this place.</string>
+    <string name="recommendation_confirm_destination">Confirm destination</string>
+    <string name="recommendation_replace_destination">Starting guidance here will end the current guidance to %1$s.</string>
     <string name="recommendation_photo_description">Photo of %1$s</string>
     <string name="recommendation_photo_credit">Photo · %1$s · Wikimedia Commons · CC BY-SA 4.0</string>
     <string name="recommendation_kakao_source">Place and route estimates · Kakao</string>

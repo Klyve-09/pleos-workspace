@@ -2,6 +2,7 @@ package dev.klyves.pleos.gildongi.recommendation
 
 import androidx.lifecycle.ViewModel
 import dev.klyves.pleos.gildongi.journey.TripSnapshot
+import dev.klyves.pleos.kakaonavi.NavigationDestination
 
 internal sealed interface RecommendationCard {
     data class Place(val place: VerifiedPlace, val category: PlaceRequest) : RecommendationCard
@@ -18,6 +19,7 @@ internal enum class RecommendationAction(val tag: String) {
     SAVE("recommendation-save"),
     NEXT("recommendation-next"),
     READ("recommendation-read"),
+    SHOW_ON_MAP("recommendation-show-on-map"),
     SELECT("recommendation-select"),
 }
 
@@ -52,10 +54,24 @@ internal data class RecommendationOutput(
     val count: Int = 0,
     val saved: Boolean = false,
     val selected: Boolean = false,
+    val canShowOnMap: Boolean = false,
+    val canConfirmDestination: Boolean = false,
+    val confirmation: DestinationConfirmation? = null,
     val hasChecklist: Boolean = false,
     val hasSummary: Boolean = false,
     val canRead: Boolean = false,
     val actionRevision: Long = 0,
+)
+
+internal data class DestinationConfirmation(
+    val id: Long,
+    val entry: RecommendationCardEntry,
+    val destination: NavigationDestination,
+    val address: String,
+    val previousDestination: NavigationDestination?,
+    val routeRevision: Long,
+    val mapGeneration: Int,
+    val journeyGeneration: Long,
 )
 
 internal class RecommendationMemory : ViewModel() {

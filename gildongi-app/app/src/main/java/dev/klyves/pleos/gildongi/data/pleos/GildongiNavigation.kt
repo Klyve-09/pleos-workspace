@@ -80,16 +80,19 @@ class GildongiNavigation(
         navigator.setGesturesEnabled(allowed)
     }
 
+    fun canNavigate(): Boolean = active &&
+        interactionAllowed &&
+        hasPlatformPermission() &&
+        state.value.location.phase == LocationState.Phase.AVAILABLE &&
+        state.value.navigation.mapReady
+
     fun navigate(
         destination: NavigationDestination,
         generation: Long = state.value.journeyGeneration,
+        stillAllowed: () -> Boolean = { true },
     ) {
-        if (active &&
-            interactionAllowed &&
-            hasPlatformPermission() &&
-            generation == state.value.journeyGeneration
-        ) {
-            navigator.navigate(destination)
+        navigator.navigate(destination) {
+            canNavigate() && generation == state.value.journeyGeneration && stillAllowed()
         }
     }
 
@@ -103,6 +106,10 @@ class GildongiNavigation(
 
     fun followLocation() {
         if (active && interactionAllowed) navigator.followLocation()
+    }
+
+    fun showMarker(id: String) {
+        if (canNavigate()) navigator.showMarker(id)
     }
 
     fun clearJourney() {

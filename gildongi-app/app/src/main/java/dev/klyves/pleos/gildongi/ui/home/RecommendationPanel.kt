@@ -14,9 +14,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -37,6 +39,7 @@ import dev.klyves.pleos.designsystem.components.actions.PleosButtonStyle
 import dev.klyves.pleos.designsystem.components.actions.PleosControlSize
 import dev.klyves.pleos.designsystem.theme.PleosTheme
 import dev.klyves.pleos.gildongi.R
+import dev.klyves.pleos.gildongi.recommendation.DestinationConfirmation
 import dev.klyves.pleos.gildongi.recommendation.LocalGildongiRecommendations
 import dev.klyves.pleos.gildongi.recommendation.PlaceRequest
 import dev.klyves.pleos.gildongi.recommendation.RecommendationAction
@@ -286,9 +289,52 @@ private fun ReceivedRecommendationContext(
                     onChecklist = { recommendations.showChecklist(context.contextRevision) },
                     entryRevision = context.contextRevision,
                 )
+                result.confirmation?.let { target ->
+                    RecommendedDestinationDialog(
+                        target,
+                        onDismiss = { recommendations.dismissConfirmation(target.id) },
+                        onConfirm = { recommendations.confirmDestination(target.id) },
+                    )
+                }
             }
         }
     }
+}
+
+@Composable
+private fun RecommendedDestinationDialog(
+    target: DestinationConfirmation,
+    onDismiss: () -> Unit,
+    onConfirm: () -> Unit,
+) {
+    AlertDialog(
+        modifier = Modifier.testTag("recommended-destination-dialog"),
+        onDismissRequest = onDismiss,
+        title = {
+            Text(stringResource(R.string.recommendation_confirm_destination))
+        },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(target.destination.name, Modifier.testTag("recommended-destination-name"))
+                if (target.address.isNotBlank()) Text(target.address)
+                target.previousDestination?.let {
+                    Text(stringResource(R.string.recommendation_replace_destination, it.name))
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = onConfirm,
+                modifier = Modifier.testTag("confirm-recommended-destination"),
+            ) { Text(stringResource(R.string.navigation_start)) }
+        },
+        dismissButton = {
+            TextButton(
+                onClick = onDismiss,
+                modifier = Modifier.testTag("cancel-recommended-destination"),
+            ) { Text(stringResource(R.string.navigation_cancel)) }
+        },
+    )
 }
 
 @Composable

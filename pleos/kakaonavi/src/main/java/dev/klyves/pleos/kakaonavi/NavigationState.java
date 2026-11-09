@@ -2,7 +2,7 @@ package dev.klyves.pleos.kakaonavi;
 
 public final class NavigationState {
     public enum Phase { STOPPED, NOT_CONFIGURED, STARTING, READY, ROUTING, GUIDING, ERROR }
-    public enum Error { NONE, AUTHENTICATION, MAP, ROUTE, LOCATION, SDK }
+    public enum Error { NONE, AUTHENTICATION, MAP, ROUTE, LOCATION, SDK, CANCELLED }
     public enum GuidanceEnd { USER_REQUEST, DESTINATION_REPLACED, JOURNEY_CHANGED, FOREGROUND_STOP, ERROR, UNKNOWN }
     public static final class RouteProgress {
         public final long routeRevision, calculatedAtUtcMillis, receivedAtElapsedMillis;
@@ -41,6 +41,8 @@ public final class NavigationState {
     public final GuidanceEnd guidanceEnd;
     public final RouteProgress progress;
     public final MatchedPosition matchedPosition;
+    public final int mapGeneration;
+    public final boolean markerError;
 
     public NavigationState(Phase phase, Error error, NavigationDestination destination,
                            int meters, int seconds, String directionCode, String directionNames,
@@ -54,6 +56,17 @@ public final class NavigationState {
                            String roadName, boolean mapReady, boolean following,
                            long routeRevision, long routeUpdatedAtElapsedMillis, boolean guidanceStarted,
                            GuidanceEnd guidanceEnd, RouteProgress progress, MatchedPosition matchedPosition) {
+        this(phase, error, destination, meters, seconds, directionCode, directionNames, roadName,
+                mapReady, following, routeRevision, routeUpdatedAtElapsedMillis, guidanceStarted,
+                guidanceEnd, progress, matchedPosition, 0, false);
+    }
+
+    NavigationState(Phase phase, Error error, NavigationDestination destination,
+                    int meters, int seconds, String directionCode, String directionNames,
+                    String roadName, boolean mapReady, boolean following,
+                    long routeRevision, long routeUpdatedAtElapsedMillis, boolean guidanceStarted,
+                    GuidanceEnd guidanceEnd, RouteProgress progress, MatchedPosition matchedPosition,
+                    int mapGeneration, boolean markerError) {
         this.phase = phase;
         this.error = error;
         this.destination = destination;
@@ -70,6 +83,8 @@ public final class NavigationState {
         this.guidanceEnd = guidanceEnd;
         this.progress = progress;
         this.matchedPosition = matchedPosition;
+        this.mapGeneration = mapGeneration;
+        this.markerError = markerError;
     }
     public static NavigationState stopped() {
         return new NavigationState(Phase.STOPPED, Error.NONE, null, -1, -1, "", "", "", false, true);
