@@ -35,11 +35,15 @@ import dev.klyves.pleos.gildongi.journey.FileRecentJourneyStore
 import dev.klyves.pleos.gildongi.journey.JourneyContextViewModel
 import dev.klyves.pleos.gildongi.journey.JourneyEntryPhase
 import dev.klyves.pleos.gildongi.journey.JourneyEntryState
+import dev.klyves.pleos.gildongi.recommendation.GildongiRecommendations
+import dev.klyves.pleos.gildongi.recommendation.LocalGildongiRecommendations
+import dev.klyves.pleos.gildongi.recommendation.LocalReadRecommendation
 import dev.klyves.pleos.gildongi.startup.AppSplashScreen
 import dev.klyves.pleos.gildongi.startup.StartupViewModel
 import dev.klyves.pleos.gildongi.ui.GildongiApp
 import dev.klyves.pleos.gildongi.ui.theme.GildongiTheme
 import dev.klyves.pleos.gildongi.vehicle.VehiclePresentation
+import dev.klyves.pleos.kakaonavi.NavigationState
 import dev.klyves.pleos.location.PleosLocationClient
 import dev.klyves.pleos.vehicle.VehicleMonitor
 import kotlinx.coroutines.launch
@@ -54,6 +58,16 @@ class MainActivity : ComponentActivity() {
     }
     private val navigation by lazy {
         GildongiNavigation(applicationContext, ::isParked, trip::onLocation, trip::onNavigation)
+    }
+    private val recommendations by lazy {
+        GildongiRecommendations(applicationContext, lifecycleScope, {
+            trip.state.value.snapshot
+        }, ::isParked) {
+            navigation.navigator.state.phase in setOf(
+                NavigationState.Phase.READY,
+                NavigationState.Phase.GUIDING,
+            )
+        }
     }
     private val locationPermissions =
         registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
@@ -99,6 +113,11 @@ class MainActivity : ComponentActivity() {
         lifecycleScope.launch {
             journeyContext.state.collect { trip.syncEntry() }
         }
+        if (BuildConfig.DEBUG) {
+            lifecycleScope.launch {
+                trip.state.collect { recommendations.onTripUpdated(it.snapshot) }
+            }
+        }
         // ViewModel survives rotation, while a restored task in a new process gets a new splash.
         val freshLaunch = startupViewModel.beginLaunch()
         val animateLaunch = freshLaunch && ValueAnimator.areAnimatorsEnabled()
@@ -133,6 +152,9 @@ class MainActivity : ComponentActivity() {
                 } else {
                     CompositionLocalProvider(
                         LocalGildongiNavigation provides navigation,
+                        LocalGildongiRecommendations provides
+                            recommendations.takeIf { BuildConfig.DEBUG },
+                        LocalReadRecommendation provides ::readRecommendation,
                         LocalNavigationPermission provides {
                             locationPermissions.launch(
                                 arrayOf(
@@ -185,7 +207,14 @@ class MainActivity : ComponentActivity() {
         JourneyGleoAction.handle(this, intent, journeyContext, ::onJourneyChanged)
     }
 
+    private fun readRecommendation(requestId: Long) {
+        val selected = recommendations.placeToRead(requestId) ?: return
+        val text = getString(R.string.recommendation_speech, selected.place.name)
+        services.speakRecommendation(text)
+    }
+
     private fun onJourneyChanged() {
+        recommendations.clear()
         trip.syncEntry()
         navigation.clearJourney()
     }
@@ -208,6 +237,7 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onStop() {
+        recommendations.clear()
         navigation.stop()
         trip.stop()
         services.stop()

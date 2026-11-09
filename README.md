@@ -2,7 +2,7 @@
 
 여행이나 출근처럼 지금 이동 상황에 맞는 내용을 추천하는 차량용 맞춤 추천 앱입니다. 현대자동차그룹 차량용 앱 개발 공모전 출품작으로, Pleos Connect에서 실행합니다.
 
-현재는 앱 실행 구조와 SDK 연동을 구현한 단계입니다. 최근 이동 확인·Gleo 계속하기·실행 TTS, Kakao 내장형 지도·길안내, 차량 정보를 지원합니다. 실제 여행·출근 추천은 [개발 진행 순서](gildongi-app/docs/development.md)에 따라 추가합니다.
+최근 이동 확인과 Gleo 계속하기, Kakao 내장형 지도·길안내, 차량 정보를 지원합니다. 정차 중 여행 주변 장소와 출근 목적지 주변 장소를 요청하면 Kakao 후보와 자동차 경로를 검증한 뒤 Jev가 고른 장소를 카드로 표시합니다.
 
 ## 실행 방법
 
@@ -37,6 +37,8 @@ adb -s emulator-5554 shell am start --user current -n dev.klyves.pleos.gildongi/
 터미널 환경은 `scripts/env.sh`로 설정합니다. Gradle launcher는 JDK 17, 저장소의 daemon 설정은 JDK 25를 사용합니다. 설치·장치 설정은 [개발 환경 안내](docs/setup.md)를 봅니다.
 
 처음 실행할 때 **차량 정보 접근 허용**과 **위치 사용 허용**을 진행합니다. 지도·경로 요청에는 네트워크와 Kakao 네이티브 앱 키가 필요합니다. Git 제외 `gildongi-app/local.properties`에 `kakao.nativeAppKey=발급받은_네이티브_앱_키`를 설정하고 Kakao에 앱 패키지·서명 키 해시를 등록합니다. 기본 실행·차량 정보·TTS에는 Jev 설정이 필요하지 않습니다.
+
+실제 추천을 시연하려면 debug 앱에 모델 설정을 전달합니다. [정차 중 추천 시연](gildongi-app/README.md#정차-중-추천-시연)
 
 차량 정보는 실제 SDK 수신값입니다. 확인된 P·0km/h·플랫폼 UX 제한 없음 상태에서 카드와 지도 조작을 제공하고 주행·신호 대기·상태 미확인 때는 지도·안내를 읽기 전용으로 표시합니다. 검증 범위와 한계는 [검증 기록](gildongi-app/docs/verification.md)에 있습니다.
 

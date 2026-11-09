@@ -24,7 +24,7 @@ adb -s emulator-5554 shell am start --user current -n dev.klyves.pleos.gildongi/
 | 영역 | 구현 범위 |
 |---|---|
 | Home·실행 | 준비·이전 이동 확인·새 이동 대기·활성, 작업 상태 복원, 주간·야간·한국어·영어·소개·고지 |
-| 추천 | 활성 이동 문장과 추천 맥락 표시. 실제 장소 추천은 후속 범위이며 시작 화면에 예시 카드를 노출하지 않음 |
+| 추천 | 정차 중 사용자 요청에 따라 여행 주변 장소와 출근 목적지 주변 장소 추천. Kakao 후보 검증, Jev 선택, A2UI 표시와 읽어주기 |
 | 차량 | 차속·기어·UX 제한·잔량·주행 가능 거리 수신, 상태에 따른 카드·조작 제한 |
 | 지도·안내 | Pleos 현재 위치, Kakao 지도, 명시적 목적지 선택·좌표 입력·길안내 |
 | 음성 | Gleo 새 이동·이전 안내 계속, 실행 안내와 차량 정보 TTS·중지 |
@@ -35,7 +35,7 @@ A2UI 미리보기 컴포넌트와 생성 이미지는 별도 렌더링 시험에
 
 아이콘 새 실행은 최근 이동 한 건을 확인 후보로 읽고, TTS와 화면에서 계속 요청 또는 새 이동 발화를 안내합니다. **“글레오, 길동이 앱으로 이전 안내 계속해.”**는 파라미터 없는 `CONTINUE_JOURNEY_CONTEXT`로 받습니다. 진행 중인 기록은 마지막 갱신부터 24시간 미만일 때만 후보로 제시합니다. 단순 복귀와 작업 복원은 현재 상태를 유지하고 시작 TTS를 반복하지 않습니다. 정차 중 **안내 다시 듣기**·**이동 마치기**를 사용할 수 있습니다. 저장·만료·음성 계약은 [ADR 0013](../docs/adr/0013-app-entry-and-recent-journey.md)을 따릅니다.
 
-Gleo `OPEN_JOURNEY_CONTEXT`의 필수 문자열 `situationText`를 제목과 추천 맥락에 함께 반영합니다. debug Schema는 `app/src/debug/assets/schema.json`에만 포함합니다. 새 유효 입력은 이전 목적지·경로를 지우고 현재 위치 지도와 새 문장을 표시합니다. 문장에서 목적지 좌표를 추출하거나 추천을 생성하지 않습니다.
+Gleo `OPEN_JOURNEY_CONTEXT`의 필수 문자열 `situationText`를 제목과 추천 맥락에 함께 반영합니다. debug Schema는 `app/src/debug/assets/schema.json`에만 포함합니다. 새 유효 입력은 이전 목적지·경로를 지우고 현재 위치 지도와 새 문장을 표시합니다. 목적지는 사용자가 직접 확정하고, 추천은 별도의 화면 조작으로 요청합니다.
 
 ```sh
 adb -s emulator-5554 shell 'am start --user current -a dev.klyves.pleos.gildongi.OPEN_JOURNEY_CONTEXT -p dev.klyves.pleos.gildongi --es situationText "안양으로 출근중"'
@@ -49,7 +49,18 @@ adb -s emulator-5554 shell 'am start --user current -a dev.klyves.pleos.gildongi
 
 Pleos 에뮬레이터에서는 **GPX → 에뮬레이터 GPS → Pleos FusedLocation → Kakao 외부 GPS → 내장형 지도·길안내**로 연결합니다. 앱에 NaviHelper SDK·기본 Navigation 앱 연결은 없습니다. 일산–군산 GPX의 목적지는 **군산시청**을 선택합니다. 재생 명령과 차량 입력 구분은 [경로 데이터 안내](../testdata/routes/ilsan-gunsan/README.md), 구조 결정은 [ADR 0012](../docs/adr/0012-embedded-kakao-navigation-for-emulator.md)를 봅니다.
 
-**차량 정보 읽기**는 잔량·주행 가능 거리를 한국어로 읽습니다. 사용자가 선택한 TTS는 출발 후 이어 들을 수 있고 **중지**·화면 이탈·새 Intent로 종료합니다. Gleo 진입과 TTS에는 Jev 서버가 필요하지 않습니다([ADR 0011](../docs/adr/0011-gleo-only-voice-entry.md)).
+**차량 정보 읽기**는 잔량·주행 가능 거리를 한국어로 읽습니다. 사용자가 선택한 TTS는 출발 후 이어 들을 수 있고 **중지**·화면 이탈·새 Intent로 종료합니다. Gleo 진입과 차량 정보 TTS는 Jev 호출과 독립적으로 동작합니다([ADR 0011](../docs/adr/0011-gleo-only-voice-entry.md)).
+
+## 정차 중 추천 시연
+
+샘플의 데모용 `TYPESAFE_API_KEY`, `TYPESAFE_MODEL`, `ANTHROPIC_API_KEY` 설정을 Git 제외 `gildongi-app/local.properties`에 옮깁니다. debug APK를 설치한 뒤 저장소 루트에서 대상 Android 사용자의 앱 전용 저장소에 설정합니다.
+
+```sh
+source scripts/env.sh
+java gildongi-app/tools/RecommendationConfig.java 10 gildongi-app/local.properties
+```
+
+활성 이동에서 **여행 중 · 내 주변**의 장소 유형을 선택하거나, **잠깐 쉬기**를 선택해 Claude의 조회 보조를 사용합니다. **출근 중 · 목적지 주변**의 추천에는 확정 목적지와 최신 ETA가 필요합니다. 표시된 장소는 **추천 읽어주기**로 들을 수 있습니다. 시험 설정을 제거하려면 같은 명령의 마지막 인수를 `--clear`로 바꿉니다. 세부 정책은 [3단계 플랜](docs/step-3-recommendation-agent-plan.md)을 따릅니다.
 
 ## 코드와 공통 모듈
 
@@ -60,7 +71,7 @@ Pleos 에뮬레이터에서는 **GPX → 에뮬레이터 GPS → Pleos FusedLoca
 | `journey/` | 실행 상태 전이·이동 문장·ID·revision·최근 기록·작업 복원 |
 | `data/pleos/` | SDK 세션·권한·서비스 상태·지도 연결 |
 | `vehicle/` | 차량 상태별 화면 정책 |
-| `recommendation/` | 추천 맥락 계약 |
+| `recommendation/` | 추천 맥락, Travel·Commute 후보 규칙, Kakao·Jev·Claude 어댑터와 결과 수명 |
 | `ui/` | 화면 조립·상태 연결·앱 전용 A2UI 카드 |
 | `../pleos/` | 독립 공통 라이브러리 |
 

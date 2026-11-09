@@ -80,6 +80,10 @@ class GildongiServices(
         player.speak(text)
     }
 
+    internal fun speakRecommendation(text: String) {
+        if (isParked() && !mutableState.value.playback.isBusy) player.speak(text)
+    }
+
     fun stopSpeech() {
         player.stop()
     }

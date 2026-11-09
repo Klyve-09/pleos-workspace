@@ -20,7 +20,7 @@ Gleo Interface의 `OPEN_JOURNEY_CONTEXT` Activity Action에서 필수 문자열 
 
 현재 범위는 추천 맥락 전달까지다. 새 입력을 받은 화면에서는 기존 강릉 미리보기 카드·경로·목적지·도착 시간을 해당 입력의 실제 정보로 보여 주지 않는다. 추천이 없는 상태와 수신한 문장을 표시한다. 기존 아이콘 실행의 미리보기는 유지한다.
 
-성공 Callback은 현재 문장 반영을 뜻하며, 추천 생성이나 실제 화면 프레임 표시 완료를 뜻하지 않는다. `data`에는 `situationText`, `contextRevision`, `recommendationState="context_received"`를 넣는다. 추천 서버를 기다리지 않고 Gleo의 7초 제한 안에 응답한다. Broadcast 전송 성공은 Gleo의 최종 응답 수락을 보장하지 않는다.
+성공 Callback은 현재 문장 반영을 뜻하며, 추천 생성이나 실제 화면 프레임 표시 완료를 뜻하지 않는다. `data`에는 `situationText`, `contextRevision`, `recommendationState="context_received"`를 넣는다. 추천 처리와 독립적으로 Gleo의 7초 제한 안에 응답한다. Broadcast 전송 성공은 Gleo의 최종 응답 수락을 보장하지 않는다.
 
 향후 추천 기능은 같은 revision의 맥락을 소비하며, 새 이동 상황 이후 도착한 이전 revision의 추천 결과는 버린다. 문장만으로 목적지 좌표, 이동 목적, 동승자나 차량의 이동 상태를 확정하지 않는다. 카드 조립·후보 선택·차량 상태 제한은 ADR 0001·0005를 따른다.
 

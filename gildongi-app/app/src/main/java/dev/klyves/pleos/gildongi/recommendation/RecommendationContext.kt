@@ -2,7 +2,7 @@ package dev.klyves.pleos.gildongi.recommendation
 
 import dev.klyves.pleos.gildongi.journey.JourneyContext
 
-/** Input for a future recommendation provider. No purpose or destination is inferred here. */
+/** Active journey context for the recommendation panel. No purpose or destination is inferred here. */
 data class RecommendationContext(val situationText: String, val contextRevision: Long) {
     companion object {
         fun from(context: JourneyContext): RecommendationContext =

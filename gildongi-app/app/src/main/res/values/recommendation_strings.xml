@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="recommendation_attraction">Attraction</string>
+    <string name="recommendation_restaurant">Restaurant</string>
+    <string name="recommendation_cafe">Café</string>
+    <string name="recommendation_parking">Parking</string>
+    <string name="recommendation_convenience">Convenience store</string>
+    <string name="recommendation_break">Short break</string>
+    <string name="recommendation_travel">Travel nearby</string>
+    <string name="recommendation_commute">Commute destination</string>
+    <string name="recommendation_searching">Checking nearby places and driving routes…</string>
+    <string name="recommendation_needs_location">Wait for a current, consistent location.</string>
+    <string name="recommendation_needs_route">Confirm a destination and wait for an arrival estimate.</string>
+    <string name="recommendation_needs_map">Wait for Kakao Navigation to be ready.</string>
+    <string name="recommendation_needs_key">Recommendation API credentials need attention.</string>
+    <string name="recommendation_no_place">No suitable place was found.</string>
+    <string name="recommendation_deferred">There is not enough information to recommend a place.</string>
+    <string name="recommendation_unavailable">Recommendations are temporarily unavailable.</string>
+    <string name="recommendation_road">By car: %1$d m · %2$d sec</string>
+    <string name="recommendation_detour">Estimated detour: +%1$d m · +%2$d sec</string>
+    <string name="recommendation_read">Read recommendation</string>
+    <string name="recommendation_speech">Recommended place: %1$s.</string>
+</resources>

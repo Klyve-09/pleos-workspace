@@ -118,6 +118,7 @@ dependencies {
         exclude(group = "androidx.test.ext", module = "junit-ktx")
     }
     implementation(libs.timber)
+    implementation("com.squareup.okhttp3:okhttp:3.14.9")
     implementation(libs.google.oss.licenses)
     "diagnosticsImplementation"(libs.leakcanary)
     "diagnosticsImplementation"(libs.androidx.compose.ui.tooling)
