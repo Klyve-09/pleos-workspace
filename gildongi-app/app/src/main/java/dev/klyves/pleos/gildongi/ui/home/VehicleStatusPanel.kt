@@ -1,7 +1,6 @@
 package dev.klyves.pleos.gildongi.ui.home
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.MaterialTheme
@@ -12,6 +11,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.klyves.pleos.designsystem.components.actions.PleosButton
+import dev.klyves.pleos.designsystem.components.actions.PleosControlSize
 import dev.klyves.pleos.gildongi.R
 import dev.klyves.pleos.gildongi.data.pleos.GildongiServiceState
 import dev.klyves.pleos.gildongi.vehicle.VehiclePresentation
@@ -28,8 +28,9 @@ internal fun VehicleStatusPanel(
 ) {
     val vehicle = state.vehicle
     val parked = state.presentation == VehiclePresentation.PARKED
-    Column(
+    FlowRow(
         Modifier.fillMaxWidth().testTag("vehicle-status"),
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Text(
@@ -63,28 +64,28 @@ internal fun VehicleStatusPanel(
             PleosButton(
                 text = stringResource(R.string.vehicle_permission),
                 onClick = onPermission,
+                size = PleosControlSize.Small,
                 modifier = Modifier.testTag("vehicle-permission"),
             )
         }
         if (parked) {
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(16.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                PleosButton(
-                    text = stringResource(R.string.vehicle_read),
-                    onClick = onRead,
-                    enabled = !state.playback.isBusy,
-                    modifier = Modifier.testTag("read-vehicle"),
-                )
-                if (state.playback.isBusy) {
-                    PleosButton(
-                        text = stringResource(R.string.voice_stop),
-                        onClick = onStop,
-                        modifier = Modifier.testTag("stop-speech"),
-                    )
-                }
-            }
+            PleosButton(
+                text = stringResource(R.string.vehicle_read),
+                onClick = onRead,
+                enabled = !state.playback.isBusy,
+                size = PleosControlSize.Small,
+                modifier = Modifier.testTag("read-vehicle"),
+            )
+        }
+        if (state.playback.isBusy) {
+            PleosButton(
+                text = stringResource(R.string.voice_stop),
+                onClick = onStop,
+                size = PleosControlSize.Small,
+                modifier = Modifier.testTag("stop-speech"),
+            )
+        }
+        if (parked || state.playback.isBusy) {
             val status = when (state.playback.phase) {
                 PlaybackPhase.INITIALIZING,
                 PlaybackPhase.SYNTHESIZING,
@@ -98,13 +99,6 @@ internal fun VehicleStatusPanel(
                 stringResource(status),
                 style = MaterialTheme.typography.bodySmall,
                 modifier = Modifier.testTag("speech-status"),
-            )
-        }
-        if (!parked && state.playback.isBusy) {
-            PleosButton(
-                text = stringResource(R.string.voice_stop),
-                onClick = onStop,
-                modifier = Modifier.testTag("stop-speech"),
             )
         }
     }

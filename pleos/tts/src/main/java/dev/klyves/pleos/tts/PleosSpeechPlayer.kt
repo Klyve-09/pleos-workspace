@@ -6,6 +6,7 @@ import ai.pleos.playground.tts.constant.Mode
 import ai.pleos.playground.tts.listener.EventListener
 import ai.pleos.playground.tts.listener.OnInitializeListener
 import android.content.Context
+import android.media.AudioAttributes
 import android.os.Handler
 import android.os.Looper
 import java.util.Locale
@@ -33,20 +34,23 @@ class PleosSpeechPlayer(context: Context, private val onState: (PlaybackState) -
     private val handler = Handler(Looper.getMainLooper())
     private var client: TextToSpeech? = null
     private var listener: EventListener? = null
+    private var speaking = false
     private val timeout = Runnable { fail("TIMEOUT") }
     var state = PlaybackState()
         private set
 
     fun start() = prepare(null)
 
-    fun speak(text: String) {
+    fun speak(text: String) = speak(text, null)
+
+    fun speak(text: String, attributes: AudioAttributes?) {
         checkMainThread()
         val utterance = text.trim()
         if (utterance.isEmpty()) return
-        prepare(utterance)
+        prepare(utterance, attributes)
     }
 
-    private fun prepare(text: String?) {
+    private fun prepare(text: String?, attributes: AudioAttributes? = null) {
         checkMainThread()
         release()
         update(PlaybackState(PlaybackPhase.INITIALIZING))
@@ -61,7 +65,7 @@ class PleosSpeechPlayer(context: Context, private val onState: (PlaybackState) -
                         if (phase == PlaybackPhase.COMPLETE ||
                             phase == PlaybackPhase.STOPPED
                         ) {
-                            handler.removeCallbacks(timeout)
+                            release(stopPlayback = false)
                         }
                         update(PlaybackState(phase))
                     }
@@ -83,12 +87,14 @@ class PleosSpeechPlayer(context: Context, private val onState: (PlaybackState) -
                             current.addEventListener(events)
                             listener = events
                             current.setLocale(Locale.KOREA)
+                            attributes?.let(current::setAudioAttributes)
                             handler.removeCallbacks(timeout)
                             if (text == null) {
                                 update(PlaybackState(PlaybackPhase.READY))
                             } else {
                                 update(PlaybackState(PlaybackPhase.SYNTHESIZING))
                                 handler.postDelayed(timeout, 60_000)
+                                speaking = true
                                 current.speak(text, true)
                             }
                         } catch (error: Exception) {
@@ -116,13 +122,14 @@ class PleosSpeechPlayer(context: Context, private val onState: (PlaybackState) -
         release()
         update(PlaybackState(PlaybackPhase.ERROR, code))
     }
-    private fun release() {
+    private fun release(stopPlayback: Boolean = speaking) {
         handler.removeCallbacks(timeout)
         val current = client
         client = null
+        speaking = false
         if (current != null) {
-            runCatching { current.stop() }
             listener?.let { runCatching { current.removeEventListener(it) } }
+            if (stopPlayback) runCatching { current.stop() }
             runCatching { current.release() }
         }
         listener = null

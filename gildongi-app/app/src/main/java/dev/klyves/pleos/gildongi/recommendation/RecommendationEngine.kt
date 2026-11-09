@@ -66,6 +66,7 @@ internal enum class RecommendationStatus {
     NO_PLACE,
     DEFERRED,
     UNAVAILABLE,
+    EXPIRED,
     SELECTED,
 }
 
@@ -74,7 +75,6 @@ internal data class RecommendationResult(
     val selected: VerifiedPlace? = null,
     val category: PlaceRequest? = null,
     val lookedUpAt: Long = 0L,
-    val requestId: Long = 0L,
 )
 
 internal class RecommendationEngine(

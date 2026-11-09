@@ -1,16 +1,18 @@
 # 4단계 공통 A2UI Renderer 개발 플랜
 
-작성일: 2026-11-08. 상태: **계획 작성 완료, 구현 전**.
+작성일 2026-11-08. 2026-11-09에 4단계 출력 경로를 구현했다.
+
+[ADR 0016](../../docs/adr/0016-parked-recommendation-output.md)에 현재 구현의 카드 수명·저장·사진·오디오 결정을 정리했다. 옛 군산세관·군산근대역사박물관·동국사는 확인된 장소와 사진을 연결한다. 실제 시험 범위는 [검증 기록](verification.md)을 따른다.
 
 [3단계 추천 Agent](step-3-recommendation-agent-plan.md)의 공통 결과를 받아 **우측 추천 카드와 텍스트·이미지·TTS 음성으로 전달하는 구조**를 개발한다. Travel·Commute가 같은 화면과 출력 경로를 사용하고, 이동 상황·추천 종류·실제 차량 상태에 따라 내용과 전달 시점을 바꾼다.
 
-3단계는 실제 후보 조회·검증·선택과 공통 결과·최소 표시 연결을 담당한다. 4단계는 카드 구성·반응형 배치·이미지 로딩·사용자 동작·음성 전달·출력 수명을 완성한다. 이 문서는 개발 계획이며 코드·SDK 설정·Gleo Schema·기존 차량 제한을 변경하지 않는다.
+3단계는 실제 후보 조회·검증·선택과 공통 결과·최소 표시 연결을 담당한다. 4단계는 카드 구성·반응형 배치·이미지 로딩·사용자 동작·음성 전달·출력 수명을 완성한다. 구현은 기존 Gleo Schema와 차량 제한을 따른다.
 
 카드에서 선택한 추천 장소의 지도 핀 표시·양방향 선택 동기화·목적지 확인과 실제 안내 연결은 [5단계 추천 장소와 지도 연계](step-5-recommendation-map-integration-plan.md)에서 개발한다. 4단계는 해당 선택 칩과 이벤트 계약을 준비하고, 장소 선택만으로 경로를 변경하지 않는다. 상단 차량 정보의 요약 배치는 이 단계의 공통 화면 조정에 포함해 지도 높이를 확보한다.
 
 ## 재사용할 기반과 소유 범위
 
-현재 [HomeScreen](../app/src/main/java/dev/klyves/pleos/gildongi/ui/home/HomeScreen.kt)은 넓은 창에서 지도·여정과 추천 영역을 약 59:41로 나눈다. [RecommendationPanel](../app/src/main/java/dev/klyves/pleos/gildongi/ui/home/RecommendationPanel.kt)에는 로컬 해안 이미지·저장·다음 추천·순서 표시가 있고, [GildongiRecommendationSurface](../app/src/main/java/dev/klyves/pleos/gildongi/ui/cards/GildongiRecommendationSurface.kt)는 이를 앱 전용 A2UI 컴포넌트로 연결한다. 현재는 추천 미리보기이며 Gleo로 받은 실제 이동 상황에는 추천 미생성 화면을 제공한다.
+현재 [HomeScreen](../app/src/main/java/dev/klyves/pleos/gildongi/ui/home/HomeScreen.kt)은 넓은 창에서 지도·여정과 추천 영역을 약 59:41로 나눈다. [RecommendationPanel](../app/src/main/java/dev/klyves/pleos/gildongi/ui/home/RecommendationPanel.kt)에는 로컬 해안 이미지·저장·다음 추천·순서 표시가 있고, [GildongiRecommendationSurface](../app/src/main/java/dev/klyves/pleos/gildongi/ui/cards/GildongiRecommendationSurface.kt)는 이를 앱 전용 A2UI 컴포넌트로 연결한다. 이 미리보기는 렌더링 시험에 사용하고, 실제 추천은 3단계 결과를 새 공통 카드로 조립한다.
 
 [공통 A2UI 모듈](../../pleos/a2ui/README.md)은 AndroidX `1.0.0-alpha02`·프로토콜 `v0.9.1`을 유지한다. `Image`는 호스트의 `PleosA2uiImageRenderer`가 있을 때 등록하며 URL·리소스 해석과 로딩은 호스트가 맡는다. [PleosSpeechPlayer](../../pleos/tts/src/main/java/dev/klyves/pleos/tts/PleosSpeechPlayer.kt)는 한국어 온디바이스 TTS의 재생 상태·완료·중지·오류를 제공한다. 추천 음성의 큐·오디오 포커스·재개 정책이 이미 구현되었다고 보지는 않는다.
 

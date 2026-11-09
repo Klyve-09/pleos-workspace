@@ -18,10 +18,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -34,23 +32,19 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import dev.klyves.pleos.a2ui.PleosA2uiContent
-import dev.klyves.pleos.a2ui.PleosA2uiProtocol
-import dev.klyves.pleos.a2ui.pleosA2uiCatalog
-import dev.klyves.pleos.a2ui.rememberPleosA2uiSession
 import dev.klyves.pleos.designsystem.components.actions.PleosButton
 import dev.klyves.pleos.designsystem.components.actions.PleosButtonStyle
+import dev.klyves.pleos.designsystem.components.actions.PleosControlSize
 import dev.klyves.pleos.designsystem.theme.PleosTheme
 import dev.klyves.pleos.gildongi.R
 import dev.klyves.pleos.gildongi.recommendation.LocalGildongiRecommendations
-import dev.klyves.pleos.gildongi.recommendation.LocalReadRecommendation
 import dev.klyves.pleos.gildongi.recommendation.PlaceRequest
+import dev.klyves.pleos.gildongi.recommendation.RecommendationAction
 import dev.klyves.pleos.gildongi.recommendation.RecommendationContext
-import dev.klyves.pleos.gildongi.recommendation.RecommendationResult
+import dev.klyves.pleos.gildongi.recommendation.RecommendationOutput
 import dev.klyves.pleos.gildongi.recommendation.RecommendationStatus
 import dev.klyves.pleos.gildongi.ui.cards.GildongiRecommendationSurface
-import org.json.JSONArray
-import org.json.JSONObject
+import dev.klyves.pleos.gildongi.ui.cards.GildongiResultSurface
 
 @Composable
 internal fun RecommendationPanel(
@@ -253,7 +247,6 @@ private fun ReceivedRecommendationContext(
     expanded: Boolean,
 ) {
     val recommendations = LocalGildongiRecommendations.current
-    val read = LocalReadRecommendation.current
     val colors = PleosTheme.colors
     Surface(
         modifier = modifier.testTag("recommendation-panel"),
@@ -288,7 +281,10 @@ private fun ReceivedRecommendationContext(
                 RecommendationChoices(
                     result = result,
                     onSearch = { recommendations.search(it, context.contextRevision) },
-                    onRead = read,
+                    onAction = recommendations::act,
+                    onSummary = { recommendations.showSummary(context.contextRevision) },
+                    onChecklist = { recommendations.showChecklist(context.contextRevision) },
+                    entryRevision = context.contextRevision,
                 )
             }
         }
@@ -297,29 +293,16 @@ private fun ReceivedRecommendationContext(
 
 @Composable
 private fun RecommendationChoices(
-    result: RecommendationResult,
+    result: RecommendationOutput,
     onSearch: (PlaceRequest) -> Unit,
-    onRead: (Long) -> Unit,
+    onAction: (RecommendationAction, Long, Long) -> Unit,
+    onSummary: () -> Unit,
+    onChecklist: () -> Unit,
+    entryRevision: Long,
 ) {
     val searching = result.status == RecommendationStatus.SEARCHING
-    for ((commute, heading) in listOf(
-        false to R.string.recommendation_travel,
-        true to R.string.recommendation_commute,
-    )) {
-        Text(stringResource(heading), style = MaterialTheme.typography.labelLarge)
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            PlaceRequest.entries.filter { it.commute == commute }.forEach { kind ->
-                PleosButton(
-                    text = stringResource(kind.label),
-                    onClick = { onSearch(kind) },
-                    enabled = !searching,
-                    modifier = Modifier.testTag("recommendation-search-${kind.name}"),
-                )
-            }
-        }
+    result.current?.takeIf { it.session.revision == entryRevision }?.let { entry ->
+        key(entry.id) { GildongiResultSurface(entry, result, onAction) }
     }
     val status = when (result.status) {
         RecommendationStatus.IDLE, RecommendationStatus.SELECTED -> null
@@ -331,45 +314,53 @@ private fun RecommendationChoices(
         RecommendationStatus.NO_PLACE -> R.string.recommendation_no_place
         RecommendationStatus.DEFERRED -> R.string.recommendation_deferred
         RecommendationStatus.UNAVAILABLE -> R.string.recommendation_unavailable
+        RecommendationStatus.EXPIRED -> R.string.recommendation_expired
     }
-    status?.let { Text(stringResource(it), modifier = Modifier.testTag("recommendation-status")) }
-    result.selected?.let { selected ->
-        val category = result.category?.let { stringResource(it.label) }.orEmpty()
-        val detail = selected.detour?.let {
-            stringResource(R.string.recommendation_detour, it.meters, it.seconds)
+    status?.let {
+        Text(stringResource(it), modifier = Modifier.testTag("recommendation-status"))
+    }
+    for (commute in listOf(false, true)) {
+        val heading = if (commute) {
+            R.string.recommendation_commute
+        } else {
+            R.string.recommendation_travel
         }
-            ?: stringResource(
-                R.string.recommendation_road,
-                selected.road.meters,
-                selected.road.seconds,
-            )
-        val cardText = listOf(category, selected.place.name, selected.place.address, detail)
-            .filter(String::isNotBlank).joinToString("\n")
-        key(result.requestId) { RecommendationResultSurface(cardText) }
-        PleosButton(
-            text = stringResource(R.string.recommendation_read),
-            onClick = { onRead(result.requestId) },
-            modifier = Modifier.testTag("recommendation-read"),
-        )
+        Text(stringResource(heading), style = MaterialTheme.typography.labelLarge)
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            PlaceRequest.entries.filter { it.commute == commute }.forEach { kind ->
+                PleosButton(
+                    text = stringResource(kind.label),
+                    onClick = { onSearch(kind) },
+                    enabled = !searching,
+                    size = PleosControlSize.Small,
+                    modifier = Modifier.testTag("recommendation-search-${kind.name}"),
+                )
+            }
+        }
     }
-}
-
-@Composable
-private fun RecommendationResultSurface(text: String) {
-    val catalog = remember { pleosA2uiCatalog() }
-    val session = rememberPleosA2uiSession(catalog)
-    LaunchedEffect(session, text) {
-        session.setSurface(
-            "verified-place",
-            JSONArray().put(
-                PleosA2uiProtocol.component(
-                    "root",
-                    "Text",
-                    "text" to PleosA2uiProtocol.path("/text"),
-                ),
-            ),
-            JSONObject().put("text", text),
-        )
+    if (result.hasSummary || result.hasChecklist) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (result.hasSummary) {
+                PleosButton(
+                    stringResource(R.string.recommendation_summary),
+                    onSummary,
+                    enabled = !searching,
+                    size = PleosControlSize.Small,
+                    modifier = Modifier.testTag("recommendation-show-summary"),
+                )
+            }
+            if (result.hasChecklist) {
+                PleosButton(
+                    stringResource(R.string.recommendation_checklist),
+                    onChecklist,
+                    enabled = !searching,
+                    size = PleosControlSize.Small,
+                    modifier = Modifier.testTag("recommendation-show-checklist"),
+                )
+            }
+        }
     }
-    PleosA2uiContent(session, Modifier.testTag("recommendation-result"))
 }

@@ -37,7 +37,9 @@ import dev.klyves.pleos.gildongi.journey.JourneyEntryPhase
 import dev.klyves.pleos.gildongi.journey.JourneyEntryState
 import dev.klyves.pleos.gildongi.recommendation.GildongiRecommendations
 import dev.klyves.pleos.gildongi.recommendation.LocalGildongiRecommendations
-import dev.klyves.pleos.gildongi.recommendation.LocalReadRecommendation
+import dev.klyves.pleos.gildongi.recommendation.RecommendationCard
+import dev.klyves.pleos.gildongi.recommendation.RecommendationCardEntry
+import dev.klyves.pleos.gildongi.recommendation.RecommendationMemory
 import dev.klyves.pleos.gildongi.startup.AppSplashScreen
 import dev.klyves.pleos.gildongi.startup.StartupViewModel
 import dev.klyves.pleos.gildongi.ui.GildongiApp
@@ -51,23 +53,34 @@ import kotlinx.coroutines.launch
 class MainActivity : ComponentActivity() {
     private lateinit var trip: GildongiTripContext
     internal val tripState get() = trip.state
+    internal val recommendationOutput get() = recommendations.state
     private val services by lazy {
         GildongiServices(applicationContext, trip::onVehicle) { presentation ->
             navigation.setInteractionAllowed(presentation == VehiclePresentation.PARKED)
+            if (BuildConfig.DEBUG) recommendations.onPresentation(presentation)
         }
     }
     private val navigation by lazy {
         GildongiNavigation(applicationContext, ::isParked, trip::onLocation, trip::onNavigation)
     }
-    private val recommendations by lazy {
-        GildongiRecommendations(applicationContext, lifecycleScope, {
-            trip.state.value.snapshot
-        }, ::isParked) {
-            navigation.navigator.state.phase in setOf(
-                NavigationState.Phase.READY,
-                NavigationState.Phase.GUIDING,
-            )
-        }
+    private val recommendationMemory: RecommendationMemory by viewModels()
+    private val recommendations: GildongiRecommendations by lazy {
+        GildongiRecommendations(
+            context = applicationContext,
+            scope = lifecycleScope,
+            memory = recommendationMemory,
+            snapshot = { trip.state.value.snapshot },
+            isParked = ::isParked,
+            sdkReady = {
+                navigation.navigator.state.phase in setOf(
+                    NavigationState.Phase.READY,
+                    NavigationState.Phase.GUIDING,
+                )
+            },
+            speechAllowed = ::canReadWithNavigation,
+            onRead = ::readRecommendation,
+            onOutputChanged = ::checkRecommendationSpeech,
+        )
     }
     private val locationPermissions =
         registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
@@ -115,7 +128,10 @@ class MainActivity : ComponentActivity() {
         }
         if (BuildConfig.DEBUG) {
             lifecycleScope.launch {
-                trip.state.collect { recommendations.onTripUpdated(it.snapshot) }
+                trip.state.collect {
+                    recommendations.onTripUpdated(it.snapshot)
+                    checkRecommendationSpeech()
+                }
             }
         }
         // ViewModel survives rotation, while a restored task in a new process gets a new splash.
@@ -154,7 +170,6 @@ class MainActivity : ComponentActivity() {
                         LocalGildongiNavigation provides navigation,
                         LocalGildongiRecommendations provides
                             recommendations.takeIf { BuildConfig.DEBUG },
-                        LocalReadRecommendation provides ::readRecommendation,
                         LocalNavigationPermission provides {
                             locationPermissions.launch(
                                 arrayOf(
@@ -207,10 +222,46 @@ class MainActivity : ComponentActivity() {
         JourneyGleoAction.handle(this, intent, journeyContext, ::onJourneyChanged)
     }
 
-    private fun readRecommendation(requestId: Long) {
-        val selected = recommendations.placeToRead(requestId) ?: return
-        val text = getString(R.string.recommendation_speech, selected.place.name)
-        services.speakRecommendation(text)
+    private fun readRecommendation(entry: RecommendationCardEntry) {
+        if (!canReadWithNavigation()) return
+        val text = when (val card = entry.card) {
+            is RecommendationCard.Place -> {
+                val detour = card.place.detour
+                val facts = detour ?: card.place.road
+                getString(
+                    if (detour ==
+                        null
+                    ) {
+                        R.string.recommendation_speak_road
+                    } else {
+                        R.string.recommendation_speak_detour
+                    },
+                    card.place.place.name,
+                    facts.meters,
+                    facts.seconds,
+                )
+            }
+            is RecommendationCard.Summary -> getString(
+                R.string.recommendation_speak_summary,
+                card.destination,
+                card.remainingMeters,
+                card.remainingSeconds,
+            )
+            is RecommendationCard.Checklist -> return
+        }
+        services.speakRecommendation(entry.id, text.take(260))
+    }
+
+    private fun canReadWithNavigation(): Boolean = navigation.navigator.state.phase !in
+        setOf(NavigationState.Phase.ROUTING, NavigationState.Phase.GUIDING)
+
+    private fun checkRecommendationSpeech() {
+        val id = services.spokenRecommendation ?: return
+        if (!canReadWithNavigation() ||
+            !recommendations.canContinueSpeech(id)
+        ) {
+            services.stopSpeech()
+        }
     }
 
     private fun onJourneyChanged() {
@@ -237,7 +288,7 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onStop() {
-        recommendations.clear()
+        recommendations.clear(keepForRecreation = isChangingConfigurations)
         navigation.stop()
         trip.stop()
         services.stop()

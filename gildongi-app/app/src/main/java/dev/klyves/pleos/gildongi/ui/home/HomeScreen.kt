@@ -54,7 +54,7 @@ fun HomeScreen(
             .safeDrawingPadding().padding(PleosSpacing.panel).testTag("home-screen"),
     ) {
         // Keep vehicle-scale text readable: stack the panels rather than shrinking the design.
-        val twoPane = maxWidth >= 1_300.dp && maxHeight >= 980.dp && maxWidth > maxHeight
+        val twoPane = maxWidth >= 1_100.dp && maxHeight >= 700.dp && maxWidth > maxHeight
         val compactHeader = maxWidth < 500.dp
         Column(verticalArrangement = Arrangement.spacedBy(PleosSpacing.section)) {
             HomeHeader(
