@@ -4,6 +4,7 @@ import android.content.Context;
 import android.content.pm.PackageManager;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
 import ai.pleos.playground.location.fused.FusedLocation;
 import ai.pleos.playground.location.fused.listener.FusedLocationListener;
 import ai.pleos.playground.location.fused.listener.ProximityAlertListener;
@@ -54,6 +55,7 @@ public final class PleosLocationClient implements AutoCloseable {
         final int token = ++generation;
         locationListener = new FusedLocationListener() {
             @Override public void onChanged(LocationData data) {
+                long receivedAt = SystemClock.elapsedRealtime();
                 main.post(() -> {
                     if (token != generation || client == null) return;
                     if (data == null) {
@@ -63,10 +65,13 @@ public final class PleosLocationClient implements AutoCloseable {
                     }
                     LocationFix fix = LocationFix.from(data);
                     if (!fix.hasValidCoordinates()) { publish(LocationState.Phase.ERROR, null); return; }
-                    if (state.fix != null && fix.timestampMillis < state.fix.timestampMillis) return;
+                    if (state.fix != null && fix.timestampMillis <= state.fix.timestampMillis) {
+                        if (fix.timestampMillis == state.fix.timestampMillis) listener.onLocationChanged(data);
+                        return;
+                    }
                     state = new LocationState(fix.isFresh(System.currentTimeMillis())
                             ? LocationState.Phase.AVAILABLE : LocationState.Phase.STALE,
-                            fix, state.updateCount + 1);
+                            fix, state.updateCount + 1, receivedAt);
                     listener.onState(state);
                     listener.onLocationChanged(data);
                 });
@@ -148,7 +153,7 @@ public final class PleosLocationClient implements AutoCloseable {
     }
 
     private void publish(LocationState.Phase phase, LocationFix fix) {
-        state = new LocationState(phase, fix, state.updateCount);
+        state = new LocationState(phase, fix, state.updateCount, fix == null ? 0 : state.receivedAtElapsedMillis);
         listener.onState(state);
     }
 

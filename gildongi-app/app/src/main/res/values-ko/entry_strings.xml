@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="entry_preparing">이동 상황 확인 중</string>
+    <string name="entry_waiting">새 이동 대기</string>
+    <string name="entry_confirming">이전 이동 확인</string>
+    <string name="entry_waiting_title">글레오에게 이동 상황을 말씀해 주세요</string>
+    <string name="entry_previous_prompt">이전 이동 상황은 “%1$s”입니다. 안내를 계속할까요?</string>
+    <string name="entry_new_prompt">어디로, 어떤 목적으로 이동 중인지 글레오에게 말씀해 주세요.</string>
+    <string name="entry_last_updated">마지막 갱신: %1$s</string>
+    <string name="entry_continue_example">“글레오, 길동이 앱으로 이전 안내 계속해.”라고 말씀해 주세요. 새 이동 상황을 말씀하셔도 됩니다.</string>
+    <string name="entry_new_examples">“글레오, 길동이 앱으로 군산으로 여행 중.”\n“글레오, 길동이 앱으로 안양으로 출근 중.”</string>
+    <string name="entry_recommendation_waiting">글레오로 전달한 이동 상황에 맞춰 추천을 준비합니다.</string>
+    <string name="entry_saving">최근 이동 상황을 저장하고 있어요.</string>
+    <string name="entry_save_failed">최근 변경 내용을 저장하지 못했어요. 다음 실행에서는 이전 기록이 나올 수 있어요. 현재 화면은 계속 사용할 수 있어요.</string>
+    <string name="entry_read_failed">최근 이동 기록을 읽지 못했어요. 글레오에게 현재 이동 상황을 말씀해 주세요.</string>
+    <string name="entry_repeat">안내 다시 듣기</string>
+    <string name="entry_end">이동 마치기</string>
+    <string name="entry_save_unconfirmed">최근 이동의 저장 여부를 확인하지 못했어요. 현재 이동은 계속할 수 있어요.</string>
+</resources>

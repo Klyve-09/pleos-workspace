@@ -30,6 +30,8 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
             <intent-filter>
+                <action android:name="CONTINUE_JOURNEY_CONTEXT" />
+                <action android:name="${applicationId}.CONTINUE_JOURNEY_CONTEXT" />
                 <action android:name="OPEN_JOURNEY_CONTEXT" />
                 <action android:name="${applicationId}.OPEN_JOURNEY_CONTEXT" />
                 <category android:name="android.intent.category.DEFAULT" />

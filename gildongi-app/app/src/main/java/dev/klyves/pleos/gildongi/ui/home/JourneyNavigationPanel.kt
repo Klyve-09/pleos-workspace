@@ -56,9 +56,9 @@ internal fun ColumnScope.JourneyNavigationPanel(expanded: Boolean, interactionAl
     val state by owner.state.collectAsStateWithLifecycle()
     val navigation = state.navigation
     val requestPermission = LocalNavigationPermission.current
-    var destinationOpen by rememberSaveable { mutableStateOf(false) }
+    val generation = state.journeyGeneration
+    var destinationOpen by rememberSaveable(generation) { mutableStateOf(false) }
     LaunchedEffect(interactionAllowed) {
-        owner.setInteractionAllowed(interactionAllowed)
         if (!interactionAllowed) destinationOpen = false
     }
     val night = PleosTheme.colors.background.red < .3f
@@ -86,7 +86,6 @@ internal fun ColumnScope.JourneyNavigationPanel(expanded: Boolean, interactionAl
                 },
                 update = {
                     owner.navigator.attachMap(it, night)
-                    owner.navigator.setGesturesEnabled(interactionAllowed)
                 },
             )
         } else {
@@ -220,7 +219,7 @@ internal fun ColumnScope.JourneyNavigationPanel(expanded: Boolean, interactionAl
             onDismiss = { destinationOpen = false },
             onConfirm = {
                 destinationOpen = false
-                owner.navigate(it)
+                owner.navigate(it, generation)
             },
         )
     }

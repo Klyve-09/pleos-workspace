@@ -55,8 +55,8 @@ class HomeScreenTest {
         val recommendations = compose.onNodeWithTag("recommendation-panel")
         if (!recommendations.isDisplayed()) recommendations.performScrollTo()
         recommendations.assertIsDisplayed()
-        compose.onNodeWithTag("recommendation-card").assertIsDisplayed()
-        compose.onNodeWithTag("gildongi-a2ui-surface").assertIsDisplayed()
+        compose.onNodeWithTag("recommendation-card").assertDoesNotExist()
+        compose.onNodeWithTag("entry-voice-help").assertExists()
         saveA2uiScreenshot()
         compose.onNodeWithTag("about-button").assertIsDisplayed()
         compose.onNodeWithText(compose.activity.getString(R.string.app_name))
@@ -75,29 +75,12 @@ class HomeScreenTest {
     }
 
     @Test
-    fun nextRecommendationChangesContentAndEachCardHasItsOwnSavedState() {
-        waitForHome()
-        val initialContent = recommendationContent()
-        compose.onNodeWithTag("save-recommendation").assertIsNotSelected().performClick()
-        compose.onNodeWithTag("save-recommendation").assertIsSelected()
-
-        compose.onNodeWithTag("next-recommendation").performClick()
-        assertNotEquals(
-            "Next must display a different recommendation",
-            initialContent,
-            recommendationContent(),
-        )
-        compose.onNodeWithTag("save-recommendation").assertIsNotSelected().performClick()
-        compose.onNodeWithTag("save-recommendation").assertIsSelected().performClick()
-        compose.onNodeWithTag("save-recommendation").assertIsNotSelected()
-    }
-
-    @Test
     fun compactHomeKeepsRecommendationsAndTheirActionsReachableByScrolling() {
         waitForHome()
         val state =
             mutableStateOf(
                 HomeUiState(
+                    preview = true,
                     services = dev.klyves.pleos.gildongi.data.pleos.GildongiServiceState(
                         presentation = dev.klyves.pleos.gildongi.vehicle.VehiclePresentation.PARKED,
                     ),
@@ -151,24 +134,20 @@ class HomeScreenTest {
     @Test
     fun systemBackReturnsFromAboutToTheSelectedRecommendation() {
         waitForHome()
-        compose.onNodeWithTag("next-recommendation").performClick()
-        val selectedContent = recommendationContent()
+        val selectedContent = entryContent()
         compose.onNodeWithTag("about-button").performClick()
         waitForAbout()
 
         InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
 
         waitForHome()
-        assertEquals(selectedContent, recommendationContent())
+        assertEquals(selectedContent, entryContent())
     }
 
     @Test
     fun aboutAndHomeRecommendationStateSurviveActivityRecreation() {
         waitForHome()
-        compose.onNodeWithTag("next-recommendation").performClick()
-        compose.onNodeWithTag("save-recommendation").performClick()
-        compose.onNodeWithTag("save-recommendation").assertIsSelected()
-        val selectedContent = recommendationContent()
+        val selectedContent = entryContent()
         compose.onNodeWithTag("about-button").performClick()
         waitForAbout()
 
@@ -178,8 +157,7 @@ class HomeScreenTest {
         compose.onNodeWithText(compose.activity.getString(R.string.close_notice))
             .assertIsDisplayed().performClick()
         waitForHome()
-        assertEquals(selectedContent, recommendationContent())
-        compose.onNodeWithTag("save-recommendation").assertIsSelected()
+        assertEquals(selectedContent, entryContent())
     }
 
     private fun waitForHome() {
@@ -191,7 +169,7 @@ class HomeScreenTest {
                 compose.onAllNodes(isDialog()).fetchSemanticsNodes().isEmpty()
         }
         compose.waitUntil(timeoutMillis = 10_000) {
-            compose.onAllNodesWithTag("recommendation-card").fetchSemanticsNodes().isNotEmpty()
+            compose.onAllNodesWithTag("entry-voice-help").fetchSemanticsNodes().isNotEmpty()
         }
         compose.onNodeWithTag("home-screen").assertIsDisplayed()
     }
@@ -204,6 +182,9 @@ class HomeScreenTest {
         compose.onAllNodes(isDialog()).assertCountEquals(1)
         compose.onNodeWithTag("home-screen").assertExists()
     }
+
+    private fun entryContent(): String = compose.onNodeWithTag("entry-phase")
+        .fetchSemanticsNode().config[SemanticsProperties.Text].single().text
 
     private fun recommendationContent(): List<String> {
         compose.waitForIdle()

@@ -26,6 +26,7 @@
 - 앱 표시명은 한국어 `길동이앱`, 영어 `Gildongi App`입니다. 패키지·applicationId는 `dev.klyves.pleos.gildongi`, 프로젝트·폴더명은 `gildongi-app`, 코드의 클래스·함수 접두사는 `Gildongi`를 사용합니다.
 - Gleo debug Schema의 `invokeWord`는 `길동이`입니다. 사용자는 `길동이 앱으로 …`라고 말하며, 앱 표시명과 호출 이름을 혼동하지 않습니다.
 - `OPEN_JOURNEY_CONTEXT`의 필수 문자열 `situationText`를 화면 제목과 추천 맥락에 함께 사용합니다. 이 값은 Gleo가 전달한 이동 상황 문장이며 STT 발화 원문 보장을 뜻하지 않습니다.
+- 아이콘 새 실행의 최근 이동 확인·시작 TTS와 `CONTINUE_JOURNEY_CONTEXT`는 [ADR 0013](docs/adr/0013-app-entry-and-recent-journey.md)을 따릅니다. 최근 기록은 사용자별 한 건·24시간 미만이며, 계속하기는 맥락 재활성화입니다.
 - 추천 생성·목적지 추출·경로 변경은 이 진입 처리에 포함하지 않습니다. 현재는 맥락 전달까지만 연결합니다. 적용 범위와 검증 기준은 [ADR 0007](docs/adr/0007-gleo-journey-context-entry.md)을 따릅니다.
 
 ## 제출 규칙

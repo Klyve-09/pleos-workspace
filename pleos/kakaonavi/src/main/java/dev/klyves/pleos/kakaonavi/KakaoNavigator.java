@@ -5,6 +5,7 @@ import android.content.Context;
 import android.graphics.RectF;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
 import android.util.Log;
 import com.kakaomobility.knsdk.*;
 import com.kakaomobility.knsdk.common.gps.KNGPSData;
@@ -30,8 +31,7 @@ import java.util.UUID;
 import kotlin.Unit;
 
 /** Main-thread foreground engine shared by Compose and View hosts. It never owns a location subscription. */
-public final class KakaoNavigator implements AutoCloseable, KNGuidance_GuideStateDelegate,
-        KNGuidance_LocationGuideDelegate, KNGuidance_RouteGuideDelegate {
+public final class KakaoNavigator implements AutoCloseable {
     public interface Listener { void onState(NavigationState state); }
     private static boolean installed;
     private static String authenticatedKey = "";
@@ -47,8 +47,12 @@ public final class KakaoNavigator implements AutoCloseable, KNGuidance_GuideStat
     private KNMapView map;
     private KNGuidance guidance;
     private KNRoute route;
-    private KNGuide_Location lastLocation;
-    private KNGuide_Route lastRouteGuide;
+    private GuideSession guideSession;
+    private long routeRevision, routeUpdatedAt;
+    private boolean guidanceStarted;
+    private NavigationState.GuidanceEnd guidanceEnd;
+    private NavigationState.RouteProgress progress;
+    private NavigationState.MatchedPosition matchedPosition;
     private int meters = -1, seconds = -1;
     private String direction = "", directionNames = "", road = "";
     private boolean active, authenticated, mapReady, mapBinding, following = true, gestures = true, night;
@@ -63,7 +67,8 @@ public final class KakaoNavigator implements AutoCloseable, KNGuidance_GuideStat
 
     public NavigationState getState() {
         return new NavigationState(phase, error, destination, meters, seconds,
-                direction, directionNames, road, mapReady, following);
+                direction, directionNames, road, mapReady, following,
+                routeRevision, routeUpdatedAt, guidanceStarted, guidanceEnd, progress, matchedPosition);
     }
 
     private void publish() { listener.onState(getState()); }
@@ -79,6 +84,7 @@ public final class KakaoNavigator implements AutoCloseable, KNGuidance_GuideStat
     public void start() {
         if (active) return;
         active = true;
+        guidanceEnd = null;
         final int token = ++generation;
         if (appKey == null || appKey.trim().isEmpty() || appKey.equals("your_app_key")) {
             phase = NavigationState.Phase.NOT_CONFIGURED;
@@ -206,7 +212,8 @@ public final class KakaoNavigator implements AutoCloseable, KNGuidance_GuideStat
             publish();
             return;
         }
-        stopGuidance();
+        stopGuidance(NavigationState.GuidanceEnd.DESTINATION_REPLACED);
+        guidanceEnd = null;
         destination = target;
         phase = NavigationState.Phase.ROUTING;
         error = NavigationState.Error.NONE;
@@ -246,9 +253,11 @@ public final class KakaoNavigator implements AutoCloseable, KNGuidance_GuideStat
                 map.setRoute(route);
                 guidance = KNSDK.INSTANCE.sharedGuidance();
                 if (guidance == null) { fail(NavigationState.Error.SDK); return; }
-                guidance.setGuideStateDelegate(this);
-                guidance.setLocationGuideDelegate(this);
-                guidance.setRouteGuideDelegate(this);
+                guideSession = new GuideSession();
+                guidance.setGuideStateDelegate(guideSession);
+                guidance.setLocationGuideDelegate(guideSession);
+                guidance.setRouteGuideDelegate(guideSession);
+                markRouteUpdated();
                 meters = route.getTotalDist();
                 seconds = route.getTotalTime();
                 following = true;
@@ -283,7 +292,14 @@ public final class KakaoNavigator implements AutoCloseable, KNGuidance_GuideStat
     }
 
     public void stopGuidance() {
+        stopGuidance(NavigationState.GuidanceEnd.USER_REQUEST);
+    }
+
+    public void stopGuidance(NavigationState.GuidanceEnd reason) {
         ++routeRequest;
+        guideSession = null;
+        if (guidanceStarted) guidanceEnd = reason;
+        guidanceStarted = false;
         if (guidance != null) {
             guidance.setGuideStateDelegate(null);
             guidance.setLocationGuideDelegate(null);
@@ -294,8 +310,9 @@ public final class KakaoNavigator implements AutoCloseable, KNGuidance_GuideStat
         if (mapReady && map != null) map.removeRoutesAll();
         destination = null;
         route = null;
-        lastLocation = null;
-        lastRouteGuide = null;
+        progress = null;
+        matchedPosition = null;
+        routeUpdatedAt = 0;
         meters = seconds = -1;
         direction = directionNames = road = "";
         error = NavigationState.Error.NONE;
@@ -304,7 +321,7 @@ public final class KakaoNavigator implements AutoCloseable, KNGuidance_GuideStat
     }
 
     private void fail(NavigationState.Error reason) {
-        stopGuidance();
+        stopGuidance(NavigationState.GuidanceEnd.ERROR);
         error = reason;
         phase = NavigationState.Phase.ERROR;
         publish();
@@ -315,7 +332,7 @@ public final class KakaoNavigator implements AutoCloseable, KNGuidance_GuideStat
         ++generation;
         ++mapRequest;
         main.removeCallbacksAndMessages(null);
-        stopGuidance();
+        stopGuidance(NavigationState.GuidanceEnd.FOREGROUND_STOP);
         if (authenticated) {
             KNSDK.INSTANCE.handleWillResignActive();
             KNSDK.INSTANCE.handleDidEnterBackground();
@@ -329,76 +346,106 @@ public final class KakaoNavigator implements AutoCloseable, KNGuidance_GuideStat
     }
     @Override public void close() { stop(); }
 
-    private void onGuide(KNGuidance source, Runnable action) {
-        int token = generation, request = routeRequest;
-        main.post(() -> {
-            if (current(token) && guidance == source && routeRequest == request) { action.run(); publish(); }
-        });
+    private void markRouteUpdated() {
+        ++routeRevision;
+        routeUpdatedAt = SystemClock.elapsedRealtime();
+        progress = null;
+        matchedPosition = null;
     }
 
-    @Override public void guidanceGuideStarted(KNGuidance value) { onGuide(value, () -> phase = NavigationState.Phase.GUIDING); }
-    @Override public void guidanceCheckingRouteChange(KNGuidance value) {}
-    @Override public void guidanceRouteUnchanged(KNGuidance value) {}
-    @Override public void guidanceRouteUnchangedWithError(KNGuidance value, com.kakaomobility.knsdk.common.objects.KNError error) {}
-    @Override public void guidanceOutOfRoute(KNGuidance value) {
-        onGuide(value, () -> { meters = seconds = -1; direction = directionNames = ""; });
-    }
-    @Override public void guidanceRouteChanged(KNGuidance value, KNRoute oldRoute, KNLocation oldLocation,
-            KNRoute newRoute, KNLocation newLocation, KNGuideRouteChangeReason reason) {
-        onGuide(value, () -> {
-            route = newRoute;
-            lastLocation = null;
-            lastRouteGuide = null;
-            direction = directionNames = "";
-            meters = newRoute == null ? -1 : newRoute.getTotalDist();
-            seconds = newRoute == null ? -1 : newRoute.getTotalTime();
-            if (mapReady && map != null && route != null) map.setRoute(route);
-        });
-    }
-    @Override public void guidanceGuideEnded(KNGuidance value) { onGuide(value, this::stopGuidance); }
-    @Override public void guidanceDidUpdateRoutes(KNGuidance value, List<KNRoute> routes, KNMultiRouteInfo info) {
-        onGuide(value, () -> {
-            if (routes != null && !routes.isEmpty()) {
-                route = routes.get(0);
-                if (mapReady && map != null) map.setRoute(route);
-            }
-        });
-    }
-    @Override public void guidanceDidUpdateIndoorRoute(KNGuidance value, KNRoute route) {}
-    @Override public void guidanceDidUpdateLocation(KNGuidance value, KNGuide_Location update) {
-        onGuide(value, () -> {
-            lastLocation = update;
-            KNGPSData gpsData = update.getGpsMatched() != null ? update.getGpsMatched() : update.getGpsOrigin();
-            if (mapReady && map != null && gpsData != null) {
-                FloatPoint point = new FloatPoint((float) gpsData.getPos().getX(), (float) gpsData.getPos().getY());
-                map.setGpsOrigin(update.getGpsOrigin());
-                map.setGpsMatched(update.getGpsMatched());
-                if (map.getUserLocation() != null) {
-                    map.getUserLocation().setVisible(true);
-                    map.getUserLocation().animate(point, gpsData.getAngle(), 500L, false);
+    private final class GuideSession implements KNGuidance_GuideStateDelegate,
+            KNGuidance_LocationGuideDelegate, KNGuidance_RouteGuideDelegate {
+        private void onGuide(KNGuidance source, Runnable action) {
+            main.post(() -> {
+                if (active && guideSession == this && guidance == source) { action.run(); publish(); }
+            });
+        }
+
+        @Override public void guidanceGuideStarted(KNGuidance value) {
+            onGuide(value, () -> guidanceStarted = true);
+        }
+        @Override public void guidanceCheckingRouteChange(KNGuidance value) {}
+        @Override public void guidanceRouteUnchanged(KNGuidance value) {}
+        @Override public void guidanceRouteUnchangedWithError(KNGuidance value, com.kakaomobility.knsdk.common.objects.KNError error) {}
+        @Override public void guidanceOutOfRoute(KNGuidance value) {
+            onGuide(value, () -> {
+                meters = seconds = -1;
+                progress = null;
+                direction = directionNames = "";
+            });
+        }
+        @Override public void guidanceRouteChanged(KNGuidance value, KNRoute oldRoute, KNLocation oldLocation,
+                KNRoute newRoute, KNLocation newLocation, KNGuideRouteChangeReason reason) {
+            onGuide(value, () -> {
+                route = newRoute;
+                if (newRoute == null) {
+                    routeUpdatedAt = 0;
+                    progress = null;
+                    matchedPosition = null;
+                } else {
+                    markRouteUpdated();
                 }
-                if (following) map.moveCamera(new KNMapCameraUpdate().targetTo(point).zoomTo(3f)
-                        .bearingTo(gpsData.getAngle()).tiltTo(0f), false, false);
-            }
-            KNLocation location = update.getLocationForPrimaryRoute();
-            if (location != null && location.getRoute() != null) {
-                route = location.getRoute();
-                meters = route.remainDistFromLocation(location);
-                seconds = route.remainTimeFromLocation(location);
-                road = location.getRoadName() == null ? "" : location.getRoadName();
-                if (mapReady && map != null) map.cullPassedRoute(location, false);
-            }
-        });
-    }
-    @Override public void guidanceDidUpdateRouteGuide(KNGuidance value, KNGuide_Route update) {
-        onGuide(value, () -> {
-            lastRouteGuide = update;
-            KNDirection next = update.getCurDirection();
-            if (next != null && next.getRgCode() == KNRGCode.KNRGCode_Start && update.getNextDirection() != null) next = update.getNextDirection();
-            if (next != null) {
-                direction = next.getRgCode() == null ? "" : next.getRgCode().name();
-                directionNames = next.getDirectionNames() == null ? "" : android.text.TextUtils.join(" · ", next.getDirectionNames());
-            }
-        });
+                direction = directionNames = road = "";
+                meters = newRoute == null ? -1 : newRoute.getTotalDist();
+                seconds = newRoute == null ? -1 : newRoute.getTotalTime();
+                if (mapReady && map != null && route != null) map.setRoute(route);
+            });
+        }
+        @Override public void guidanceGuideEnded(KNGuidance value) {
+            onGuide(value, () -> stopGuidance(NavigationState.GuidanceEnd.UNKNOWN));
+        }
+        @Override public void guidanceDidUpdateRoutes(KNGuidance value, List<KNRoute> routes, KNMultiRouteInfo info) {
+            onGuide(value, () -> {
+                if (routes != null && !routes.isEmpty()) {
+                    if (routeUpdatedAt == 0) markRouteUpdated();
+                    else if (route != routes.get(0)) progress = null;
+                    route = routes.get(0);
+                    if (mapReady && map != null) map.setRoute(route);
+                }
+            });
+        }
+        @Override public void guidanceDidUpdateIndoorRoute(KNGuidance value, KNRoute route) {}
+        @Override public void guidanceDidUpdateLocation(KNGuidance value, KNGuide_Location update) {
+            long receivedAt = SystemClock.elapsedRealtime();
+            long calculatedAt = System.currentTimeMillis();
+            onGuide(value, () -> {
+                KNLocation location = update.getLocationForPrimaryRoute();
+                if (location != null && location.getRoute() != route) return;
+                KNGPSData matched = update.getGpsMatched();
+                KNGPSData gpsData = matched != null ? matched : update.getGpsOrigin();
+                matchedPosition = matched != null && matched.getPos() != null
+                        ? new NavigationState.MatchedPosition(matched.getPos().getX(), matched.getPos().getY(),
+                        matched.getTimestamp() == null ? 0 : matched.getTimestamp().getTimeInMillis(), receivedAt)
+                        : null;
+                if (mapReady && map != null && gpsData != null) {
+                    FloatPoint point = new FloatPoint((float) gpsData.getPos().getX(), (float) gpsData.getPos().getY());
+                    map.setGpsOrigin(update.getGpsOrigin());
+                    map.setGpsMatched(update.getGpsMatched());
+                    if (map.getUserLocation() != null) {
+                        map.getUserLocation().setVisible(true);
+                        map.getUserLocation().animate(point, gpsData.getAngle(), 500L, false);
+                    }
+                    if (following) map.moveCamera(new KNMapCameraUpdate().targetTo(point).zoomTo(3f)
+                            .bearingTo(gpsData.getAngle()).tiltTo(0f), false, false);
+                }
+                if (location != null && route != null) {
+                    meters = route.remainDistFromLocation(location);
+                    seconds = route.remainTimeFromLocation(location);
+                    progress = new NavigationState.RouteProgress(routeRevision, meters, seconds, calculatedAt, receivedAt);
+                    road = location.getRoadName() == null ? "" : location.getRoadName();
+                    if (mapReady && map != null) map.cullPassedRoute(location, false);
+                } else progress = null;
+            });
+        }
+        @Override public void guidanceDidUpdateRouteGuide(KNGuidance value, KNGuide_Route update) {
+            onGuide(value, () -> {
+                KNDirection next = update.getCurDirection();
+                if (next != null && next.getRgCode() == KNRGCode.KNRGCode_Start && update.getNextDirection() != null) next = update.getNextDirection();
+                if (next != null) {
+                    direction = next.getRgCode() == null ? "" : next.getRgCode().name();
+                    directionNames = next.getDirectionNames() == null ? "" : android.text.TextUtils.join(" · ", next.getDirectionNames());
+                }
+            });
+        }
     }
 }

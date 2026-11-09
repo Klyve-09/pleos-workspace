@@ -18,6 +18,27 @@ import xml.etree.ElementTree as ET
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_GPX = ROOT / 'testdata/routes/ilsan-gunsan/ilsan-station-to-gunsan-city-hall-stops.gpx'
 PACKAGE = 'dev.klyves.pleos.gildongi'
+RECENT_JOURNEY = 'files/recent-journey.json'
+CONSOLE_SESSION_PATH = '/browser/session?client=gildongi-gpx-verification'
+TRIP_DURATION = 215
+# Clocked console fixtures are independent of the GPX coordinate stream.
+TRIP_PHASES = {
+    0: ('parked', 0, 'Park', 260000, 62),
+    8: ('signal_wait', 0, 'Drive', None, None),
+    26: ('park_before_motion', 0, 'Park', None, None),
+    33: ('park_gps_moving', 0, None, None, None),
+    55: ('aligned_urban', 18, 'Drive', None, None),
+    68: ('energy_approach', 18, None, 232000, 58),
+    77: ('energy_short', 18, None, 224000, 55),
+    87: ('energy_hold', 18, None, 232000, None),
+    92: ('energy_hold_faster', 40, None, None, None),
+    103: ('energy_recover', 40, None, 240000, 60),
+    136: ('deceleration', 15, None, None, None),
+    140: ('aligned_stop', 0, None, None, None),
+    148: ('drive_gps_still', 40, None, None, None),
+    164: ('aligned_wait', 0, None, None, None),
+    206: ('parked_again', 0, 'Park', None, None),
+}
 
 
 @dataclass(frozen=True)
@@ -53,10 +74,61 @@ def read_track(path):
     return points
 
 
-def console(path, method='GET'):
-    request = urllib.request.Request('http://127.0.0.1:8088' + path, method=method)
-    with urllib.request.urlopen(request, timeout=5) as response:
-        return json.load(response)
+def verify_trip_trace(rows, phases):
+    phase_ms = {phase['phase']: phase['tMs'] for phase in phases}
+
+    def window(start, end, settle=0):
+        return [row for row in rows if phase_ms[start] + settle <= row['tMs'] < phase_ms[end]]
+
+    def has(rows_in_window, **fields):
+        return any(all(row.get(key) == value for key, value in fields.items()) for row in rows_in_window)
+
+    events = [(row['tMs'], event) for row in rows for event in row['events']]
+
+    def changes(kind):
+        return [(time_ms, event) for time_ms, event in events if event['change'].startswith(kind + '(')]
+
+    moving_gps = 'GPS_MOVING_WHILE_STOPPED'
+    still_gps = 'GPS_STILL_WHILE_MOVING'
+    conflicts = changes('VehicleGpsConflictChanged')
+    energy = changes('EnergyReserveChanged')
+    eta = changes('EtaChanged')
+    sequences = [event['sequence'] for _, event in events]
+    checks = {
+        'ordered_events': bool(sequences) and all(b == a + 1 for a, b in zip(sequences, sequences[1:])),
+        'signal_wait': has(window('signal_wait', 'park_before_motion', 2000), motion='SIGNAL_WAIT', speed=0),
+        'parked_with_moving_gps': has(window('park_gps_moving', 'aligned_urban', 3000),
+                                     motion='PARKED', speed=0, gpsMismatch=moving_gps,
+                                     etaStatus='HELD', energyStatus='HELD'),
+        'aligned_driving': has(window('aligned_urban', 'energy_approach', 7000),
+                               motion='MOVING', gpsComparison='CLEAR'),
+        'driving_with_still_gps': has(window('drive_gps_still', 'aligned_wait', 5000),
+                                      motion='MOVING', gpsMismatch=still_gps,
+                                      etaStatus='HELD', energyStatus='HELD'),
+        'conflicts_confirm_and_clear_once': [event['change'] for _, event in conflicts] == [
+            f'VehicleGpsConflictChanged(from=null, to={moving_gps})',
+            f'VehicleGpsConflictChanged(from={moving_gps}, to=null)',
+            f'VehicleGpsConflictChanged(from=null, to={still_gps})',
+            f'VehicleGpsConflictChanged(from={still_gps}, to=null)',
+        ],
+        'energy_low_and_recovered': (
+            len(energy) == 2 and 'low=true' in energy[0][1]['change'] and 'low=false' in energy[1][1]['change']
+            and phase_ms['energy_short'] <= energy[0][0] < phase_ms['energy_hold']
+            and phase_ms['energy_recover'] <= energy[1][0] < phase_ms['deceleration']
+            and has(window('energy_short', 'energy_hold', 4000), energyStatus='LOW', range=224000, battery=55)
+            and has(window('energy_hold_faster', 'energy_recover', 2000), energyStatus='LOW')
+        ),
+        'eta_delay_on_same_route': any(
+            phase_ms['signal_wait'] <= time_ms < phase_ms['park_gps_moving'] and event.get('route')
+            and 'deltaSeconds=-' not in event['change'] for time_ms, event in eta
+        ),
+        'stale_guidance_is_held': any(
+            row['quality'].get('ROUTE_PROGRESS') == 'STALE'
+            and row['etaStatus'] == row['energyStatus'] == 'HELD'
+            for row in window('aligned_wait', 'parked_again', 7000)
+        ),
+    }
+    return checks
 
 
 class Replay:
@@ -70,25 +142,74 @@ class Replay:
         self.process = None
         self.publisher = None
         self.reader = None
+        self.speed_kph = 0
 
     def adb(self, *args):
         return subprocess.check_output([self.adb_path, '-s', self.args.serial, *args],
                                        text=True, timeout=20)
+
+    def console(self, path, method='GET'):
+        request = urllib.request.Request(f'http://127.0.0.1:{self.args.console_port}' + path, method=method)
+        with urllib.request.urlopen(request, timeout=5) as response:
+            return json.load(response)
+
+    def forward_console(self):
+        local = f'tcp:{self.args.console_port}'
+        for binding in self.adb('forward', '--list').splitlines():
+            serial, forwarded, remote = binding.split()
+            if forwarded == local:
+                if serial != self.args.serial or remote != 'tcp:8088':
+                    raise RuntimeError(f'{local} is forwarded to another endpoint')
+                return False
+        self.adb('forward', '--no-rebind', local, 'tcp:8088')
+        return True
 
     def gps(self, fix):
         result = self.adb('emu', 'geo', 'fix', str(fix.longitude), str(fix.latitude), str(fix.altitude))
         if 'OK' not in result or 'KO:' in result:
             raise RuntimeError('Emulator rejected GPS fix: ' + result)
 
-    def park_fixture(self):
+    def recent_journey(self, user):
+        args = [self.adb_path, '-s', self.args.serial, 'shell', '-T',
+                'run-as', PACKAGE, '--user', user]
+        found = subprocess.run(args + ['test', '-e', RECENT_JOURNEY], timeout=20)
+        if found.returncode == 1:
+            return None
+        found.check_returncode()
+        return subprocess.check_output(args + ['cat', RECENT_JOURNEY], timeout=20)
+
+    def restore_journey(self, user, record):
+        self.adb('shell', 'am', 'force-stop', '--user', user, PACKAGE)
+        if record is None:
+            self.adb('shell', 'run-as', PACKAGE, '--user', user,
+                     'rm', '-f', RECENT_JOURNEY, RECENT_JOURNEY + '.new')
+        else:
+            command = (
+                f"run-as {PACKAGE} --user {user} sh -c 'cat > {RECENT_JOURNEY}.new"
+                f" && mv {RECENT_JOURNEY}.new {RECENT_JOURNEY}'"
+            )
+            subprocess.run([self.adb_path, '-s', self.args.serial, 'shell', '-T', command],
+                           input=record, timeout=20, check=True)
+
+    def vehicle_fixture(self):
         try:
             while not self.stop.is_set():
-                console('/browser/session?client=gildongi-gpx-verification', 'POST')
-                console('/vehicle/controls?speed=0', 'PUT')
+                self.console(CONSOLE_SESSION_PATH, 'POST')
+                self.console('/vehicle/controls?speed=' + str(self.speed_kph), 'PUT')
                 self.stop.wait(0.3)
         except Exception as error:
             self.fixture_errors.append(str(error))
             self.stop.set()
+
+    def apply_trip_phase(self, phase):
+        _, speed, gear, distance, battery = phase
+        if gear is not None:
+            self.console('/vehicle/gear?gear=' + gear, 'PUT')
+        if distance is not None:
+            self.console('/vehicle/odometer?remaining_range_m=' + str(distance), 'PUT')
+        if battery is not None:
+            self.console('/vehicle/ev-battery?field=soc&value=' + str(battery), 'PUT')
+        self.speed_kph = speed
 
     def instrumentation_output(self, output):
         with (output / 'instrumentation.log').open('w') as log:
@@ -104,12 +225,18 @@ class Replay:
         if not self.args.serial.startswith('emulator-'):
             raise ValueError('This tool only changes an Android emulator')
         output = self.args.output
+        integrated = self.args.verify_trip or self.args.measure_trip
+        verify = self.args.verify_navigation or integrated
         output.mkdir(parents=True, exist_ok=True)
         result = {'gpx': str(self.args.gpx.resolve()), 'serial': self.args.serial,
                   'rate': self.args.rate, 'points_sent': 0, 'passed': False,
-                  'vehicle_fixture': 'Park / 0 km/h' if self.args.verify_navigation else None}
+                  'vehicle_fixture': 'synchronized trip' if integrated else 'Park / 0 km/h' if verify else None}
         original_console = None
         original_fix = None
+        journey_user = None
+        original_record = None
+        console_forward_created = False
+        phases = []
         try:
             location = self.adb('shell', 'dumpsys', 'location')
             match = re.search(r'last location=Location\[gps ([-\d.]+),([-\d.]+)', location)
@@ -121,20 +248,31 @@ class Replay:
                         (self.args.duration is None or fix.elapsed <= self.args.start_seconds + self.args.duration)]
             if len(selected) < 2:
                 raise ValueError('Selected GPX interval must contain at least two points')
-            if self.args.verify_navigation:
-                self.adb('forward', 'tcp:8088', 'tcp:8088')
-                original_console = console('/vehicle/state')
+            if verify:
+                console_forward_created = self.forward_console()
+                original_console = self.console('/vehicle/state')
                 (output / 'console-before.json').write_text(json.dumps(original_console, indent=2))
-                self.publisher = threading.Thread(target=self.park_fixture)
+                self.console(CONSOLE_SESSION_PATH, 'POST')
+                self.publisher = threading.Thread(target=self.vehicle_fixture)
                 self.publisher.start()
-                console('/vehicle/gear?gear=Park', 'PUT')
+                if integrated:
+                    self.apply_trip_phase(TRIP_PHASES[0])
+                else:
+                    self.console('/vehicle/gear?gear=Park', 'PUT')
             self.gps(selected[0])
-            if self.args.verify_navigation:
-                self.adb('shell', 'am', 'force-stop', '--user', 'current', PACKAGE)
+            if verify:
+                user = self.adb('shell', 'am', 'get-current-user').strip()
+                if not user.isdecimal():
+                    raise RuntimeError('Could not resolve the emulator user')
+                self.adb('shell', 'am', 'force-stop', '--user', user, PACKAGE)
+                original_record = self.recent_journey(user)
+                journey_user = user
                 command = [self.adb_path, '-s', self.args.serial, 'shell', 'am', 'instrument',
                            '--user', 'current', '-w', '-r', '-e', 'gpxReplay', 'true', '-e', 'class',
-                           PACKAGE + '.GpxNavigationIntegrationTest',
-                           PACKAGE + '.test/androidx.test.runner.AndroidJUnitRunner']
+                           PACKAGE + '.GpxNavigationIntegrationTest']
+                if integrated:
+                    command += ['-e', 'tripTraceSeconds', str(TRIP_DURATION + 3)]
+                command += [PACKAGE + '.test/androidx.test.runner.AndroidJUnitRunner']
                 self.process = subprocess.Popen(command, stdout=subprocess.PIPE,
                                                 stderr=subprocess.STDOUT, text=True)
                 self.reader = threading.Thread(target=self.instrumentation_output, args=(output,))
@@ -155,20 +293,38 @@ class Replay:
                     time.sleep(min(0.1, max(0, target - time.monotonic())))
                 if self.process is not None and self.process.poll() is not None:
                     break
-                self.gps(fix)
+                if integrated and fix.elapsed in TRIP_PHASES:
+                    phase = TRIP_PHASES[fix.elapsed]
+                    self.apply_trip_phase(phase)
+                    phases.append({'phase': phase[0], 'tMs': round((time.monotonic() - started) * 1000)})
+                self.gps(points[140] if integrated and fix.elapsed > 140 else fix)
                 result['points_sent'] += 1
                 result['last_elapsed_seconds'] = fix.elapsed
             if self.process is not None:
                 self.process.wait(timeout=30)
                 self.reader.join(timeout=5)
                 log = (output / 'instrumentation.log').read_text()
-                if 'OK (1 test)' not in log or 'gpxPhase=movement_verified' not in log:
+                done = 'trip_recorded' if integrated else 'movement_verified'
+                if 'OK (1 test)' not in log or 'gpxPhase=' + done not in log:
                     raise RuntimeError('GPX guidance verification failed; see instrumentation.log')
+            if integrated:
+                rows = [json.loads(line.split('tripTrace=', 1)[1]) for line in log.splitlines()
+                        if line.startswith('INSTRUMENTATION_STATUS: tripTrace=')]
+                (output / 'trip-trace.json').write_text(json.dumps(rows, indent=2))
+                result['trace_samples'] = len(rows)
+                result['phases'] = phases
+                if not rows:
+                    raise RuntimeError('No trip trace samples were collected')
+                if self.args.verify_trip:
+                    result['checks'] = verify_trip_trace(rows, phases)
+                    failed = [name for name, passed in result['checks'].items() if not passed]
+                    if failed:
+                        raise RuntimeError('Trip trace failed checks: ' + ', '.join(failed))
+            elif verify:
                 for name in ['gpsDisplacementMeters', 'remainingKilometersBefore', 'remainingKilometersAfter']:
                     match = re.search(r'INSTRUMENTATION_STATUS: ' + name + r'=([^\n]+)', log)
                     if match:
                         result[name] = float(match[1])
-                user = self.adb('shell', 'am', 'get-current-user').strip()
                 screenshot = subprocess.check_output(
                     [self.adb_path, '-s', self.args.serial, 'exec-out', 'run-as', PACKAGE,
                      '--user', user, 'cat', 'files/gpx-navigation.png'], timeout=20)
@@ -197,10 +353,15 @@ class Replay:
             try:
                 if original_console is not None:
                     gear = (original_console['gear'].get('actual') or {}).get('value') or 'Park'
-                    console('/vehicle/controls?speed=0', 'PUT')
-                    console('/vehicle/gear?gear=' + gear, 'PUT')
-                    console('/vehicle/controls?speed=' + str(original_console['controls']['speed_kph']), 'PUT')
-                    (output / 'console-after.json').write_text(json.dumps(console('/vehicle/state'), indent=2))
+                    self.console('/vehicle/controls?speed=0', 'PUT')
+                    self.console('/vehicle/gear?gear=' + gear, 'PUT')
+                    if integrated:
+                        self.console('/vehicle/odometer?remaining_range_m=' + str(
+                            original_console['odometer']['remaining_range_m']), 'PUT')
+                        self.console('/vehicle/ev-battery?field=soc&value=' + str(
+                            original_console['ev_battery']['state_of_charge']), 'PUT')
+                    self.console('/vehicle/controls?speed=' + str(original_console['controls']['speed_kph']), 'PUT')
+                    (output / 'console-after.json').write_text(json.dumps(self.console('/vehicle/state'), indent=2))
             except Exception as error:
                 restore_errors.append('Vehicle inputs: ' + str(error))
             try:
@@ -209,6 +370,19 @@ class Replay:
                     result['restored_gps'] = True
             except Exception as error:
                 restore_errors.append('GPS coordinates: ' + str(error))
+            try:
+                if journey_user is not None:
+                    self.restore_journey(journey_user, original_record)
+                    result['restored_recent_journey'] = self.recent_journey(journey_user) == original_record
+                    if not result['restored_recent_journey']:
+                        restore_errors.append('Recent journey: restored bytes differ')
+            except Exception as error:
+                restore_errors.append('Recent journey: ' + str(error))
+            try:
+                if console_forward_created:
+                    self.adb('forward', '--remove', f'tcp:{self.args.console_port}')
+            except Exception as error:
+                restore_errors.append('Virtual Console forwarding: ' + str(error))
             if restore_errors:
                 result['passed'] = False
                 result['restore_errors'] = restore_errors
@@ -222,13 +396,19 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--gpx', type=Path, default=DEFAULT_GPX)
     parser.add_argument('--serial', default='emulator-5554')
+    parser.add_argument('--console-port', type=int, default=8088, help='Local forwarding port for the Virtual Console')
     parser.add_argument('--start-seconds', type=float, default=0)
     parser.add_argument('--duration', type=float, help='GPX seconds to replay; omit for the full track')
     parser.add_argument('--rate', type=float, default=1, help='Playback speed; verification requires 1X')
     parser.add_argument('--inspect', action='store_true', help='Validate and describe GPX without changing the emulator')
-    parser.add_argument('--verify-navigation', action='store_true', help='Run the real Kakao guidance integration test with Park inputs')
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument('--verify-navigation', action='store_true', help='Verify Kakao guidance with Park inputs')
+    modes.add_argument('--verify-trip', action='store_true', help='Run the synchronized GPS and vehicle fixture')
+    modes.add_argument('--measure-trip', action='store_true', help='Record the synchronized fixture before checking events')
     parser.add_argument('--output', type=Path, default=ROOT / 'logs/gildongi-gpx' / time.strftime('%Y%m%d-%H%M%S'))
     args = parser.parse_args()
+    if not 1 <= args.console_port <= 65535:
+        parser.error('Console port must be between 1 and 65535')
     if not math.isfinite(args.rate) or args.rate <= 0 or not math.isfinite(args.start_seconds) or args.start_seconds < 0:
         parser.error('Rate must be positive and start time must be nonnegative')
     if args.duration is not None and (not math.isfinite(args.duration) or args.duration <= 0):
@@ -238,10 +418,18 @@ def main():
         print(json.dumps({'points': len(points), 'duration_seconds': points[-1].elapsed,
                           'first': points[0].__dict__, 'last': points[-1].__dict__}, indent=2))
         return
-    if args.verify_navigation:
+    if args.verify_navigation or args.verify_trip or args.measure_trip:
         if args.gpx.resolve() != DEFAULT_GPX.resolve() or args.start_seconds != 0 or args.rate != 1:
             parser.error('Guidance verification uses the default Ilsan–Gunsan GPX from the start at 1X')
-        if args.duration is None:
+        if args.verify_trip or args.measure_trip:
+            if args.duration is not None:
+                parser.error('Trip verification has a fixed duration')
+            if len(points) <= TRIP_DURATION or any(
+                fix.elapsed != index for index, fix in enumerate(points[:TRIP_DURATION + 1])
+            ):
+                parser.error('Trip verification requires the 1 Hz GPX fixture')
+            args.duration = TRIP_DURATION
+        elif args.duration is None:
             args.duration = 120
         if args.duration < 90:
             parser.error('Guidance verification needs at least 90 GPX seconds')

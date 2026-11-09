@@ -19,7 +19,13 @@ import java.util.concurrent.Executors
  * Foreground, read-only data collection in SI units.
  * App presentation rules belong to the consumer.
  */
-class VehicleMonitor(context: Context, private val onState: (VehicleSnapshot) -> Unit) : AutoCloseable {
+class VehicleMonitor(
+    context: Context,
+    private val onObservation: (VehicleSnapshot) -> Unit,
+    private val onState: (VehicleSnapshot) -> Unit,
+) : AutoCloseable {
+    constructor(context: Context, onState: (VehicleSnapshot) -> Unit) : this(context, {}, onState)
+
     private val context = context.applicationContext
     private val handler = Handler(Looper.getMainLooper())
     private val worker = Executors.newSingleThreadExecutor { task -> Thread(task, "PleosVehicle") }
@@ -46,8 +52,8 @@ class VehicleMonitor(context: Context, private val onState: (VehicleSnapshot) ->
             if (current == null) return
             val speed = state.speedMetersPerSecond
             val age = SystemClock.elapsedRealtime() - speed.updatedAtMillis
-            if (speed.status == SignalStatus.AVAILABLE && age > 3_000) {
-                update(state.copy(speedMetersPerSecond = VehicleSignal(status = SignalStatus.UNAVAILABLE)))
+            if (speed.status == SignalStatus.AVAILABLE && age > VEHICLE_SPEED_MAX_AGE_MILLIS) {
+                update(state.copy(speedMetersPerSecond = speed.copy(status = SignalStatus.STALE)))
             }
             handler.postDelayed(this, 500)
         }
@@ -121,7 +127,9 @@ class VehicleMonitor(context: Context, private val onState: (VehicleSnapshot) ->
                 override fun onChangeEvent(value: CarPropertyValue<*>) {
                     val available = value.status == CarPropertyValue.STATUS_AVAILABLE
                     val data = if (available) value.value else null
-                    deliver { receive(value.propertyId, data) }
+                    val receivedAt = SystemClock.elapsedRealtime()
+                    val timestamp = value.timestamp.takeIf { it > 0 }
+                    deliver { receive(value.propertyId, data, receivedAt, timestamp) }
                 }
                 override fun onErrorEvent(propertyId: Int, areaId: Int) {
                     deliver { propertyFailed(propertyId, SignalStatus.ERROR) }
@@ -182,8 +190,18 @@ class VehicleMonitor(context: Context, private val onState: (VehicleSnapshot) ->
         }
     }
 
-    private fun receive(id: Int, value: Any?) {
-        val now = SystemClock.elapsedRealtime()
+    private fun receive(id: Int, value: Any?, now: Long, timestamp: Long?) {
+        val previous = when (id) {
+            VehiclePropertyIds.PERF_VEHICLE_SPEED -> state.speedMetersPerSecond
+            VehiclePropertyIds.GEAR_SELECTION -> state.gear
+            VehiclePropertyIds.RANGE_REMAINING -> state.rangeMeters
+            else -> return
+        }
+        // The same AAOS measurement may be delivered again from cache.
+        if (timestamp != null && previous.sourceElapsedNanos?.let {
+                timestamp < it || (timestamp == it && value != null)
+            } == true
+        ) return
         when (id) {
             VehiclePropertyIds.PERF_VEHICLE_SPEED -> update(
                 state.copy(
@@ -192,6 +210,7 @@ class VehicleMonitor(context: Context, private val onState: (VehicleSnapshot) ->
                             it.isFinite()
                         },
                         now,
+                        timestamp,
                     ),
                 ),
             )
@@ -208,6 +227,7 @@ class VehicleMonitor(context: Context, private val onState: (VehicleSnapshot) ->
                             }
                         },
                         now,
+                        timestamp,
                     ),
                 ),
             )
@@ -219,6 +239,7 @@ class VehicleMonitor(context: Context, private val onState: (VehicleSnapshot) ->
                                 it >= 0
                         },
                         now,
+                        timestamp,
                     ),
                 ),
             )
@@ -361,6 +382,7 @@ class VehicleMonitor(context: Context, private val onState: (VehicleSnapshot) ->
     private fun update(value: VehicleSnapshot) {
         val previous = state
         state = value
+        val changed = previous != value
         // Retain freshness internally without continuously recomposing unchanged dashboard text.
         if (previous.speedMetersPerSecond.sameReading(value.speedMetersPerSecond) &&
             previous.gear.sameReading(value.gear) &&
@@ -369,9 +391,11 @@ class VehicleMonitor(context: Context, private val onState: (VehicleSnapshot) ->
             previous.fuelPercent.sameReading(value.fuelPercent) &&
             previous.uxRestrictions.sameReading(value.uxRestrictions)
         ) {
+            if (changed) onObservation(value)
             return
         }
         onState(value)
+        onObservation(value)
     }
     private fun <T> VehicleSignal<T>.sameReading(other: VehicleSignal<T>): Boolean = value == other.value && status == other.status
     private fun checkMainThread() {

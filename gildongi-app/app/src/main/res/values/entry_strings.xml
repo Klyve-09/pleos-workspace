@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="entry_preparing">Preparing your journey</string>
+    <string name="entry_waiting">Waiting for a journey</string>
+    <string name="entry_confirming">Confirm previous journey</string>
+    <string name="entry_waiting_title">Tell Gleo about your journey</string>
+    <string name="entry_previous_prompt">Your previous journey was “%1$s”. Would you like to continue?</string>
+    <string name="entry_new_prompt">Please tell Gleo where you are going and the purpose of your journey.</string>
+    <string name="entry_last_updated">Last updated: %1$s</string>
+    <string name="entry_continue_example">Say “Gleo, use Gildongi to continue the previous guidance.” You can also describe a new journey.</string>
+    <string name="entry_new_examples">Say “Gleo, use Gildongi: I am travelling to Gunsan” or “I am commuting to Anyang.”</string>
+    <string name="entry_recommendation_waiting">Recommendations will use the journey you describe to Gleo.</string>
+    <string name="entry_saving">Saving the recent journey…</string>
+    <string name="entry_save_failed">The latest change could not be saved. A future launch may show an older journey. The current screen remains available.</string>
+    <string name="entry_read_failed">The recent journey could not be read. Please describe your current journey to Gleo.</string>
+    <string name="entry_repeat">Read guidance again</string>
+    <string name="entry_end">End journey</string>
+    <string name="entry_save_unconfirmed">The recent journey may not have been saved. You can continue the current journey.</string>
+</resources>

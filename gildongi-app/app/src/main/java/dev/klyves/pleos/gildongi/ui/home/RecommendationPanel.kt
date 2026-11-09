@@ -49,7 +49,23 @@ internal fun RecommendationPanel(
         ReceivedRecommendationContext(context, modifier)
         return
     }
-    GildongiRecommendationSurface(state, onNext, onSave, modifier, expanded)
+    if (state.preview) {
+        GildongiRecommendationSurface(state, onNext, onSave, modifier, expanded)
+    } else {
+        Column(
+            modifier.testTag("recommendation-panel").padding(28.dp),
+            verticalArrangement = Arrangement.spacedBy(20.dp),
+        ) {
+            Text(
+                stringResource(R.string.home_recommendations_label),
+                style = MaterialTheme.typography.labelLarge,
+            )
+            Text(
+                stringResource(R.string.entry_recommendation_waiting),
+                style = MaterialTheme.typography.bodyLarge,
+            )
+        }
+    }
 }
 
 /** Native presentation owned by the app; its data and actions come through the A2UI component. */

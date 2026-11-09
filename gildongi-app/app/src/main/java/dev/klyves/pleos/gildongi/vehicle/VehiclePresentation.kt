@@ -1,6 +1,7 @@
 package dev.klyves.pleos.gildongi.vehicle
 
 import dev.klyves.pleos.vehicle.SignalStatus
+import dev.klyves.pleos.vehicle.VEHICLE_SPEED_MAX_AGE_MILLIS
 import dev.klyves.pleos.vehicle.VehicleGear
 import dev.klyves.pleos.vehicle.VehicleSnapshot
 
@@ -14,7 +15,7 @@ fun vehiclePresentation(vehicle: VehicleSnapshot, nowMillis: Long): VehiclePrese
     if (speed.status != SignalStatus.AVAILABLE ||
         gear.status != SignalStatus.AVAILABLE ||
         ux.status != SignalStatus.AVAILABLE ||
-        nowMillis - speed.updatedAtMillis !in 0..3_000
+        nowMillis - speed.updatedAtMillis !in 0..VEHICLE_SPEED_MAX_AGE_MILLIS
     ) {
         return VehiclePresentation.UNKNOWN
     }

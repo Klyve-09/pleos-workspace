@@ -4,14 +4,17 @@ import androidx.annotation.StringRes
 import dev.klyves.pleos.gildongi.R
 import dev.klyves.pleos.gildongi.data.pleos.GildongiServiceState
 import dev.klyves.pleos.gildongi.journey.JourneyContext
+import dev.klyves.pleos.gildongi.journey.JourneyEntryState
 import dev.klyves.pleos.gildongi.recommendation.RecommendationContext
 
 data class HomeUiState(
     val services: GildongiServiceState = GildongiServiceState(),
     val recommendationIndex: Int = 0,
     val savedRecommendationIds: Set<String> = emptySet(),
-    val journeyContext: JourneyContext? = null,
+    val entry: JourneyEntryState = JourneyEntryState(),
+    val preview: Boolean = false,
 ) {
+    val journeyContext: JourneyContext? get() = entry.active
     val recommendation: HomePreviewCard get() = HomePreviewCards[recommendationIndex]
     val isRecommendationSaved: Boolean get() = recommendation.id in savedRecommendationIds
     val recommendationContext: RecommendationContext?

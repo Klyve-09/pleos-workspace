@@ -15,7 +15,7 @@ import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import dev.klyves.pleos.gildongi.data.pleos.GildongiServiceState
-import dev.klyves.pleos.gildongi.journey.JourneyContext
+import dev.klyves.pleos.gildongi.journey.JourneyEntryState
 import dev.klyves.pleos.gildongi.ui.about.AboutDialog
 import dev.klyves.pleos.gildongi.ui.about.AboutPage
 import dev.klyves.pleos.gildongi.ui.home.HomeRoute
@@ -24,7 +24,9 @@ import dev.klyves.pleos.gildongi.vehicle.VehiclePresentation
 @Composable
 fun MainNavigation(
     modifier: Modifier = Modifier,
-    journeyContext: JourneyContext? = null,
+    entry: JourneyEntryState = JourneyEntryState(),
+    onRepeatEntryGuidance: () -> Unit = {},
+    onEndJourney: () -> Unit = {},
     services: GildongiServiceState = GildongiServiceState(),
     onVehiclePermission: () -> Unit = {},
     onReadVehicle: () -> Unit = {},
@@ -34,9 +36,9 @@ fun MainNavigation(
     val restoredAbout = remember { backStack.removeAll { it == NavigationRoute.About } }
     var aboutOpen by rememberSaveable { mutableStateOf(restoredAbout) }
     var aboutPage by rememberSaveable { mutableStateOf(AboutPage.INTRO) }
-    var shownRevision by rememberSaveable { mutableStateOf(journeyContext?.revision ?: 0L) }
-    LaunchedEffect(journeyContext?.revision) {
-        val revision = journeyContext?.revision ?: 0L
+    var shownRevision by rememberSaveable { mutableStateOf(entry.revision) }
+    LaunchedEffect(entry.revision) {
+        val revision = entry.revision
         if (revision != shownRevision) {
             aboutOpen = false
             shownRevision = revision
@@ -78,7 +80,9 @@ fun MainNavigation(
                             aboutOpen = true
                         }
                     },
-                    journeyContext = journeyContext,
+                    entry = entry,
+                    onRepeatEntryGuidance = onRepeatEntryGuidance,
+                    onEndJourney = onEndJourney,
                     services = services,
                     onVehiclePermission = onVehiclePermission,
                     onReadVehicle = onReadVehicle,

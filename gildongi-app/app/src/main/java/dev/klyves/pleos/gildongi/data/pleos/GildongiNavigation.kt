@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 data class GildongiNavigationState(
+    val journeyGeneration: Long = 0,
     val location: LocationState = LocationState.idle(),
     val navigation: NavigationState = NavigationState.stopped(),
 )
@@ -22,23 +23,31 @@ val LocalGildongiNavigation = staticCompositionLocalOf<GildongiNavigation?> { nu
 val LocalNavigationPermission = staticCompositionLocalOf<() -> Unit> { {} }
 
 /** Foreground owner: one Pleos fix stream feeds the embedded Kakao map and guidance engine. */
-class GildongiNavigation(private val context: Context) : AutoCloseable {
+class GildongiNavigation(
+    private val context: Context,
+    private val isParked: () -> Boolean,
+    private val onLocation: (LocationState) -> Unit,
+    private val onNavigation: (NavigationState, Boolean) -> Unit,
+) : AutoCloseable {
     private val mutableState = MutableStateFlow(GildongiNavigationState())
     val state = mutableState.asStateFlow()
     private var active = false
-    private var interactionAllowed = false
+    private val interactionAllowed get() = isParked()
     val navigator = KakaoNavigator(
         context,
         BuildConfig.KAKAO_NATIVE_APP_KEY,
         BuildConfig.VERSION_NAME,
-    ) { navigation ->
-        mutableState.value = mutableState.value.copy(navigation = navigation)
-    }
+        { navigation ->
+            mutableState.value = mutableState.value.copy(navigation = navigation)
+            onNavigation(navigation, hasPlatformPermission())
+        },
+    ).apply { setGesturesEnabled(false) }
     private val location = PleosLocationClient(
         context,
         object : PleosLocationClient.Listener {
             override fun onState(state: LocationState) {
                 mutableState.value = mutableState.value.copy(location = state)
+                onLocation(state)
                 if (state.phase == LocationState.Phase.AVAILABLE) {
                     navigator.updateLocation(state.fix)
                 }
@@ -51,7 +60,11 @@ class GildongiNavigation(private val context: Context) : AutoCloseable {
         active = true
         location.startUpdates()
         location.getLastKnownLocation()
-        if (hasPlatformPermission()) navigator.start()
+        if (hasPlatformPermission()) {
+            navigator.start()
+        } else {
+            onNavigation(navigator.state, false)
+        }
     }
 
     fun permissionsChanged() {
@@ -59,20 +72,25 @@ class GildongiNavigation(private val context: Context) : AutoCloseable {
         location.release()
         location.startUpdates()
         location.getLastKnownLocation()
-        if (hasPlatformPermission()) {
-            navigator.stop()
-            navigator.start()
-            mutableState.value.location.fix?.let(navigator::updateLocation)
-        }
+        navigator.stop()
+        if (hasPlatformPermission()) navigator.start()
     }
 
     fun setInteractionAllowed(allowed: Boolean) {
-        interactionAllowed = allowed
         navigator.setGesturesEnabled(allowed)
     }
 
-    fun navigate(destination: NavigationDestination) {
-        if (active && interactionAllowed && hasPlatformPermission()) navigator.navigate(destination)
+    fun navigate(
+        destination: NavigationDestination,
+        generation: Long = state.value.journeyGeneration,
+    ) {
+        if (active &&
+            interactionAllowed &&
+            hasPlatformPermission() &&
+            generation == state.value.journeyGeneration
+        ) {
+            navigator.navigate(destination)
+        }
     }
 
     fun stopGuidance() {
@@ -88,7 +106,10 @@ class GildongiNavigation(private val context: Context) : AutoCloseable {
     }
 
     fun clearJourney() {
-        navigator.stopGuidance()
+        mutableState.value = mutableState.value.copy(
+            journeyGeneration = mutableState.value.journeyGeneration + 1,
+        )
+        navigator.stopGuidance(NavigationState.GuidanceEnd.JOURNEY_CHANGED)
     }
 
     fun retry() {

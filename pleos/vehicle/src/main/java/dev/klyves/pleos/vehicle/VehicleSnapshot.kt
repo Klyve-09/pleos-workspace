@@ -3,17 +3,24 @@ package dev.klyves.pleos.vehicle
 enum class SignalStatus {
     WAITING,
     AVAILABLE,
+    STALE,
     UNAVAILABLE,
     PERMISSION_REQUIRED,
     UNSUPPORTED,
     ERROR,
 }
-data class VehicleSignal<T>(val value: T? = null, val status: SignalStatus = SignalStatus.WAITING, val updatedAtMillis: Long = 0) {
+data class VehicleSignal<T>(
+    val value: T? = null,
+    val status: SignalStatus = SignalStatus.WAITING,
+    val updatedAtMillis: Long = 0,
+    val sourceElapsedNanos: Long? = null,
+) {
     companion object {
-        fun <T> received(value: T?, now: Long): VehicleSignal<T> = VehicleSignal(
+        fun <T> received(value: T?, now: Long, sourceElapsedNanos: Long? = null): VehicleSignal<T> = VehicleSignal(
             value,
             if (value == null) SignalStatus.UNAVAILABLE else SignalStatus.AVAILABLE,
             now,
+        sourceElapsedNanos,
         )
     }
 }
@@ -33,3 +40,5 @@ data class VehicleSnapshot(
     val fuelPercent: VehicleSignal<Int> = VehicleSignal(),
     val uxRestrictions: VehicleSignal<VehicleUxRestrictions> = VehicleSignal(),
 )
+
+const val VEHICLE_SPEED_MAX_AGE_MILLIS = 3_000L

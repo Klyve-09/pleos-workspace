@@ -2,7 +2,7 @@
   "packageName": "dev.klyves.pleos.gildongi",
   "appDescription": "Gildongi App provides personalized information for the user's current journey.",
   "invokeWord": "길동이",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "actionCalls": [
     {
       "type": "function",
@@ -18,7 +18,22 @@
               "description": "The user's stated current journey, including any mentioned destination, purpose, and companions, without the app invocation phrase."
             }
           },
-          "required": ["situationText"]
+          "required": [
+            "situationText"
+          ]
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "CONTINUE_JOURNEY_CONTEXT",
+        "description": "Continue the current journey context or restore the most recent unfinished journey context after the user requests to continue the previous guidance. This does not restart navigation.",
+        "component": "activity",
+        "parameters": {
+          "type": "object",
+          "properties": {},
+          "required": []
         }
       }
     }

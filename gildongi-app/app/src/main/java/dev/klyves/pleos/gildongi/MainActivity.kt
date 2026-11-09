@@ -16,14 +16,25 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.DEFAULT_ARGS_KEY
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.createSavedStateHandle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
+import androidx.lifecycle.viewmodel.CreationExtras
 import androidx.lifecycle.viewmodel.MutableCreationExtras
 import dev.klyves.pleos.gildongi.data.pleos.GildongiNavigation
 import dev.klyves.pleos.gildongi.data.pleos.GildongiServices
+import dev.klyves.pleos.gildongi.data.pleos.GildongiTripContext
 import dev.klyves.pleos.gildongi.data.pleos.LocalGildongiNavigation
 import dev.klyves.pleos.gildongi.data.pleos.LocalNavigationPermission
 import dev.klyves.pleos.gildongi.integration.gleo.JourneyGleoAction
+import dev.klyves.pleos.gildongi.journey.FileRecentJourneyStore
 import dev.klyves.pleos.gildongi.journey.JourneyContextViewModel
+import dev.klyves.pleos.gildongi.journey.JourneyEntryPhase
+import dev.klyves.pleos.gildongi.journey.JourneyEntryState
 import dev.klyves.pleos.gildongi.startup.AppSplashScreen
 import dev.klyves.pleos.gildongi.startup.StartupViewModel
 import dev.klyves.pleos.gildongi.ui.GildongiApp
@@ -31,10 +42,19 @@ import dev.klyves.pleos.gildongi.ui.theme.GildongiTheme
 import dev.klyves.pleos.gildongi.vehicle.VehiclePresentation
 import dev.klyves.pleos.location.PleosLocationClient
 import dev.klyves.pleos.vehicle.VehicleMonitor
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
-    private val services by lazy { GildongiServices(applicationContext) }
-    private val navigation by lazy { GildongiNavigation(applicationContext) }
+    private lateinit var trip: GildongiTripContext
+    internal val tripState get() = trip.state
+    private val services by lazy {
+        GildongiServices(applicationContext, trip::onVehicle) { presentation ->
+            navigation.setInteractionAllowed(presentation == VehiclePresentation.PARKED)
+        }
+    }
+    private val navigation by lazy {
+        GildongiNavigation(applicationContext, ::isParked, trip::onLocation, trip::onNavigation)
+    }
     private val locationPermissions =
         registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
             navigation.permissionsChanged()
@@ -45,6 +65,18 @@ class MainActivity : ComponentActivity() {
         }
     private val startupViewModel: StartupViewModel by viewModels()
     private val journeyContext: JourneyContextViewModel by viewModels(
+        factoryProducer = {
+            object : ViewModelProvider.Factory {
+                @Suppress("UNCHECKED_CAST")
+                override fun <T : ViewModel> create(
+                    modelClass: Class<T>,
+                    extras: CreationExtras,
+                ): T = JourneyContextViewModel(
+                    extras.createSavedStateHandle(),
+                    FileRecentJourneyStore(applicationContext),
+                ) as T
+            }
+        },
         extrasProducer = {
             // Protocol extras are validated by the adapter, never used as restored domain state.
             MutableCreationExtras(defaultViewModelCreationExtras).apply {
@@ -56,8 +88,17 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         val splashScreen = installSplashScreen()
         super.onCreate(savedInstanceState)
+        // Seed the trip from the restored entry before handling a new launch Intent.
+        trip = GildongiTripContext { journeyContext.state.value }
         // Recreating an Activity restores the applied context without replaying its Callback.
-        if (savedInstanceState == null) JourneyGleoAction.handle(this, intent, journeyContext)
+        if (savedInstanceState ==
+            null
+        ) {
+            JourneyGleoAction.handle(this, intent, journeyContext, ::onJourneyChanged)
+        }
+        lifecycleScope.launch {
+            journeyContext.state.collect { trip.syncEntry() }
+        }
         // ViewModel survives rotation, while a restored task in a new process gets a new splash.
         val freshLaunch = startupViewModel.beginLaunch()
         val animateLaunch = freshLaunch && ValueAnimator.areAnimatorsEnabled()
@@ -67,15 +108,22 @@ class MainActivity : ComponentActivity() {
         splashScreen.setOnExitAnimationListener { splash -> splash.remove() }
         setContent {
             GildongiTheme {
-                val journey by journeyContext.current.collectAsStateWithLifecycle()
+                val journey by journeyContext.state.collectAsStateWithLifecycle()
+                val entryRevision = journey.revision
                 val serviceState by services.state.collectAsStateWithLifecycle()
-                LaunchedEffect(serviceState.presentation) {
-                    navigation.setInteractionAllowed(
-                        serviceState.presentation == VehiclePresentation.PARKED,
-                    )
-                }
                 var appSplashFinished by remember {
                     mutableStateOf(!animateLaunch)
+                }
+                LaunchedEffect(appSplashFinished) {
+                    if (appSplashFinished) {
+                        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+                            journeyContext.state.collect {
+                                journeyContext.claimStartupPrompt()?.let { prompt ->
+                                    services.speakEntryGuidance(entryGuidance(prompt))
+                                }
+                            }
+                        }
+                    }
                 }
                 if (!appSplashFinished) {
                     AppSplashScreen(
@@ -96,7 +144,22 @@ class MainActivity : ComponentActivity() {
                         },
                     ) {
                         GildongiApp(
-                            journeyContext = journey,
+                            entry = journey,
+                            onRepeatEntryGuidance = {
+                                if (isParked() &&
+                                    journeyContext.state.value.active == null
+                                ) {
+                                    services.speakEntryGuidance(
+                                        entryGuidance(journeyContext.state.value),
+                                    )
+                                }
+                            },
+                            onEndJourney = {
+                                if (isParked() && journeyContext.endJourney(entryRevision)) {
+                                    services.stopSpeech()
+                                    onJourneyChanged()
+                                }
+                            },
                             services = serviceState,
                             onVehiclePermission = {
                                 vehiclePermissions.launch(
@@ -119,19 +182,34 @@ class MainActivity : ComponentActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         services.stopSpeech()
-        val previousRevision = journeyContext.current.value?.revision
-        JourneyGleoAction.handle(this, intent, journeyContext)
-        if (previousRevision != journeyContext.current.value?.revision) navigation.clearJourney()
+        JourneyGleoAction.handle(this, intent, journeyContext, ::onJourneyChanged)
+    }
+
+    private fun onJourneyChanged() {
+        trip.syncEntry()
+        navigation.clearJourney()
+    }
+
+    private fun isParked(): Boolean = services.isParked()
+
+    private fun entryGuidance(state: JourneyEntryState): String = if (
+        state.phase == JourneyEntryPhase.CONFIRMING_PREVIOUS
+    ) {
+        getString(R.string.entry_previous_prompt, state.record?.situationText.orEmpty())
+    } else {
+        getString(R.string.entry_new_prompt)
     }
 
     override fun onStart() {
         super.onStart()
+        trip.start()
         services.start()
         navigation.start()
     }
 
     override fun onStop() {
         navigation.stop()
+        trip.stop()
         services.stop()
         super.onStop()
     }

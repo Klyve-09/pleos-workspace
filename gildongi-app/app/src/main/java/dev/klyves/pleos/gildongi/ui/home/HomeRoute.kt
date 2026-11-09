@@ -5,12 +5,14 @@ import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.klyves.pleos.gildongi.data.pleos.GildongiServiceState
-import dev.klyves.pleos.gildongi.journey.JourneyContext
+import dev.klyves.pleos.gildongi.journey.JourneyEntryState
 
 @Composable
 fun HomeRoute(
     onAboutClick: () -> Unit,
-    journeyContext: JourneyContext? = null,
+    entry: JourneyEntryState = JourneyEntryState(),
+    onRepeatEntryGuidance: () -> Unit = {},
+    onEndJourney: () -> Unit = {},
     viewModel: HomeViewModel = viewModel(),
     services: GildongiServiceState = GildongiServiceState(),
     onVehiclePermission: () -> Unit = {},
@@ -19,7 +21,9 @@ fun HomeRoute(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     HomeScreen(
-        state = state.copy(journeyContext = journeyContext, services = services),
+        state = state.copy(entry = entry, services = services),
+        onRepeatEntryGuidance = onRepeatEntryGuidance,
+        onEndJourney = onEndJourney,
         onAboutClick = onAboutClick,
         onVehiclePermission = onVehiclePermission,
         onReadVehicle = onReadVehicle,

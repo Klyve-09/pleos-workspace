@@ -43,6 +43,8 @@ fun HomeScreen(
     onNextRecommendation: () -> Unit,
     onSaveRecommendation: () -> Unit,
     modifier: Modifier = Modifier,
+    onRepeatEntryGuidance: () -> Unit = {},
+    onEndJourney: () -> Unit = {},
     onVehiclePermission: () -> Unit = {},
     onReadVehicle: () -> Unit = {},
     onStopSpeech: () -> Unit = {},
@@ -58,7 +60,7 @@ fun HomeScreen(
             HomeHeader(
                 onAboutClick,
                 compact = compactHeader,
-                preview = state.journeyContext == null,
+                preview = state.preview,
             )
             VehicleStatusPanel(
                 state.services,
@@ -77,7 +79,9 @@ fun HomeScreen(
                 JourneyContextPanel(
                     Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()),
                     expanded = false,
-                    journeyContext = state.journeyContext,
+                    entry = state.entry,
+                    onRepeatGuidance = onRepeatEntryGuidance,
+                    onEndJourney = onEndJourney,
                     interactionAllowed = false,
                 )
                 return@Column
@@ -90,7 +94,9 @@ fun HomeScreen(
                     JourneyContextPanel(
                         Modifier.weight(.59f).fillMaxHeight(),
                         expanded = true,
-                        journeyContext = state.journeyContext,
+                        entry = state.entry,
+                        onRepeatGuidance = onRepeatEntryGuidance,
+                        onEndJourney = onEndJourney,
                         interactionAllowed = true,
                     )
                     RecommendationPanel(
@@ -111,7 +117,9 @@ fun HomeScreen(
                     JourneyContextPanel(
                         Modifier.fillMaxWidth(),
                         expanded = false,
-                        journeyContext = state.journeyContext,
+                        entry = state.entry,
+                        onRepeatGuidance = onRepeatEntryGuidance,
+                        onEndJourney = onEndJourney,
                         interactionAllowed = true,
                     )
                     RecommendationPanel(

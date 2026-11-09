@@ -24,9 +24,10 @@ class SdkIntegrationTest {
     @Test
     fun vehicleSignalsMatchConsole() {
         val values = LinkedBlockingQueue<VehicleSnapshot>()
+        val observations = LinkedBlockingQueue<VehicleSnapshot>()
         lateinit var monitor: VehicleMonitor
         instrumentation.runOnMainSync {
-            monitor = VehicleMonitor(context) { values.offer(it) }
+            monitor = VehicleMonitor(context, { observations.offer(it) }) { values.offer(it) }
             monitor.start()
         }
         try {
@@ -54,10 +55,33 @@ class SdkIntegrationTest {
                     (expectedBattery == null || last.batteryPercent.value == expectedBattery)
             }
             assertTrue("Expected real console signals; last snapshot: $last", matched)
+            val firstSpeed = last.speedMetersPerSecond
+            val repeatDeadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5)
+            var repeatedSpeed = firstSpeed
+            while (System.nanoTime() < repeatDeadline) {
+                val next = observations.poll(500, TimeUnit.MILLISECONDS)?.speedMetersPerSecond
+                    ?: continue
+                if (next.status == SignalStatus.AVAILABLE &&
+                    next.value == firstSpeed.value &&
+                    next.updatedAtMillis > firstSpeed.updatedAtMillis &&
+                    next.sourceElapsedNanos != firstSpeed.sourceElapsedNanos
+                ) {
+                    repeatedSpeed = next
+                    break
+                }
+            }
+            assertTrue(
+                "Expected a newer observation of the same AAOS speed",
+                repeatedSpeed != firstSpeed,
+            )
             instrumentation.sendStatus(
                 0,
                 Bundle().apply {
                     putString("vehicleSnapshot", last.toString())
+                    putLong(
+                        "sameSpeedReceiveDeltaMillis",
+                        repeatedSpeed.updatedAtMillis - firstSpeed.updatedAtMillis,
+                    )
                 },
             )
         } finally {

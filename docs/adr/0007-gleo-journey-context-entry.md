@@ -1,5 +1,7 @@
 # Gleo가 전달한 이동 상황 문장을 제목과 추천 맥락에 함께 반영한다
 
+2026-11-08 후속: [ADR 0013](0013-app-entry-and-recent-journey.md)이 최근 이동 한 건 보관, 아이콘 실행 안내, Gleo 계속하기를 추가한다. 아래 내용 중 해당 범위는 후속 결정을 따른다.
+
 2026-11-08: 앱 내부 STT → Jev 명령 경로는 제거했다([ADR 0011](0011-gleo-only-voice-entry.md)). 아래 Gleo 계약은 유지하며, 기존 음성 정책과의 관계 절은 당시 두 경로를 분리했던 근거다.
 
 Gleo Interface의 `OPEN_JOURNEY_CONTEXT` Activity Action에서 필수 문자열 `situationText`를 받는다. 앱 표시명은 `길동이앱` / `Gildongi App`, Gleo 호출 이름은 `길동이`, 앱 패키지는 `dev.klyves.pleos.gildongi`이다. 프로젝트·폴더명은 `gildongi-app`, 코드 접두사는 `Gildongi`를 사용한다. `가는 중`과 같은 일반 이동 상황 표현과 앱 호출 이름을 구분하기 위해 2026-11-07에 이름을 맞췄다. 앱과 공통 모듈의 패키지 접두사는 `dev.klyves.pleos`이며, Schema의 `packageName`도 같은 앱 ID를 사용한다.

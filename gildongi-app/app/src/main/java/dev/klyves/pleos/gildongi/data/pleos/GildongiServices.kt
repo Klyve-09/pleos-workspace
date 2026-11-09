@@ -20,19 +20,29 @@ data class GildongiServiceState(
 )
 
 /** Owns foreground vehicle subscriptions and explicitly requested speech output. */
-class GildongiServices(context: Context) : AutoCloseable {
+class GildongiServices(
+    context: Context,
+    onVehicleObservation: (VehicleSnapshot) -> Unit,
+    private val onPresentation: (VehiclePresentation) -> Unit,
+) : AutoCloseable {
     private val context = context.applicationContext
     private val mutableState = MutableStateFlow(GildongiServiceState())
     val state = mutableState.asStateFlow()
     private var started = false
     private val player = PleosSpeechPlayer(context) {
+        timber.log.Timber.tag("GildongiSpeech").i("phase=%s", it.phase)
         mutableState.value = mutableState.value.copy(playback = it)
     }
-    private val vehicle = VehicleMonitor(context) { snapshot ->
+    private val vehicle = VehicleMonitor(context, onVehicleObservation) { snapshot ->
         val presentation = vehiclePresentation(snapshot, SystemClock.elapsedRealtime())
         mutableState.value =
             mutableState.value.copy(vehicle = snapshot, presentation = presentation)
+        onPresentation(presentation)
     }
+
+    fun isParked(): Boolean = started &&
+        vehiclePresentation(vehicle.state, SystemClock.elapsedRealtime()) ==
+        VehiclePresentation.PARKED
 
     fun start() {
         if (started) return
@@ -48,7 +58,7 @@ class GildongiServices(context: Context) : AutoCloseable {
     }
 
     fun readVehicleStatus() {
-        if (!started || mutableState.value.presentation != VehiclePresentation.PARKED) return
+        if (!isParked()) return
         val snapshot = mutableState.value.vehicle
         val parts = mutableListOf(context.getString(R.string.vehicle_read_intro))
         snapshot.batteryPercent.takeIf { it.status == SignalStatus.AVAILABLE }?.value?.let {
@@ -62,6 +72,12 @@ class GildongiServices(context: Context) : AutoCloseable {
         }
         if (parts.size == 1) parts += context.getString(R.string.vehicle_read_unavailable)
         player.speak(parts.joinToString(" "))
+    }
+
+    fun speakEntryGuidance(text: String) {
+        if (!started) return
+        timber.log.Timber.tag("GildongiEntry").i("startupGuidanceRequested")
+        player.speak(text)
     }
 
     fun stopSpeech() {

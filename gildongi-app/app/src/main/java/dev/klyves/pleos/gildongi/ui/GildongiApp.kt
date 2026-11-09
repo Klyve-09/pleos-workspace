@@ -6,12 +6,14 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import dev.klyves.pleos.gildongi.data.pleos.GildongiServiceState
-import dev.klyves.pleos.gildongi.journey.JourneyContext
+import dev.klyves.pleos.gildongi.journey.JourneyEntryState
 import dev.klyves.pleos.gildongi.ui.navigation.MainNavigation
 
 @Composable
 fun GildongiApp(
-    journeyContext: JourneyContext? = null,
+    entry: JourneyEntryState = JourneyEntryState(),
+    onRepeatEntryGuidance: () -> Unit = {},
+    onEndJourney: () -> Unit = {},
     services: GildongiServiceState = GildongiServiceState(),
     onVehiclePermission: () -> Unit = {},
     onReadVehicle: () -> Unit = {},
@@ -19,7 +21,9 @@ fun GildongiApp(
 ) {
     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         MainNavigation(
-            journeyContext = journeyContext,
+            entry = entry,
+            onRepeatEntryGuidance = onRepeatEntryGuidance,
+            onEndJourney = onEndJourney,
             services = services,
             onVehiclePermission = onVehiclePermission,
             onReadVehicle = onReadVehicle,
