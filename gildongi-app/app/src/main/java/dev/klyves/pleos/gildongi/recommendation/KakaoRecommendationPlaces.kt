@@ -26,11 +26,14 @@ internal class KakaoRecommendationPlaces : RecommendationPlaces {
             PlaceRequest.CONVENIENCE -> 72
             else -> null
         }
-        return if (category != null) {
-            searchAround(category, center, if (kind.commute) 500 else 3_000)
-        } else {
-            searchKeyword(kind, center)
+        if (category != null) {
+            return searchAround(
+                category,
+                center,
+                if (kind.commute) 500 else TRAVEL_SEARCH_RADIUS_METERS,
+            )
         }
+        return if (kind.keyword.isBlank()) emptyList() else searchKeyword(kind, center)
     }
 
     private suspend fun searchAround(

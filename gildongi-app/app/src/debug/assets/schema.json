@@ -2,13 +2,13 @@
   "packageName": "dev.klyves.pleos.gildongi",
   "appDescription": "Gildongi App provides personalized information for the user's current journey.",
   "invokeWord": "길동이",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "actionCalls": [
     {
       "type": "function",
       "function": {
         "name": "OPEN_JOURNEY_CONTEXT",
-        "description": "Open personalized information for the user's current journey.",
+        "description": "Start a new journey context from the user's description of their current trip.",
         "component": "activity",
         "parameters": {
           "type": "object",
@@ -29,6 +29,19 @@
       "function": {
         "name": "CONTINUE_JOURNEY_CONTEXT",
         "description": "Continue the current journey context or restore the most recent unfinished journey context after the user requests to continue the previous guidance. This does not restart navigation.",
+        "component": "activity",
+        "parameters": {
+          "type": "object",
+          "properties": {},
+          "required": []
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "RECOMMEND_CURRENT_JOURNEY",
+        "description": "Find and display a personalized place recommendation for the journey already active in Gildongi App when the user asks for a recommendation.",
         "component": "activity",
         "parameters": {
           "type": "object",

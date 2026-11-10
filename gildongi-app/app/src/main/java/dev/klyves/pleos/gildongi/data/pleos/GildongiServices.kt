@@ -43,8 +43,7 @@ class GildongiServices(
     private var focus: AudioFocusRequest? = null
     private var focusGeneration = 0L
     private var lastRecommendationReadAt = -2_000L
-    internal var spokenRecommendation: Long? = null
-        private set
+    private var recommendationStillAllowed: (() -> Boolean)? = null
     private val player = PleosSpeechPlayer(context) {
         timber.log.Timber.tag("GildongiSpeech").i("phase=%s", it.phase)
         mutableState.value = mutableState.value.copy(playback = it)
@@ -57,9 +56,13 @@ class GildongiServices(
         onPresentation(presentation)
     }
 
-    fun isParked(): Boolean = started &&
-        vehiclePresentation(vehicle.state, SystemClock.elapsedRealtime()) ==
-        VehiclePresentation.PARKED
+    fun isParked(): Boolean = currentPresentation() == VehiclePresentation.PARKED
+
+    internal fun currentPresentation(): VehiclePresentation = if (started) {
+        vehiclePresentation(vehicle.state, SystemClock.elapsedRealtime())
+    } else {
+        VehiclePresentation.UNKNOWN
+    }
 
     fun start() {
         if (started) return
@@ -96,13 +99,26 @@ class GildongiServices(
         speak(text)
     }
 
-    internal fun speakRecommendation(id: Long, text: String) {
+    internal fun speakRecommendation(
+        text: String,
+        fromGleo: Boolean = false,
+        stillAllowed: () -> Boolean,
+    ) {
         val now = SystemClock.elapsedRealtime()
-        if (!isParked() || now - lastRecommendationReadAt < 2_000) return
-        if (speak(text, id)) lastRecommendationReadAt = now
+        if (!isParked() ||
+            !stillAllowed() ||
+            (!fromGleo && now - lastRecommendationReadAt < 2_000)
+        ) {
+            return
+        }
+        if (speak(text, stillAllowed) && !fromGleo) lastRecommendationReadAt = now
     }
 
-    private fun speak(text: String, recommendationId: Long? = null): Boolean {
+    internal fun checkRecommendationSpeech() {
+        if (recommendationStillAllowed?.invoke() == false) stopSpeech()
+    }
+
+    private fun speak(text: String, stillAllowed: (() -> Boolean)? = null): Boolean {
         if (!started || focus != null || text.isBlank()) return false
         val generation = ++focusGeneration
         val request = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
@@ -119,13 +135,13 @@ class GildongiServices(
             return false
         }
         focus = request
-        spokenRecommendation = recommendationId
+        recommendationStillAllowed = stillAllowed
         player.speak(text, speechAttributes)
         return true
     }
 
     private fun releaseFocus() {
-        spokenRecommendation = null
+        recommendationStillAllowed = null
         val request = focus ?: return
         focus = null
         audio.abandonAudioFocusRequest(request)

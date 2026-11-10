@@ -1,6 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="recommendation_contextual">Recommend for this trip</string>
     <string name="recommendation_attraction">Attraction</string>
+    <string name="recommendation_culture">Cultural venue</string>
+    <string name="recommendation_leisure">Recreation</string>
+    <string name="recommendation_event">Events and festivals</string>
+    <string name="recommendation_lodging">Lodging</string>
     <string name="recommendation_restaurant">Restaurant</string>
     <string name="recommendation_cafe">Café</string>
     <string name="recommendation_parking">Parking</string>
@@ -31,13 +36,40 @@
     <string name="recommendation_confirm_destination">Confirm destination</string>
     <string name="recommendation_replace_destination">Starting guidance here will end the current guidance to %1$s.</string>
     <string name="recommendation_photo_description">Photo of %1$s</string>
-    <string name="recommendation_photo_credit">Photo · %1$s · Wikimedia Commons · CC BY-SA 4.0</string>
+    <string name="recommendation_photo_credit">Photo · %1$s · Wikimedia Commons</string>
+    <string name="recommendation_photo_tour_credit">Photo · Korea Tourism Organization · TourAPI</string>
+    <string name="recommendation_photo_source">Photo source</string>
     <string name="recommendation_kakao_source">Place and route estimates · Kakao</string>
+    <string name="recommendation_tour_source">Place details · Korea Tourism Organization TourAPI / Route estimates · Kakao</string>
+    <string name="recommendation_event_dates">Event dates %1$s to %2$s</string>
+    <string name="recommendation_event_upcoming">Upcoming event %1$s to %2$s</string>
+    <string name="recommendation_place_phone">Contact %1$s</string>
+    <string name="recommendation_lodging_check_in">Check-in %1$s</string>
+    <string name="recommendation_lodging_check_out">Check-out %1$s</string>
     <string name="recommendation_summary_source">Route · Kakao / driving range · vehicle</string>
     <string name="recommendation_remaining">Remaining route %1$,d m · %2$,d s</string>
     <string name="recommendation_range">Driving range %1$.1f km</string>
     <string name="recommendation_speak_road">%1$s is an estimated %2$d meters and %3$d seconds away by car.</string>
     <string name="recommendation_speak_detour">Visiting %1$s adds an estimated %2$d meters and %3$d seconds.</string>
     <string name="recommendation_speak_summary">The route to %1$s has %2$d meters and about %3$d seconds remaining.</string>
+    <string name="recommendation_voice_context">I recommend %1$s. It fits your trip: %2$s, about %3$s away by car.</string>
+    <string name="recommendation_voice_lodging">A place to stay</string>
+    <string name="recommendation_voice_nearby">I recommend %1$s. It’s close, about %2$s away by car.</string>
+    <string name="recommendation_voice_today">I recommend %1$s. It’s on today and about %2$s away by car.</string>
+    <string name="recommendation_voice_upcoming">I recommend %1$s. This nearby event starts in %2$s and is about %3$s away by car.</string>
+    <string name="recommendation_voice_detour">I recommend %1$s. Stopping there on your way adds only about %2$s.</string>
+    <string name="recommendation_voice_no_extra_time">I recommend %1$s. Stopping there barely adds to your estimated drive time.</string>
+    <plurals name="recommendation_voice_seconds">
+        <item quantity="one">%d second</item>
+        <item quantity="other">%d seconds</item>
+    </plurals>
+    <plurals name="recommendation_voice_minutes">
+        <item quantity="one">%d minute</item>
+        <item quantity="other">%d minutes</item>
+    </plurals>
+    <plurals name="recommendation_voice_days">
+        <item quantity="one">%d day</item>
+        <item quantity="other">%d days</item>
+    </plurals>
     <string name="recommendation_expired">This recommendation has expired. Choose a place type to check again.</string>
 </resources>

@@ -37,9 +37,13 @@ import dev.klyves.pleos.gildongi.journey.JourneyEntryPhase
 import dev.klyves.pleos.gildongi.journey.JourneyEntryState
 import dev.klyves.pleos.gildongi.recommendation.GildongiRecommendations
 import dev.klyves.pleos.gildongi.recommendation.LocalGildongiRecommendations
+import dev.klyves.pleos.gildongi.recommendation.PlaceRequest
 import dev.klyves.pleos.gildongi.recommendation.RecommendationCard
 import dev.klyves.pleos.gildongi.recommendation.RecommendationCardEntry
 import dev.klyves.pleos.gildongi.recommendation.RecommendationMemory
+import dev.klyves.pleos.gildongi.recommendation.RecommendationStart
+import dev.klyves.pleos.gildongi.recommendation.RecommendationVoiceReply
+import dev.klyves.pleos.gildongi.recommendation.voiceReplyText
 import dev.klyves.pleos.gildongi.startup.AppSplashScreen
 import dev.klyves.pleos.gildongi.startup.StartupViewModel
 import dev.klyves.pleos.gildongi.ui.GildongiApp
@@ -48,12 +52,18 @@ import dev.klyves.pleos.gildongi.vehicle.VehiclePresentation
 import dev.klyves.pleos.kakaonavi.NavigationState
 import dev.klyves.pleos.location.PleosLocationClient
 import dev.klyves.pleos.vehicle.VehicleMonitor
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 
 class MainActivity : ComponentActivity() {
     private lateinit var trip: GildongiTripContext
+    private var voiceReplyJob: Job? = null
     internal val tripState get() = trip.state
     internal val recommendationOutput get() = recommendations.state
+    internal val serviceState get() = services.state
     private val services by lazy {
         GildongiServices(applicationContext, trip::onVehicle) { presentation ->
             navigation.setInteractionAllowed(presentation == VehiclePresentation.PARKED)
@@ -74,7 +84,7 @@ class MainActivity : ComponentActivity() {
             navigation = navigation,
             speechAllowed = ::canReadWithNavigation,
             onRead = ::readRecommendation,
-            onOutputChanged = ::checkRecommendationSpeech,
+            onOutputChanged = services::checkRecommendationSpeech,
         )
     }
     private val locationPermissions =
@@ -116,7 +126,7 @@ class MainActivity : ComponentActivity() {
         if (savedInstanceState ==
             null
         ) {
-            JourneyGleoAction.handle(this, intent, journeyContext, ::onJourneyChanged)
+            handleGleoIntent(intent)
         }
         lifecycleScope.launch {
             journeyContext.state.collect { trip.syncEntry() }
@@ -126,8 +136,11 @@ class MainActivity : ComponentActivity() {
                 trip.state.collect {
                     recommendations.onTripUpdated(it.snapshot)
                     navigation.navigator.recheckPendingRoute()
-                    checkRecommendationSpeech()
+                    services.checkRecommendationSpeech()
                 }
+            }
+            lifecycleScope.launch {
+                navigation.state.collect { services.checkRecommendationSpeech() }
             }
         }
         // ViewModel survives rotation, while a restored task in a new process gets a new splash.
@@ -141,7 +154,7 @@ class MainActivity : ComponentActivity() {
             GildongiTheme {
                 val journey by journeyContext.state.collectAsStateWithLifecycle()
                 val entryRevision = journey.revision
-                val serviceState by services.state.collectAsStateWithLifecycle()
+                val observedServices by serviceState.collectAsStateWithLifecycle()
                 var appSplashFinished by remember {
                     mutableStateOf(!animateLaunch)
                 }
@@ -189,11 +202,11 @@ class MainActivity : ComponentActivity() {
                             },
                             onEndJourney = {
                                 if (isParked() && journeyContext.endJourney(entryRevision)) {
-                                    services.stopSpeech()
+                                    stopSpeech()
                                     onJourneyChanged()
                                 }
                             },
-                            services = serviceState,
+                            services = observedServices,
                             onVehiclePermission = {
                                 vehiclePermissions.launch(
                                     arrayOf(
@@ -203,7 +216,7 @@ class MainActivity : ComponentActivity() {
                                 )
                             },
                             onReadVehicle = services::readVehicleStatus,
-                            onStopSpeech = services::stopSpeech,
+                            onStopSpeech = ::stopSpeech,
                         )
                     }
                 }
@@ -214,8 +227,62 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        services.stopSpeech()
-        JourneyGleoAction.handle(this, intent, journeyContext, ::onJourneyChanged)
+        stopSpeech()
+        handleGleoIntent(intent)
+    }
+
+    private fun handleGleoIntent(intent: Intent) {
+        JourneyGleoAction.handle(
+            this,
+            intent,
+            journeyContext,
+            onRecommend = { revision, complete ->
+                lifecycleScope.launch {
+                    var result = RecommendationStart.UNAVAILABLE
+                    try {
+                        result = startGleoRecommendation(revision)
+                    } finally {
+                        complete(result)
+                    }
+                }
+            },
+            onContextChanged = ::onJourneyChanged,
+        )
+    }
+
+    private suspend fun startGleoRecommendation(revision: Long): RecommendationStart {
+        if (!BuildConfig.DEBUG) return RecommendationStart.UNAVAILABLE
+        var session = trip.state.value.snapshot.takeIf { it.collecting }?.session
+        var result = RecommendationStart.NEEDS_PARKED
+        // Gleo can bring a stopped task forward. Wait for fresh signals within its Callback budget.
+        withTimeoutOrNull(4_500L) {
+            combine(trip.state, services.state, navigation.state) { _, _, _ -> Unit }.first {
+                val current = trip.state.value.snapshot
+                result = when {
+                    journeyContext.state.value.active?.revision != revision ->
+                        RecommendationStart.CONTEXT_CHANGED
+                    session != null && (!current.collecting || current.session != session) ->
+                        RecommendationStart.UNAVAILABLE
+                    else -> {
+                        if (current.collecting) session = current.session
+                        recommendations.startSearch(
+                            PlaceRequest.CONTEXTUAL,
+                            revision,
+                            onVoiceReply = ::readVoiceReply,
+                        )
+                    }
+                }
+                when (result) {
+                    RecommendationStart.NEEDS_PARKED -> when (services.currentPresentation()) {
+                        VehiclePresentation.UNKNOWN, VehiclePresentation.PARKED -> false
+                        else -> true
+                    }
+                    RecommendationStart.NEEDS_LOCATION, RecommendationStart.NEEDS_MAP -> false
+                    else -> true
+                }
+            }
+        }
+        return result
     }
 
     private fun readRecommendation(entry: RecommendationCardEntry) {
@@ -245,19 +312,36 @@ class MainActivity : ComponentActivity() {
             )
             is RecommendationCard.Checklist -> return
         }
-        services.speakRecommendation(entry.id, text.take(260))
+        services.speakRecommendation(text.take(260)) {
+            canReadWithNavigation() && recommendations.canContinueSpeech(entry.id)
+        }
     }
 
     private fun canReadWithNavigation(): Boolean = navigation.navigator.state.phase !in
         setOf(NavigationState.Phase.ROUTING, NavigationState.Phase.GUIDING)
 
-    private fun checkRecommendationSpeech() {
-        val id = services.spokenRecommendation ?: return
-        if (!canReadWithNavigation() ||
-            !recommendations.canContinueSpeech(id)
-        ) {
-            services.stopSpeech()
+    private fun readVoiceReply(reply: RecommendationVoiceReply) {
+        voiceReplyJob?.cancel()
+        voiceReplyJob = lifecycleScope.launch {
+            // Let an already playing navigation prompt finish, but never queue a stale reply.
+            withTimeoutOrNull(3_000L) {
+                combine(navigation.state, trip.state, recommendations.state) { _, _, _ -> Unit }
+                    .first { !reply.isCurrent() || canReadVoiceReply() }
+            } ?: return@launch
+            services.speakRecommendation(voiceReplyText(reply), fromGleo = true) {
+                reply.isCurrent() && canReadVoiceReply()
+            }
         }
+    }
+
+    private fun canReadVoiceReply(): Boolean = navigation.navigator.state.let {
+        it.phase == NavigationState.Phase.READY ||
+            (it.phase == NavigationState.Phase.GUIDING && it.guidanceAudioPlaying == false)
+    }
+
+    private fun stopSpeech() {
+        voiceReplyJob?.cancel()
+        services.stopSpeech()
     }
 
     private fun onJourneyChanged() {
@@ -284,6 +368,7 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onStop() {
+        voiceReplyJob?.cancel()
         recommendations.clear(keepForRecreation = isChangingConfigurations)
         navigation.stop()
         trip.stop()

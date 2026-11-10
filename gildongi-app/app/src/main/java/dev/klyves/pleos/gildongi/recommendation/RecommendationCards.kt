@@ -5,7 +5,7 @@ import dev.klyves.pleos.gildongi.journey.TripSnapshot
 import dev.klyves.pleos.kakaonavi.NavigationDestination
 
 internal sealed interface RecommendationCard {
-    data class Place(val place: VerifiedPlace, val category: PlaceRequest) : RecommendationCard
+    data class Place(val place: VerifiedPlace) : RecommendationCard
     data class Summary(
         val destination: String,
         val remainingMeters: Int,

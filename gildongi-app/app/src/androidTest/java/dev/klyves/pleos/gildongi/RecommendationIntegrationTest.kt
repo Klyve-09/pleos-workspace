@@ -7,12 +7,13 @@ import android.view.View
 import android.view.ViewGroup
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
-import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.isDisplayed
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
@@ -21,8 +22,11 @@ import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.kakaomobility.knsdk.KNSDK
+import com.kakaomobility.knsdk.common.soundplayer.KNSoundPlayer
 import com.kakaomobility.knsdk.common.util.FloatPoint
 import com.kakaomobility.knsdk.map.knmapview.KNMapView
+import dev.klyves.pleos.gildongi.data.pleos.GildongiServiceState
+import dev.klyves.pleos.gildongi.integration.gleo.JourneyGleoAction
 import dev.klyves.pleos.gildongi.journey.TripConflict
 import dev.klyves.pleos.gildongi.journey.TripContextEngine
 import dev.klyves.pleos.gildongi.journey.TripMotion
@@ -32,6 +36,8 @@ import dev.klyves.pleos.gildongi.recommendation.RecommendationCard
 import dev.klyves.pleos.gildongi.recommendation.RecommendationOutput
 import dev.klyves.pleos.gildongi.recommendation.RecommendationPlace
 import dev.klyves.pleos.gildongi.recommendation.RecommendationStatus
+import dev.klyves.pleos.gildongi.recommendation.tour.TourContentType
+import dev.klyves.pleos.tts.PlaybackPhase
 import dev.klyves.pleos.vehicle.SignalStatus
 import kotlinx.coroutines.flow.StateFlow
 import org.junit.Assert.assertEquals
@@ -49,9 +55,11 @@ class RecommendationIntegrationTest {
     private val context get() = InstrumentationRegistry.getInstrumentation().targetContext
 
     @Test
-    fun travelSearchShowsVerifiedCafeAndReadsIt() = withJourney("군산으로 여행 중") { _, _ ->
+    fun travelSearchShowsVerifiedCafeAndReadsIt() = withJourney("군산으로 여행 중") { _, scenario ->
         search("CAFE")
-        compose.onNodeWithTag("recommendation-place-photo").assertDoesNotExist()
+        scenario.onActivity {
+            assertEquals(PlaybackPhase.STOPPED, it.serviceState.value.playback.phase)
+        }
         waitFor("recommendation-read")
         val read = compose.onNodeWithTag("recommendation-read")
         if (!read.isDisplayed()) read.performScrollTo()
@@ -66,23 +74,30 @@ class RecommendationIntegrationTest {
     }
 
     @Test
-    fun travelAttractionDisplaysItsPhotoAndSupportsParkedCardActions() = withJourney(
+    fun travelAttractionSupportsParkedCardsWithOptionalRemotePhotos() = withJourney(
         "군산으로 여행 중",
     ) { _, scenario ->
         search("ATTRACTION")
-        val photo = compose.onNodeWithTag("recommendation-place-photo")
-        scenario.onActivity {
-            val card = it.recommendationOutput.value.current?.card as? RecommendationCard.Place
-            val place = requireNotNull(card).place.place
-            assertTrue(
-                "No photo match for ${place.name}, ${place.address}, ${place.point}",
-                dev.klyves.pleos.gildongi.ui.cards.RecommendationPhoto.forPlace(place) != null,
+        scenario.onActivity { activity ->
+            val selected = (
+                activity.recommendationOutput.value.current?.card
+                    as RecommendationCard.Place
+                ).place.place
+            context.cacheDir.resolve("selected-photo-place.json").writeText(
+                org.json.JSONObject().put("name", selected.name).put("address", selected.address)
+                    .put("latitude", selected.point.latitude)
+                    .put("longitude", selected.point.longitude).toString(),
             )
         }
-        waitFor("recommendation-place-photo")
+        val photo = compose.onNodeWithTag("recommendation-place-photo")
         compose.onNodeWithTag("recommendation-a2ui").assertExists()
-        if (!photo.isDisplayed()) photo.performScrollTo()
-        photo.assertIsDisplayed()
+        if (InstrumentationRegistry.getArguments().getString("tourPhoto") == "true") {
+            compose.onNodeWithText(
+                context.getString(R.string.recommendation_tour_source),
+            ).assertExists()
+            waitFor("recommendation-place-photo")
+            if (!photo.isDisplayed()) photo.performScrollTo()
+        }
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val screen = instrumentation.uiAutomation.takeScreenshot()
         context.cacheDir.resolve("step4-place-photo.png").outputStream().use {
@@ -98,9 +113,9 @@ class RecommendationIntegrationTest {
         }
         photo.assertDoesNotExist()
         click("recommendation-next")
-        waitFor("recommendation-place-photo")
+        waitFor("recommendation-saved")
         scenario.recreate()
-        waitFor("recommendation-place-photo")
+        waitFor("recommendation-saved")
         waitFor("recommendation-saved")
         if (InstrumentationRegistry.getArguments().getString("vehicleTransitions") == "true") {
             Log.i("GildongiPhotoCheck", "signal-wait")
@@ -108,7 +123,7 @@ class RecommendationIntegrationTest {
             photo.assertDoesNotExist()
             compose.onNodeWithTag("recommendation-save").assertDoesNotExist()
             Log.i("GildongiPhotoCheck", "park")
-            waitFor("recommendation-place-photo")
+            waitFor("recommendation-saved")
             Log.i("GildongiPhotoCheck", "moving")
             waitFor("restricted-home")
             photo.assertDoesNotExist()
@@ -119,6 +134,77 @@ class RecommendationIntegrationTest {
     @Test
     fun shortBreakUsesClaudeBeforeKakaoAndJev() = withJourney("군산으로 여행 중") { _, _ ->
         search("SHORT_BREAK")
+    }
+
+    @Test
+    fun contextualRecommendationUsesTheGleoSituation() {
+        val lodging = InstrumentationRegistry.getArguments().getString("contextKind") == "lodging"
+        val situation = if (lodging) "가족과 군산으로 1박 2일 여행 중" else "서울 전시를 보러 여행 중"
+        withJourney(situation) { _, scenario ->
+            compose.onNodeWithTag("journey-title").assertTextContains(situation)
+            search("CONTEXTUAL")
+            val place = selectedPlace(scenario)
+            val expected = if (lodging) TourContentType.LODGING else TourContentType.EVENT
+            assertEquals(expected, place.tour?.type)
+            compose.onNodeWithText(
+                context.getString(R.string.recommendation_tour_source),
+            ).assertExists()
+            if (lodging) {
+                val checkIn = context.getString(R.string.recommendation_lodging_check_in, "").trim()
+                compose.waitUntil(6_000) {
+                    compose.onAllNodesWithText(checkIn, substring = true)
+                        .fetchSemanticsNodes().isNotEmpty()
+                }
+            } else {
+                val event = requireNotNull(place.tour?.event)
+                compose.onNodeWithText(event.start.toString(), substring = true).assertExists()
+                waitFor("recommendation-place-photo")
+            }
+            val title = compose.onNodeWithTag("recommendation-title")
+            if (!title.isDisplayed()) title.performScrollTo()
+            capture("contextual-tour-card.png")
+        }
+    }
+
+    @Test
+    fun travelEventDisplaysTourApiDatesAndSource() = withJourney("행사를 찾아 여행 중") { _, scenario ->
+        search("EVENT")
+        val event = requireNotNull(selectedPlace(scenario).tour?.event)
+        compose.onNodeWithText(event.start.toString(), substring = true).assertExists()
+        compose.onNodeWithText(
+            context.getString(R.string.recommendation_tour_source),
+        ).assertExists()
+        compose.onNodeWithTag("recommendation-a2ui").assertExists()
+        if (InstrumentationRegistry.getArguments().getString("tourPhoto") == "true") {
+            waitFor("recommendation-place-photo")
+            val photo = compose.onNodeWithTag("recommendation-place-photo")
+            if (!photo.isDisplayed()) photo.performScrollTo()
+            compose.onNodeWithTag("recommendation-photo-credit").assertExists()
+        }
+        capture("tour-event-card.png")
+    }
+
+    @Test
+    fun travelLodgingDisplaysTourApiSource() = withJourney("숙박을 찾아 여행 중") { _, scenario ->
+        search("LODGING")
+        val place = selectedPlace(scenario)
+        assertEquals(TourContentType.LODGING, place.tour?.type)
+        assertTrue(place.address.isNotBlank())
+        compose.onNodeWithText(
+            context.getString(R.string.recommendation_tour_source),
+        ).assertExists()
+        if (InstrumentationRegistry.getArguments().getString("tourDetails") == "true") {
+            val checkIn = context.getString(R.string.recommendation_lodging_check_in, "").trim()
+            compose.waitUntil(6_000) {
+                compose.onAllNodesWithText(
+                    checkIn,
+                    substring = true,
+                ).fetchSemanticsNodes().isNotEmpty()
+            }
+        }
+        val title = compose.onNodeWithTag("recommendation-title")
+        if (!title.isDisplayed()) title.performScrollTo()
+        capture("tour-lodging-card.png")
     }
 
     @Test
@@ -227,19 +313,7 @@ class RecommendationIntegrationTest {
 
     @Test
     fun commuteParkingLeavesTheConfirmedRouteActive() = withJourney("안양으로 출근 중") { trip, _ ->
-        val choose = compose.onNodeWithTag("choose-destination")
-        if (!choose.isDisplayed()) choose.performScrollTo()
-        choose.performClick()
-        setDestinationField("name", "안양시청")
-        setDestinationField("latitude", "37.394268")
-        setDestinationField("longitude", "126.956852")
-        compose.onNodeWithTag("confirm-destination").performClick()
-        compose.waitUntil(45_000) {
-            val current = trip.value.snapshot
-            current.routeProgress != null &&
-                !current.vehicleGps.blocksRouteDecisions &&
-                current.quality[TripSignal.LOCATION] == SignalStatus.AVAILABLE
-        }
+        startCommuteGuidance(trip)
         val revision = requireNotNull(trip.value.snapshot.navigation.routeRevision)
         search("PARKING")
         assertTrue(trip.value.snapshot.navigation.guiding)
@@ -262,6 +336,70 @@ class RecommendationIntegrationTest {
             state.guiding &&
                 state.routeRevision != revision &&
                 state.destination?.name == parkingName
+        }
+    }
+
+    @Test
+    fun commuteVoiceReplyWaitsForNavigationAudioAndKeepsGuidance() = withJourney(
+        "안양으로 출근 중",
+    ) { trip, scenario ->
+        startCommuteGuidance(trip)
+        val revision = requireNotNull(trip.value.snapshot.navigation.routeRevision)
+        lateinit var output: StateFlow<RecommendationOutput>
+        lateinit var services: StateFlow<GildongiServiceState>
+        lateinit var launchIntent: Intent
+        scenario.onActivity {
+            output = it.recommendationOutput
+            services = it.serviceState
+            launchIntent = it.intent
+            KNSoundPlayer.also { player ->
+                // Exercise the real SDK observer without changing the active route or guide volume.
+                requireNotNull(player.delegate).soundPlayerWillPlaySounds(player)
+            }
+        }
+        try {
+            context.startActivity(
+                Intent(JourneyGleoAction.RECOMMEND_FUNCTION).setPackage(context.packageName)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+            )
+            compose.waitUntil(15_000) {
+                output.value.status in setOf(
+                    RecommendationStatus.SELECTED,
+                    RecommendationStatus.NO_PLACE,
+                    RecommendationStatus.DEFERRED,
+                )
+            }
+            assertEquals(PlaybackPhase.STOPPED, services.value.playback.phase)
+            if (output.value.status == RecommendationStatus.SELECTED) {
+                val place = (output.value.current?.card as RecommendationCard.Place).place
+                assertTrue(place.category.commute && place.detour != null)
+            }
+            scenario.onActivity {
+                KNSoundPlayer.also { player ->
+                    requireNotNull(player.delegate).soundPlayerDidFinishPlaySounds(player)
+                }
+            }
+            compose.waitUntil(15_000) { services.value.playback.phase == PlaybackPhase.COMPLETE }
+            assertTrue(trip.value.snapshot.navigation.guiding)
+            assertEquals(revision, trip.value.snapshot.navigation.routeRevision)
+            compose.onNodeWithTag("navigation-destination").assertTextContains("안양시청")
+        } finally {
+            // ActivityScenario only tracks lifecycle events that match its launch Intent.
+            scenario.onActivity { it.intent = launchIntent }
+        }
+    }
+
+    private fun startCommuteGuidance(trip: StateFlow<TripContextEngine.State>) {
+        click("choose-destination")
+        setDestinationField("name", "안양시청")
+        setDestinationField("latitude", "37.394268")
+        setDestinationField("longitude", "126.956852")
+        compose.onNodeWithTag("confirm-destination").performClick()
+        compose.waitUntil(45_000) {
+            val current = trip.value.snapshot
+            current.routeProgress != null &&
+                !current.vehicleGps.blocksRouteDecisions &&
+                current.quality[TripSignal.LOCATION] == SignalStatus.AVAILABLE
         }
     }
 

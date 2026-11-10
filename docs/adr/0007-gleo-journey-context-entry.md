@@ -1,5 +1,7 @@
 # Gleo가 전달한 이동 상황 문장을 제목과 추천 맥락에 함께 반영한다
 
+2026-11-10 후속. 정차 중 화면에서 추천을 요청하거나 Gleo의 `RECOMMEND_CURRENT_JOURNEY`를 호출하면 현재 문장을 사용한다. 접수와 추천의 경계 및 결과 조건은 [ADR 0015](0015-recommendation-agent.md#gleo-추천-요청)를 따른다.
+
 2026-11-08 후속: [ADR 0013](0013-app-entry-and-recent-journey.md)이 최근 이동 한 건 보관, 아이콘 실행 안내, Gleo 계속하기를 추가한다. 아래 내용 중 해당 범위는 후속 결정을 따른다.
 
 2026-11-08: 앱 내부 STT → Jev 명령 경로는 제거했다([ADR 0011](0011-gleo-only-voice-entry.md)). 아래 Gleo 계약은 유지하며, 기존 음성 정책과의 관계 절은 당시 두 경로를 분리했던 근거다.

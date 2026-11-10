@@ -1,14 +1,10 @@
 package dev.klyves.pleos.gildongi.recommendation
 
 import android.content.Context
-import dev.klyves.pleos.gildongi.BuildConfig
 import java.io.IOException
-import java.util.Properties
 import java.util.concurrent.TimeUnit
 import kotlin.coroutines.resumeWithException
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
-import kotlinx.coroutines.withContext
 import okhttp3.Call
 import okhttp3.Callback
 import okhttp3.MediaType
@@ -30,19 +26,52 @@ internal class RecommendationModels private constructor(
     val hasClaude: Boolean get() = claudeKey != null
 
     suspend fun select(kind: PlaceRequest, places: List<VerifiedPlace>): String? {
+        val contextual = kind == PlaceRequest.CONTEXTUAL
         val criteria = JSONObject().put("none", "No acceptable candidate").put("defer", "Uncertain")
         val options = JSONArray()
         places.forEachIndexed { index, option ->
             val id = "p$index"
             val meters = option.detour?.meters ?: option.road.meters
             val seconds = option.detour?.seconds ?: option.road.seconds
-            criteria.put(id, "Verified candidate $id: $seconds seconds and $meters meters.")
-            options.put(JSONObject().put("id", id).put("meters", meters).put("seconds", seconds))
+            val state = JSONObject().put("id", id).put("meters", meters).put("seconds", seconds)
+            val days = option.place.tour?.event?.daysUntilStart
+            val timing = when (days) {
+                null -> ""
+                0 -> " Its event dates include today."
+                else -> " The event starts in $days days."
+            }
+            if (days != null) state.put("daysUntilEvent", days)
+            val fit = if (contextual) {
+                state.put(
+                    "category",
+                    option.category.name,
+                ).put("matchesContext", option.matchesContext)
+                " Category: ${option.category.name}. Journey priority: ${option.matchesContext}."
+            } else {
+                ""
+            }
+            criteria.put(
+                id,
+                "Verified candidate $id: $seconds seconds and $meters meters.$fit$timing",
+            )
+            options.put(state)
         }
-        val instructions = if (kind.commute) {
-            "Select the verified candidate with the least extra driving time, then least extra distance."
-        } else {
-            "Select the verified candidate with the shortest driving time, then shortest distance."
+        val instructions = when {
+            kind == PlaceRequest.EVENT ->
+                "Prefer events whose dates include today, then the soonest upcoming event. " +
+                    "For equal dates, prefer the shortest verified driving time, then distance."
+            kind == PlaceRequest.LODGING ->
+                "Select nearby lodging by shortest verified driving time, then distance. " +
+                    "Every listed option passed the road access checks."
+            places.firstOrNull()?.category?.commute == true ->
+                "Select the verified candidate with the least extra driving time, then least extra distance."
+            contextual ->
+                "Select a verified option marked for the journey when one is available. " +
+                    "When comparing events, prefer an event whose dates include today, " +
+                    "then the soonest upcoming event. For otherwise comparable options, " +
+                    "prefer shorter verified driving time, then distance."
+            else ->
+                "Select the verified candidate with the shortest driving time, then shortest distance."
         }
         val body = JSONObject()
             .put("model", jevModel)
@@ -182,24 +211,15 @@ internal class RecommendationModels private constructor(
             .followSslRedirects(false)
             .build()
 
-        suspend fun load(context: Context): RecommendationModels? = withContext(Dispatchers.IO) {
-            if (!BuildConfig.DEBUG) return@withContext null
-            val file = context.noBackupFilesDir.resolve("recommendation.properties")
-            val properties = try {
-                Properties().apply { file.inputStream().use(::load) }
-            } catch (_: IOException) {
-                return@withContext null
-            } catch (_: IllegalArgumentException) {
-                return@withContext null
-            }
+        suspend fun load(context: Context): RecommendationModels? {
+            val properties = loadRecommendationSettings(context) ?: return null
             fun setting(name: String) =
                 properties.getProperty(name)?.trim()?.takeIf(String::isNotEmpty)
-            fun key(name: String) = setting(name)?.takeIf { value -> value.all { it in '!'..'~' } }
-            val jevKey = key("TYPESAFE_API_KEY") ?: return@withContext null
-            RecommendationModels(
+            val jevKey = properties.recommendationKey("TYPESAFE_API_KEY") ?: return null
+            return RecommendationModels(
                 jevKey,
                 setting("TYPESAFE_MODEL") ?: "jev-1.14.0",
-                key("ANTHROPIC_API_KEY"),
+                properties.recommendationKey("ANTHROPIC_API_KEY"),
                 setting("ANTHROPIC_MODEL") ?: "claude-haiku-4-5",
             )
         }

@@ -65,7 +65,11 @@ class JourneyContextViewModel(
 
     fun receivedGleoRequest() {
         requestVersion++
-        update(state.value.copy(promptHandled = true))
+        dismissStartupPrompt()
+    }
+
+    internal fun dismissStartupPrompt() {
+        if (!state.value.promptHandled) update(state.value.copy(promptHandled = true))
     }
 
     fun applySituation(text: String): JourneyContext {

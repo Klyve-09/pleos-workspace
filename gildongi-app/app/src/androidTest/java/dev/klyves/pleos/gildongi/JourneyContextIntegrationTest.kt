@@ -90,9 +90,15 @@ class JourneyContextIntegrationTest {
             JSONObject(context.assets.open("schema.json").bufferedReader().use { it.readText() })
         assertEquals(context.packageName, schema.getString("packageName"))
         assertEquals("길동이", schema.getString("invokeWord"))
-        val function = schema.getJSONArray("actionCalls").getJSONObject(0).getJSONObject("function")
+        val actions = schema.getJSONArray("actionCalls")
+        assertEquals(3, actions.length())
+        val function = actions.getJSONObject(0).getJSONObject("function")
         assertEquals(JourneyGleoAction.FUNCTION, function.getString("name"))
         assertEquals("activity", function.getString("component"))
+        val recommend = actions.getJSONObject(2).getJSONObject("function")
+        assertEquals(JourneyGleoAction.RECOMMEND_FUNCTION, recommend.getString("name"))
+        assertEquals("activity", recommend.getString("component"))
+        assertEquals(0, recommend.getJSONObject("parameters").getJSONArray("required").length())
         scenario = launch(intent("강릉으로 가는중"))
         val result = callback("success")
         assertEquals("강릉으로 가는중", data(result).getString("situationText"))
@@ -260,6 +266,23 @@ class JourneyContextIntegrationTest {
         scenario = launch(continueIntent())
         callback("success", JourneyGleoAction.CONTINUE_FUNCTION)
         assertContext(previous.situationText)
+    }
+
+    @Test
+    fun recommendationAsksForAnActiveJourneyAndDoesNotReplayAfterRecreation() {
+        val previous = seedRecord()
+        val request = Intent(JourneyGleoAction.RECOMMEND_FUNCTION)
+            .setPackage(context.packageName)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        scenario = launch(request)
+        val result = callback("asking", JourneyGleoAction.RECOMMEND_FUNCTION)
+        assertEquals(0, JSONArray(result.getString("data")).length())
+        waitForPhase(R.string.entry_confirming)
+        compose.onNodeWithTag("recommendation-context").assertDoesNotExist()
+        assertEquals(previous, readRecord())
+        scenario!!.recreate()
+        waitForPhase(R.string.entry_confirming)
+        assertNull(callbacks.poll(300, TimeUnit.MILLISECONDS))
     }
 
     @Test

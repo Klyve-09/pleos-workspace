@@ -1,3 +1,5 @@
+2026-11-09 내장 사진의 과거 출처 기록입니다. 2026-11-10부터 실제 추천 카드는 API가 반환한 원격 사진을 사용하며 이 자료를 APK에 포함하지 않습니다.
+
 Gunsan Modern History Museum
 “Entrance of Gunsan Modern History Museum.jpg” by Dquai
 https://commons.wikimedia.org/wiki/File:Entrance_of_Gunsan_Modern_History_Museum.jpg

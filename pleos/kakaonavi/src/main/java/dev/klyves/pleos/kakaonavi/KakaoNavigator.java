@@ -10,6 +10,8 @@ import android.util.Log;
 import com.kakaomobility.knsdk.*;
 import com.kakaomobility.knsdk.common.gps.KNGPSData;
 import com.kakaomobility.knsdk.common.objects.KNPOI;
+import com.kakaomobility.knsdk.common.soundplayer.KNSoundPlayer;
+import com.kakaomobility.knsdk.common.soundplayer.KNSoundPlayerDelegate;
 import com.kakaomobility.knsdk.common.util.*;
 import com.kakaomobility.knsdk.guidance.knguidance.*;
 import com.kakaomobility.knsdk.guidance.knguidance.common.KNLocation;
@@ -59,6 +61,8 @@ public final class KakaoNavigator implements AutoCloseable {
     private KNGuidance guidance;
     private KNRoute route;
     private GuideSession guideSession;
+    private KNSoundPlayerDelegate soundObserver;
+    private boolean guidanceAudioPlaying;
     private long routeRevision, routeUpdatedAt;
     private boolean guidanceStarted;
     private NavigationState.GuidanceEnd guidanceEnd;
@@ -79,10 +83,12 @@ public final class KakaoNavigator implements AutoCloseable {
     }
 
     public NavigationState getState() {
+        Boolean audioPlaying = soundObserver != null && KNSoundPlayer.INSTANCE.getDelegate() == soundObserver
+                ? guidanceAudioPlaying : null;
         return new NavigationState(phase, error, destination, meters, seconds,
                 direction, directionNames, road, mapReady, following,
                 routeRevision, routeUpdatedAt, guidanceStarted, guidanceEnd, progress, matchedPosition,
-                mapRequest, markerError);
+                mapRequest, markerError, audioPlaying);
     }
 
     private void publish() { listener.onState(getState()); }
@@ -314,12 +320,37 @@ public final class KakaoNavigator implements AutoCloseable {
                     guidance.setGuideStateDelegate(guideSession);
                     guidance.setLocationGuideDelegate(guideSession);
                     guidance.setRouteGuideDelegate(guideSession);
+                    observeGuidanceAudio();
                     gps.feed(KNSDK.INSTANCE.sharedGpsManager(), fix);
                     guidance.startWithTrip(trip, KNRoutePriority.KNRoutePriority_Recommand, 0);
                 } catch (RuntimeException failure) { fail(NavigationState.Error.ROUTE); }
             });
             return Unit.INSTANCE;
         });
+    }
+
+    private void observeGuidanceAudio() {
+        KNSoundPlayer player = KNSoundPlayer.INSTANCE;
+        if (player.getDelegate() != null) return;
+        // Observe the SDK's player without changing which guidance sounds it plays.
+        soundObserver = new KNSoundPlayerDelegate() {
+            private void setPlaying(boolean playing) {
+                if (soundObserver != this || guidanceAudioPlaying == playing) return;
+                guidanceAudioPlaying = playing;
+                publish();
+            }
+            @Override public void soundPlayerWillPlaySounds(KNSoundPlayer value) { setPlaying(true); }
+            @Override public void soundPlayerDidFinishPlaySounds(KNSoundPlayer value) { setPlaying(false); }
+        };
+        player.setDelegate(soundObserver);
+    }
+
+    private void clearGuidanceAudioObserver() {
+        if (soundObserver == null) return;
+        KNSoundPlayer player = KNSoundPlayer.INSTANCE;
+        if (player.getDelegate() == soundObserver) player.setDelegate(null);
+        soundObserver = null;
+        guidanceAudioPlaying = false;
     }
 
     public void setGesturesEnabled(boolean enabled) {
@@ -405,6 +436,7 @@ public final class KakaoNavigator implements AutoCloseable {
         ++routeRequest;
         clearPendingRoute();
         guideSession = null;
+        clearGuidanceAudioObserver();
         if (guidanceStarted) guidanceEnd = reason;
         guidanceStarted = false;
         if (guidance != null) {

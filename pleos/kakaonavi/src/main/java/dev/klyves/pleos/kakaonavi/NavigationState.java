@@ -43,6 +43,8 @@ public final class NavigationState {
     public final MatchedPosition matchedPosition;
     public final int mapGeneration;
     public final boolean markerError;
+    /** Null when the SDK's sound player is not being observed. */
+    public final Boolean guidanceAudioPlaying;
 
     public NavigationState(Phase phase, Error error, NavigationDestination destination,
                            int meters, int seconds, String directionCode, String directionNames,
@@ -58,7 +60,7 @@ public final class NavigationState {
                            GuidanceEnd guidanceEnd, RouteProgress progress, MatchedPosition matchedPosition) {
         this(phase, error, destination, meters, seconds, directionCode, directionNames, roadName,
                 mapReady, following, routeRevision, routeUpdatedAtElapsedMillis, guidanceStarted,
-                guidanceEnd, progress, matchedPosition, 0, false);
+                guidanceEnd, progress, matchedPosition, 0, false, null);
     }
 
     NavigationState(Phase phase, Error error, NavigationDestination destination,
@@ -66,7 +68,7 @@ public final class NavigationState {
                     String roadName, boolean mapReady, boolean following,
                     long routeRevision, long routeUpdatedAtElapsedMillis, boolean guidanceStarted,
                     GuidanceEnd guidanceEnd, RouteProgress progress, MatchedPosition matchedPosition,
-                    int mapGeneration, boolean markerError) {
+                    int mapGeneration, boolean markerError, Boolean guidanceAudioPlaying) {
         this.phase = phase;
         this.error = error;
         this.destination = destination;
@@ -85,6 +87,7 @@ public final class NavigationState {
         this.matchedPosition = matchedPosition;
         this.mapGeneration = mapGeneration;
         this.markerError = markerError;
+        this.guidanceAudioPlaying = guidanceAudioPlaying;
     }
     public static NavigationState stopped() {
         return new NavigationState(Phase.STOPPED, Error.NONE, null, -1, -1, "", "", "", false, true);

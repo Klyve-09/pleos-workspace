@@ -6,28 +6,38 @@ import android.os.SystemClock
 import dev.klyves.pleos.gildongi.journey.ContinueFailure
 import dev.klyves.pleos.gildongi.journey.JourneyContext
 import dev.klyves.pleos.gildongi.journey.JourneyContextViewModel
+import dev.klyves.pleos.gildongi.recommendation.RecommendationStart
 import dev.klyves.pleos.gleo.GleoTransport
 import org.json.JSONObject
 import timber.log.Timber
 
 /** Only transport and acknowledgement live here; journey and recommendation state stay in the app. */
-object JourneyGleoAction {
+internal object JourneyGleoAction {
     const val FUNCTION = "OPEN_JOURNEY_CONTEXT"
     const val CONTINUE_FUNCTION = "CONTINUE_JOURNEY_CONTEXT"
+    const val RECOMMEND_FUNCTION = "RECOMMEND_CURRENT_JOURNEY"
     const val SITUATION_TEXT = "situationText"
 
     fun handle(
         context: Context,
         intent: Intent,
         journey: JourneyContextViewModel,
+        onRecommend: (Long, (RecommendationStart) -> Unit) -> Unit = { _, complete ->
+            complete(RecommendationStart.UNAVAILABLE)
+        },
         onContextChanged: () -> Unit = {},
     ) {
         val function = GleoTransport.normalizeAction(
             intent.action,
             context.packageName,
-            listOf(FUNCTION, CONTINUE_FUNCTION),
+            listOf(FUNCTION, CONTINUE_FUNCTION, RECOMMEND_FUNCTION),
         ) ?: return
         val started = SystemClock.elapsedRealtime()
+        if (function == RECOMMEND_FUNCTION) {
+            journey.dismissStartupPrompt()
+            recommend(context, started, journey.state.value.active, onRecommend)
+            return
+        }
         journey.receivedGleoRequest()
         if (function == CONTINUE_FUNCTION) {
             val previous = journey.state.value.active
@@ -37,7 +47,6 @@ object JourneyGleoAction {
                     context,
                     function,
                     started,
-                    applied,
                     when {
                         applied != null -> "success"
                         failure != ContinueFailure.NONE -> "fail"
@@ -56,6 +65,8 @@ object JourneyGleoAction {
                             "There is no previous journey to continue. " +
                                 "Please describe your current journey."
                     },
+                    revision = applied?.revision,
+                    data = applied.contextData(),
                 )
             }
             return
@@ -77,32 +88,109 @@ object JourneyGleoAction {
                 "The journey description could not be applied. Use a valid string of up to 200 characters."
         }
         if (applied != null) onContextChanged()
-        respond(context, function, started, applied, status, message)
+        respond(
+            context,
+            function,
+            started,
+            status,
+            message,
+            applied?.revision,
+            applied.contextData(),
+        )
     }
+
+    private fun recommend(
+        context: Context,
+        started: Long,
+        active: JourneyContext?,
+        onRecommend: (Long, (RecommendationStart) -> Unit) -> Unit,
+    ) {
+        if (active == null) {
+            respond(
+                context,
+                RECOMMEND_FUNCTION,
+                started,
+                "asking",
+                "Please describe your current journey or ask to continue your previous journey.",
+            )
+            return
+        }
+        onRecommend(active.revision) { result ->
+            val (status, message) = when (result) {
+                RecommendationStart.STARTED ->
+                    "success" to "Gildongi App is looking for a recommendation for your journey."
+                RecommendationStart.BUSY ->
+                    "fail" to
+                        "Gildongi App is already looking for a recommendation."
+                RecommendationStart.CONTEXT_CHANGED ->
+                    "fail" to
+                        "The journey changed. Please ask again for the current journey."
+                RecommendationStart.NEEDS_PARKED ->
+                    "fail" to
+                        "Please ask for a recommendation after parking the vehicle."
+                RecommendationStart.NEEDS_LOCATION ->
+                    "fail" to
+                        "Your current location is unavailable. Please try again when it is ready."
+                RecommendationStart.NEEDS_MAP ->
+                    "fail" to
+                        "The map is unavailable. Please try again when it is ready."
+                RecommendationStart.NEEDS_ROUTE ->
+                    "asking" to
+                        "Please confirm a destination and wait for an arrival estimate."
+                RecommendationStart.UNAVAILABLE ->
+                    "fail" to
+                        "Gildongi App cannot start a recommendation right now."
+            }
+            val data = if (result == RecommendationStart.STARTED) {
+                listOf(
+                    mapOf(
+                        "contextRevision" to active.revision,
+                        "recommendationState" to "searching",
+                    ),
+                )
+            } else {
+                emptyList()
+            }
+            respond(
+                context,
+                RECOMMEND_FUNCTION,
+                started,
+                status,
+                message,
+                active.revision,
+                data,
+                // The app reads the result once its search and route checks finish.
+                mode = if (result == RecommendationStart.STARTED) "silent" else "voice",
+            )
+        }
+    }
+
+    private fun JourneyContext?.contextData(): List<Map<String, Any>> = this?.let {
+        listOf(
+            mapOf(
+                SITUATION_TEXT to it.situationText,
+                "contextRevision" to it.revision,
+                "recommendationState" to "context_received",
+            ),
+        )
+    }.orEmpty()
 
     private fun respond(
         context: Context,
         function: String,
         started: Long,
-        applied: JourneyContext?,
         status: String,
         message: String,
+        revision: Long? = null,
+        data: List<Map<String, Any>> = emptyList(),
+        mode: String = "voice",
     ) {
-        val data: List<Map<String, Any>> = applied?.let {
-            listOf(
-                mapOf(
-                    SITUATION_TEXT to it.situationText,
-                    "contextRevision" to it.revision,
-                    "recommendationState" to "context_received",
-                ),
-            )
-        }.orEmpty()
-        val response = GleoTransport.createCallback(function, status, message, "voice", data)
+        val response = GleoTransport.createCallback(function, status, message, mode, data)
         val dispatched = runCatching { GleoTransport.sendCallback(context, response) }.isSuccess
         Timber.tag("GildongiGleo").i(
             "%s",
             JSONObject().put("functionName", function).put("status", status)
-                .put("callbackDispatched", dispatched).put("contextRevision", applied?.revision)
+                .put("callbackDispatched", dispatched).put("contextRevision", revision)
                 .put("elapsedMs", SystemClock.elapsedRealtime() - started).toString(),
         )
     }

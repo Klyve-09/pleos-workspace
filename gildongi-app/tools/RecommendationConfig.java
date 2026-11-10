@@ -4,10 +4,10 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.Properties;
 
-/** Installs only the demo model settings in the selected debug app's no-backup directory. */
+/** Installs only the demo model and photo settings in the selected debug app's no-backup directory. */
 class RecommendationConfig {
     private static final List<String> SETTINGS = List.of(
-        "TYPESAFE_API_KEY", "TYPESAFE_MODEL", "ANTHROPIC_API_KEY", "ANTHROPIC_MODEL"
+        "TYPESAFE_API_KEY", "TYPESAFE_MODEL", "ANTHROPIC_API_KEY", "ANTHROPIC_MODEL", "TOUR_API_KEY"
     );
     private static final String APP = "dev.klyves.pleos.gildongi";
 

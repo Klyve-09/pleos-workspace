@@ -24,10 +24,10 @@ adb -s emulator-5554 shell am start --user current -n dev.klyves.pleos.gildongi/
 | 영역 | 구현 범위 |
 |---|---|
 | Home·실행 | 준비·이전 이동 확인·새 이동 대기·활성, 작업 상태 복원, 주간·야간·한국어·영어·소개·고지 |
-| 추천 | 정차 중 사용자 요청에 따라 여행 주변 장소와 출근 목적지 주변 장소 추천. Kakao 후보 검증, Jev 선택, 공통 A2UI 카드와 확인된 장소 사진·읽어주기 |
+| 추천 | 정차 중 TourAPI 관광명소·행사·숙박과 Kakao 주변 장소 조회, Kakao 경로 검증, Jev 선택, 공통 A2UI 카드와 장소 사진·읽어주기 |
 | 차량 | 차속·기어·UX 제한·잔량·주행 가능 거리 수신, 상태에 따른 카드·조작 제한 |
 | 지도·안내 | Pleos 현재 위치, Kakao 지도, 명시적 목적지 선택·좌표 입력·길안내 |
-| 음성 | Gleo 새 이동·이전 안내 계속, 실행 안내와 차량 정보 TTS·중지 |
+| 음성 | Gleo 새 이동·이전 안내 계속·정차 중 추천, 실행 안내와 차량 정보 TTS·중지 |
 
 A2UI 미리보기 컴포넌트와 생성 이미지는 별도 렌더링 시험에 남겨 두며 실제 장소 추천으로 사용하지 않습니다. 지도·차량 상태 수치는 SDK 수신값을 사용하고 누락·오류를 예시 값으로 채우지 않습니다. 현재 앱은 직접 STT를 사용하지 않습니다.
 
@@ -35,7 +35,7 @@ A2UI 미리보기 컴포넌트와 생성 이미지는 별도 렌더링 시험에
 
 아이콘 새 실행은 최근 이동 한 건을 확인 후보로 읽고, TTS와 화면에서 계속 요청 또는 새 이동 발화를 안내합니다. **“글레오, 길동이 앱으로 이전 안내 계속해.”**는 파라미터 없는 `CONTINUE_JOURNEY_CONTEXT`로 받습니다. 진행 중인 기록은 마지막 갱신부터 24시간 미만일 때만 후보로 제시합니다. 단순 복귀와 작업 복원은 현재 상태를 유지하고 시작 TTS를 반복하지 않습니다. 정차 중 **안내 다시 듣기**·**이동 마치기**를 사용할 수 있습니다. 저장·만료·음성 계약은 [ADR 0013](../docs/adr/0013-app-entry-and-recent-journey.md)을 따릅니다.
 
-Gleo `OPEN_JOURNEY_CONTEXT`의 필수 문자열 `situationText`를 제목과 추천 맥락에 함께 반영합니다. debug Schema는 `app/src/debug/assets/schema.json`에만 포함합니다. 새 유효 입력은 이전 목적지·경로를 지우고 현재 위치 지도와 새 문장을 표시합니다. 목적지는 사용자가 직접 확정하고, 추천은 별도의 화면 조작으로 요청합니다.
+Gleo `OPEN_JOURNEY_CONTEXT`의 필수 문자열 `situationText`를 제목과 추천 맥락에 함께 반영합니다. debug Schema는 `app/src/debug/assets/schema.json`에만 포함합니다. 새 유효 입력은 이전 목적지·경로를 지우고 현재 위치 지도와 새 문장을 표시합니다. 목적지는 사용자가 직접 확정하고, 추천은 화면이나 Gleo의 별도 명령으로 요청합니다.
 
 ```sh
 adb -s emulator-5554 shell 'am start --user current -a dev.klyves.pleos.gildongi.OPEN_JOURNEY_CONTEXT -p dev.klyves.pleos.gildongi --es situationText "안양으로 출근중"'
@@ -53,14 +53,20 @@ Pleos 에뮬레이터에서는 **GPX → 에뮬레이터 GPS → Pleos FusedLoca
 
 ## 정차 중 추천 시연
 
-샘플의 데모용 `TYPESAFE_API_KEY`, `TYPESAFE_MODEL`, `ANTHROPIC_API_KEY` 설정을 Git 제외 `gildongi-app/local.properties`에 옮깁니다. debug APK를 설치한 뒤 저장소 루트에서 대상 Android 사용자의 앱 전용 저장소에 설정합니다.
+샘플의 데모용 `TYPESAFE_API_KEY`, `TYPESAFE_MODEL`, `ANTHROPIC_API_KEY` 설정을 Git 제외 `gildongi-app/local.properties`에 옮깁니다. 같은 파일에 국문 관광정보 서비스에서 발급받은 일반 인증키(Decoding)를 `TOUR_API_KEY`로 추가합니다. debug APK를 설치한 뒤 저장소 루트에서 대상 Android 사용자의 앱 전용 저장소에 설정합니다. [TourAPI 발급 페이지](https://www.data.go.kr/data/15101578/openapi.do)
 
 ```sh
 source scripts/env.sh
 java gildongi-app/tools/RecommendationConfig.java 10 gildongi-app/local.properties
 ```
 
-활성 이동에서 **여행 중 · 내 주변**의 장소 유형을 선택하거나, **잠깐 쉬기**를 선택해 Claude의 조회 보조를 사용합니다. **출근 중 · 목적지 주변**의 추천에는 확정 목적지와 최신 ETA가 필요합니다. 길안내가 진행 중이지 않으면 **추천 읽어주기**로 장소와 경로 추정치를 들을 수 있습니다. 옛 군산세관·군산근대역사박물관·동국사는 앱이 이름·주소·좌표를 확인한 뒤 실제 사진을 표시합니다. [사진 출처와 이용 조건](app/src/main/assets/place-photos/credits.txt) 시험 설정을 제거하려면 같은 명령의 마지막 인수를 `--clear`로 바꿉니다. 세부 정책은 [3단계 플랜](docs/step-3-recommendation-agent-plan.md)을 따릅니다.
+Gleo로 **가족과 군산으로 1박 2일 여행 중**처럼 이동 상황을 전달합니다. 정차 상태에서 **길동이 앱으로 추천해줘**라고 말하거나 **이동 상황에 맞춰 추천**을 누릅니다. 앱이 여러 유형을 조회하고 이 예에서는 숙박 후보를 우선합니다. 당일치기 여행은 관광명소와 행사를 조회합니다. 출퇴근 이동은 확정 목적지와 최신 ETA가 있을 때 주변 주차장과 편의점을 조회합니다.
+
+Gleo로 요청하면 앱이 카드와 같은 장소 이름과 추천 이유를 한 번 읽습니다. 예를 들어 오늘 일정이 있는 행사라면 행사 이름과 예상 이동 시간을 알려줍니다. 정차 상태가 풀리거나 내비게이션 음성 안내가 시작되면 읽기를 중지합니다.
+
+특정 유형을 바로 찾으려면 **관광명소**, **행사·축제**, **숙박** 등을 고릅니다. **잠깐 쉬기**는 Claude의 조회 보조를 사용합니다. 길안내가 진행 중이지 않으면 **추천 읽어주기**로 장소와 경로 추정치를 들을 수 있습니다. [추천 Agent 정책](../docs/adr/0015-recommendation-agent.md)
+
+TourAPI 카드에는 제공된 주소·설명·문의처와 행사 기간 또는 숙박 체크인·체크아웃을 표시합니다. TourAPI와 Wikimedia에서 장소와 이용 조건을 확인한 사진은 출처와 함께 표시합니다. 사진이 없으면 텍스트 카드로 볼 수 있습니다. 시험 설정을 제거하려면 위 명령의 마지막 인수를 `--clear`로 바꿉니다. [사진 연동 정책](../docs/adr/0018-remote-place-photos.md)
 
 ## 코드와 공통 모듈
 
@@ -71,7 +77,7 @@ java gildongi-app/tools/RecommendationConfig.java 10 gildongi-app/local.properti
 | `journey/` | 실행 상태 전이·이동 문장·ID·revision·최근 기록·작업 복원 |
 | `data/pleos/` | SDK 세션·권한·서비스 상태·지도 연결 |
 | `vehicle/` | 차량 상태별 화면 정책 |
-| `recommendation/` | 추천 맥락, Travel·Commute 후보 규칙, Kakao·Jev·Claude 어댑터와 결과 수명 |
+| `recommendation/` | 추천 맥락, Travel·Commute 후보 규칙, Kakao·TourAPI·Jev·Claude 어댑터와 결과 수명 |
 | `ui/` | 화면 조립·상태 연결·앱 전용 A2UI 카드 |
 | `../pleos/` | 독립 공통 라이브러리 |
 

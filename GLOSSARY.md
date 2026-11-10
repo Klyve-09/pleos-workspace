@@ -140,7 +140,7 @@ _피할 말_: 버튼, 빠른 답장
 
 **음성 명령**:
 사용자가 말한 문장을 앱이 실행할 명령 하나로 바꾼 것입니다. 여행 중의 MVP 명령은 정차 선택, 충전 목표, 건너뛰기, 요약 읽기, 카드 닫기, 체크리스트 추가의 여섯 가지입니다.
-이 여섯 명령은 초기 기획 범위입니다. 현재 길동이앱의 직접 STT 명령 경로는 제거했으며, Gleo는 새 이동 상황 접수와 이전 안내 계속을 지원합니다([ADR 0011](docs/adr/0011-gleo-only-voice-entry.md), [ADR 0013](docs/adr/0013-app-entry-and-recent-journey.md)).
+이 여섯 명령은 초기 기획 범위입니다. 현재 Gleo는 새 이동 상황 접수, 이전 안내 계속, 정차 중 현재 여정 추천을 지원합니다. [ADR 0011](docs/adr/0011-gleo-only-voice-entry.md), [ADR 0015](docs/adr/0015-recommendation-agent.md#gleo-추천-요청)
 _피할 말_: 음성 입력, 보이스 커맨드
 
 ## 시연

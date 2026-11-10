@@ -119,6 +119,7 @@ dependencies {
     }
     implementation(libs.timber)
     implementation("com.squareup.okhttp3:okhttp:3.14.9")
+    implementation("io.coil-kt.coil3:coil-compose:3.6.3")
     implementation(libs.google.oss.licenses)
     "diagnosticsImplementation"(libs.leakcanary)
     "diagnosticsImplementation"(libs.androidx.compose.ui.tooling)

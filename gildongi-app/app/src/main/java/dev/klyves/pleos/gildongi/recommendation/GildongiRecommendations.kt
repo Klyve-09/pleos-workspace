@@ -9,6 +9,8 @@ import dev.klyves.pleos.gildongi.journey.TripMotion
 import dev.klyves.pleos.gildongi.journey.TripSignal
 import dev.klyves.pleos.gildongi.journey.TripSnapshot
 import dev.klyves.pleos.gildongi.journey.TripTime
+import dev.klyves.pleos.gildongi.recommendation.tour.TourApi
+import dev.klyves.pleos.gildongi.recommendation.tour.TourRecommendationPlaces
 import dev.klyves.pleos.gildongi.vehicle.VehiclePresentation
 import dev.klyves.pleos.kakaonavi.MapMarker
 import dev.klyves.pleos.kakaonavi.NavigationDestination
@@ -25,6 +27,23 @@ import timber.log.Timber
 internal val LocalGildongiRecommendations =
     staticCompositionLocalOf<GildongiRecommendations?> { null }
 
+internal enum class RecommendationStart(val feedback: RecommendationStatus? = null) {
+    STARTED,
+    BUSY,
+    CONTEXT_CHANGED,
+    NEEDS_PARKED,
+    NEEDS_LOCATION(RecommendationStatus.NEEDS_LOCATION),
+    NEEDS_MAP(RecommendationStatus.NEEDS_MAP),
+    NEEDS_ROUTE(RecommendationStatus.NEEDS_ROUTE),
+    UNAVAILABLE,
+}
+
+internal data class RecommendationVoiceReply(
+    val status: RecommendationStatus,
+    val place: VerifiedPlace?,
+    val isCurrent: () -> Boolean,
+)
+
 internal class GildongiRecommendations(
     private val context: Context,
     private val scope: CoroutineScope,
@@ -36,16 +55,20 @@ internal class GildongiRecommendations(
     private val onRead: (RecommendationCardEntry) -> Unit,
     private val onOutputChanged: () -> Unit,
 ) {
-    private data class Request(
+    private class Request(
         val id: Long,
         val session: CardSession,
         val origin: PlacePoint,
         val destination: PlacePoint?,
+        var onVoiceReply: ((RecommendationVoiceReply) -> Unit)?,
     )
 
     private val mutableState = MutableStateFlow(RecommendationOutput())
     val state = mutableState.asStateFlow()
-    private val places = KakaoRecommendationPlaces()
+    private val places = TourRecommendationPlaces(
+        KakaoRecommendationPlaces(),
+        TourApi.create(context.applicationContext),
+    )
     private val cards = mutableListOf<RecommendationCardEntry>()
     private var shownId: Long? = null
     private var confirmation: DestinationConfirmation? = null
@@ -55,28 +78,41 @@ internal class GildongiRecommendations(
     private var status = RecommendationStatus.IDLE
     private var presentation = VehiclePresentation.UNKNOWN
     private val mapState get() = navigation.state.value.navigation
-    private val sdkReady get() = mapState.mapReady &&
-        (
-            mapState.phase == NavigationState.Phase.READY ||
-                mapState.phase == NavigationState.Phase.GUIDING
-            )
+    private val sdkReady get() = mapState.phase == NavigationState.Phase.READY ||
+        mapState.phase == NavigationState.Phase.GUIDING
 
     init {
         navigation.navigator.setMarkerListener(::selectMarker)
     }
 
     fun search(kind: PlaceRequest, expectedRevision: Long) {
+        startSearch(kind, expectedRevision).feedback?.let(::show)
+    }
+
+    fun startSearch(
+        kind: PlaceRequest,
+        expectedRevision: Long,
+        onVoiceReply: ((RecommendationVoiceReply) -> Unit)? = null,
+    ): RecommendationStart {
         val current = snapshot()
-        val session = CardSession.from(current) ?: return
-        if (!canInteract(current) || session.revision != expectedRevision || request != null) return
-        val origin = current.origin() ?: return show(RecommendationStatus.NEEDS_LOCATION)
-        if (!sdkReady) return show(RecommendationStatus.NEEDS_MAP)
-        val destination = if (kind.commute) {
-            current.commuteDestination() ?: return show(RecommendationStatus.NEEDS_ROUTE)
+        val journey = current.journey.context
+        if (journey?.revision != expectedRevision) return RecommendationStart.CONTEXT_CHANGED
+        val session = CardSession.from(current) ?: return RecommendationStart.NEEDS_PARKED
+        if (!canInteract(current)) return RecommendationStart.NEEDS_PARKED
+        if (request != null) return RecommendationStart.BUSY
+        val origin = current.origin() ?: return RecommendationStart.NEEDS_LOCATION
+        if (!sdkReady || !mapState.mapReady) return RecommendationStart.NEEDS_MAP
+        val plan = if (kind == PlaceRequest.CONTEXTUAL) {
+            JourneyRecommendationPlan.from(journey.situationText)
         } else {
             null
         }
-        val started = Request(++memory.sequence, session, origin, destination)
+        val destination = if (plan?.commute ?: kind.commute) {
+            current.commuteDestination() ?: return RecommendationStart.NEEDS_ROUTE
+        } else {
+            null
+        }
+        val started = Request(++memory.sequence, session, origin, destination, onVoiceReply)
         request = started
         show(RecommendationStatus.SEARCHING)
         job = scope.launch {
@@ -91,7 +127,7 @@ internal class GildongiRecommendations(
                         models::select,
                         models::selectBreakLookup,
                         SystemClock::elapsedRealtime,
-                    ).recommend(kind, origin, destination)
+                    ).recommend(kind, origin, destination, plan)
                 }
             } catch (error: RecommendationProviderError) {
                 Timber.tag(
@@ -111,33 +147,47 @@ internal class GildongiRecommendations(
                 show(RecommendationStatus.IDLE)
                 return@launch
             }
-            val place = result.selected
-            val category = result.category
-            if (place != null &&
-                category != null &&
-                result.lookedUpAt + PLACE_TTL > SystemClock.elapsedRealtime()
-            ) {
+            val expiresAt = result.lookedUpAt + PLACE_TTL
+            val place = result.selected?.takeIf { SystemClock.elapsedRealtime() < expiresAt }
+            val finishedStatus = if (place == null && result.selected != null) {
+                RecommendationStatus.EXPIRED
+            } else {
+                result.status
+            }
+            if (place != null) {
                 add(
                     RecommendationCardEntry(
                         started.id,
                         started.session,
-                        RecommendationCard.Place(place, category),
-                        result.lookedUpAt + PLACE_TTL,
+                        RecommendationCard.Place(place),
+                        expiresAt,
                         started.origin,
                         started.destination,
                     ),
                     showNow = isParked(),
                 )
             } else {
-                show(result.status)
+                show(finishedStatus)
             }
             Timber.tag("GildongiRecommendation").i(
                 "request=%d status=%s totalMs=%d",
                 started.id,
-                result.status,
+                finishedStatus,
                 SystemClock.elapsedRealtime() - startTime,
             )
+            started.onVoiceReply?.let { onReply ->
+                val reply = RecommendationVoiceReply(finishedStatus, place) {
+                    val current = snapshot()
+                    canInteract(current) &&
+                        isCurrent(started, current) &&
+                        memory.sequence == started.id &&
+                        status == finishedStatus &&
+                        (place == null || canContinueSpeech(started.id))
+                }
+                if (reply.isCurrent()) onReply(reply)
+            }
         }
+        return RecommendationStart.STARTED
     }
 
     fun showSummary(expectedRevision: Long) {
@@ -275,6 +325,7 @@ internal class GildongiRecommendations(
 
     fun onTripUpdated(current: TripSnapshot, invalidateActions: Boolean = false) {
         request?.let {
+            if (!canInteract(current)) it.onVoiceReply = null
             if (!isCurrent(it, current)) {
                 request = null
                 job?.cancel()
@@ -431,6 +482,7 @@ internal class GildongiRecommendations(
         navigation.navigator.setMarkers(markers, selected?.providerId)
     }
 
+    // Place lookup and route estimates can finish while the active SDK binds a new map view.
     private fun isCurrent(request: Request, trip: TripSnapshot): Boolean =
         hasCurrentSession(request.session, trip) &&
             sdkReady &&

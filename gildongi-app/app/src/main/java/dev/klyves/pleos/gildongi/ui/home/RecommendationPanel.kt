@@ -365,6 +365,13 @@ private fun RecommendationChoices(
     status?.let {
         Text(stringResource(it), modifier = Modifier.testTag("recommendation-status"))
     }
+    PleosButton(
+        text = stringResource(PlaceRequest.CONTEXTUAL.label),
+        onClick = { onSearch(PlaceRequest.CONTEXTUAL) },
+        enabled = !searching,
+        modifier = Modifier.testTag("recommendation-search-CONTEXTUAL"),
+        style = PleosButtonStyle.Filled,
+    )
     for (commute in listOf(false, true)) {
         val heading = if (commute) {
             R.string.recommendation_commute
@@ -376,7 +383,9 @@ private fun RecommendationChoices(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            PlaceRequest.entries.filter { it.commute == commute }.forEach { kind ->
+            PlaceRequest.entries.filter {
+                it != PlaceRequest.CONTEXTUAL && it.commute == commute
+            }.forEach { kind ->
                 PleosButton(
                     text = stringResource(kind.label),
                     onClick = { onSearch(kind) },
