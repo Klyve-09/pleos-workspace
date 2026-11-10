@@ -20,6 +20,8 @@
 
 Travel Agent·Commute Agent는 공통 AI Recommendation 안에서 정책과 허용 도구 구성을 공유한다. Daily Agent·Business Agent는 같은 내부 계약을 사용하는 후속 정책이다.
 
+2026-11-10 현재 Travel·Commute는 별도 Agent 클래스가 아니라 공통 추천 엔진의 조건 분기로 구현되어 있다. 정책 분리와 Coordinator의 조율·조합은 [6단계 추천 Agent 확장 플랜](step-6-recommendation-agent-coordination-plan.md)에 따라 1차 제출 후 진행한다. 11월 10~12일에는 [제출 플랜](first-submission-plan.md)의 기존 여행·출근 추천·UI·촬영을 우선한다. 복합 추천·Daily·Business는 후속 계획이며 이 확장을 현재 3단계 완료에 포함하지 않는다.
+
 ## 요청과 처리 흐름
 
 ```text
