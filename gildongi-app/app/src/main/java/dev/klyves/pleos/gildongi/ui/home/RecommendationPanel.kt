@@ -6,6 +6,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
@@ -18,14 +19,18 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
@@ -37,6 +42,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.klyves.pleos.designsystem.components.actions.PleosButton
 import dev.klyves.pleos.designsystem.components.actions.PleosButtonStyle
 import dev.klyves.pleos.designsystem.components.actions.PleosControlSize
+import dev.klyves.pleos.designsystem.components.popups.PleosPopup
 import dev.klyves.pleos.designsystem.theme.PleosTheme
 import dev.klyves.pleos.gildongi.R
 import dev.klyves.pleos.gildongi.recommendation.DestinationConfirmation
@@ -65,17 +71,14 @@ internal fun RecommendationPanel(
     if (state.preview) {
         GildongiRecommendationSurface(state, onNext, onSave, modifier, expanded)
     } else {
-        Column(
-            modifier.testTag("recommendation-panel").padding(28.dp),
-            verticalArrangement = Arrangement.spacedBy(20.dp),
-        ) {
+        LiveRecommendationPanel(modifier, expanded = false) {
             Text(
-                stringResource(R.string.home_recommendations_label),
-                style = MaterialTheme.typography.labelLarge,
+                stringResource(R.string.recommendation_heading),
+                style = MaterialTheme.typography.titleMedium,
             )
             Text(
-                stringResource(R.string.entry_recommendation_waiting),
-                style = MaterialTheme.typography.bodyLarge,
+                stringResource(R.string.recommendation_waiting),
+                style = MaterialTheme.typography.bodyMedium,
             )
         }
     }
@@ -251,53 +254,67 @@ private fun ReceivedRecommendationContext(
 ) {
     val recommendations = LocalGildongiRecommendations.current
     val colors = PleosTheme.colors
+    LiveRecommendationPanel(modifier, expanded) {
+        Text(
+            stringResource(R.string.recommendation_heading),
+            style = MaterialTheme.typography.titleMedium,
+        )
+        if (recommendations == null) {
+            Text(
+                stringResource(R.string.recommendation_unavailable),
+                style = MaterialTheme.typography.bodyMedium,
+                color = colors.onSurfaceVariant,
+            )
+        } else {
+            val result by recommendations.state.collectAsStateWithLifecycle()
+            RecommendationChoices(
+                result = result,
+                onSearch = { recommendations.search(it, context.contextRevision) },
+                onAction = recommendations::act,
+                onSummary = { recommendations.showSummary(context.contextRevision) },
+                onChecklist = { recommendations.showChecklist(context.contextRevision) },
+                entryRevision = context.contextRevision,
+            )
+            result.confirmation?.let { target ->
+                RecommendedDestinationDialog(
+                    target,
+                    onDismiss = { recommendations.dismissConfirmation(target.id) },
+                    onConfirm = { recommendations.confirmDestination(target.id) },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun LiveRecommendationPanel(
+    modifier: Modifier,
+    expanded: Boolean,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val colors = PleosTheme.colors
     Surface(
         modifier = modifier.testTag("recommendation-panel"),
         shape = MaterialTheme.shapes.large,
         color = colors.surface,
         border = BorderStroke(1.dp, colors.border),
+        shadowElevation = 3.dp,
     ) {
         Column(
             modifier = Modifier
+                .background(
+                    Brush.verticalGradient(
+                        listOf(
+                            lerp(colors.surface, colors.informativeActive, .09f),
+                            colors.surface,
+                        ),
+                    ),
+                )
                 .then(if (expanded) Modifier.verticalScroll(rememberScrollState()) else Modifier)
                 .padding(28.dp),
             verticalArrangement = Arrangement.spacedBy(20.dp),
-        ) {
-            Text(
-                stringResource(R.string.home_recommendations_label),
-                style = MaterialTheme.typography.labelLarge,
-                color = colors.onSurfaceTertiary,
-            )
-            Text(
-                context.situationText,
-                style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.testTag("recommendation-context"),
-            )
-            if (recommendations == null) {
-                Text(
-                    stringResource(R.string.home_no_context_recommendations),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = colors.onSurfaceVariant,
-                )
-            } else {
-                val result by recommendations.state.collectAsStateWithLifecycle()
-                RecommendationChoices(
-                    result = result,
-                    onSearch = { recommendations.search(it, context.contextRevision) },
-                    onAction = recommendations::act,
-                    onSummary = { recommendations.showSummary(context.contextRevision) },
-                    onChecklist = { recommendations.showChecklist(context.contextRevision) },
-                    entryRevision = context.contextRevision,
-                )
-                result.confirmation?.let { target ->
-                    RecommendedDestinationDialog(
-                        target,
-                        onDismiss = { recommendations.dismissConfirmation(target.id) },
-                        onConfirm = { recommendations.confirmDestination(target.id) },
-                    )
-                }
-            }
-        }
+            content = content,
+        )
     }
 }
 
@@ -323,16 +340,19 @@ private fun RecommendedDestinationDialog(
             }
         },
         confirmButton = {
-            TextButton(
+            PleosButton(
+                text = stringResource(R.string.navigation_start),
                 onClick = onConfirm,
                 modifier = Modifier.testTag("confirm-recommended-destination"),
-            ) { Text(stringResource(R.string.navigation_start)) }
+                style = PleosButtonStyle.Filled,
+            )
         },
         dismissButton = {
-            TextButton(
+            PleosButton(
+                text = stringResource(R.string.navigation_cancel),
                 onClick = onDismiss,
                 modifier = Modifier.testTag("cancel-recommended-destination"),
-            ) { Text(stringResource(R.string.navigation_cancel)) }
+            )
         },
     )
 }
@@ -347,8 +367,10 @@ private fun RecommendationChoices(
     entryRevision: Long,
 ) {
     val searching = result.status == RecommendationStatus.SEARCHING
-    result.current?.takeIf { it.session.revision == entryRevision }?.let { entry ->
-        key(entry.id) { GildongiResultSurface(entry, result, onAction) }
+    var showOptions by remember(entryRevision, searching) { mutableStateOf(false) }
+    val current = result.current?.takeIf { it.session.revision == entryRevision }
+    if (current != null) {
+        key(current.id) { GildongiResultSurface(current, result, onAction) }
     }
     val status = when (result.status) {
         RecommendationStatus.IDLE, RecommendationStatus.SELECTED -> null
@@ -363,59 +385,101 @@ private fun RecommendationChoices(
         RecommendationStatus.EXPIRED -> R.string.recommendation_expired
     }
     status?.let {
-        Text(stringResource(it), modifier = Modifier.testTag("recommendation-status"))
+        Text(
+            stringResource(it),
+            modifier = Modifier.testTag("recommendation-status"),
+            style = MaterialTheme.typography.bodyMedium,
+        )
     }
     PleosButton(
         text = stringResource(PlaceRequest.CONTEXTUAL.label),
         onClick = { onSearch(PlaceRequest.CONTEXTUAL) },
-        enabled = !searching,
-        modifier = Modifier.testTag("recommendation-search-CONTEXTUAL"),
+        loading = searching,
+        loadingDescription = stringResource(R.string.recommendation_searching),
+        modifier = Modifier.fillMaxWidth().testTag("recommendation-search-CONTEXTUAL"),
         style = PleosButtonStyle.Filled,
+        size = PleosControlSize.Large,
     )
-    for (commute in listOf(false, true)) {
-        val heading = if (commute) {
-            R.string.recommendation_commute
-        } else {
-            R.string.recommendation_travel
-        }
-        Text(stringResource(heading), style = MaterialTheme.typography.labelLarge)
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            PlaceRequest.entries.filter {
-                it != PlaceRequest.CONTEXTUAL && it.commute == commute
-            }.forEach { kind ->
-                PleosButton(
-                    text = stringResource(kind.label),
-                    onClick = { onSearch(kind) },
-                    enabled = !searching,
-                    size = PleosControlSize.Small,
-                    modifier = Modifier.testTag("recommendation-search-${kind.name}"),
-                )
-            }
-        }
+    PleosButton(
+        text = stringResource(R.string.recommendation_options),
+        onClick = { showOptions = true },
+        enabled = !searching,
+        modifier = Modifier.testTag("recommendation-options"),
+    )
+    if (showOptions) {
+        RecommendationOptions(
+            result = result,
+            onDismiss = { showOptions = false },
+            onSearch = onSearch,
+            onSummary = onSummary,
+            onChecklist = onChecklist,
+        )
     }
-    if (result.hasSummary || result.hasChecklist) {
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (result.hasSummary) {
-                PleosButton(
-                    stringResource(R.string.recommendation_summary),
-                    onSummary,
-                    enabled = !searching,
-                    size = PleosControlSize.Small,
-                    modifier = Modifier.testTag("recommendation-show-summary"),
-                )
+}
+
+@Composable
+private fun RecommendationOptions(
+    result: RecommendationOutput,
+    onDismiss: () -> Unit,
+    onSearch: (PlaceRequest) -> Unit,
+    onSummary: () -> Unit,
+    onChecklist: () -> Unit,
+) {
+    PleosPopup(
+        title = stringResource(R.string.recommendation_options),
+        onDismissRequest = onDismiss,
+        confirmText = stringResource(R.string.close_notice),
+        onConfirm = onDismiss,
+        modifier = Modifier.testTag("recommendation-options-dialog"),
+    ) {
+        for (commute in listOf(false, true)) {
+            Text(
+                stringResource(
+                    if (commute) {
+                        R.string.recommendation_commute
+                    } else {
+                        R.string.recommendation_travel
+                    },
+                ),
+                style = MaterialTheme.typography.titleSmall,
+            )
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                PlaceRequest.entries.filter {
+                    it != PlaceRequest.CONTEXTUAL && it.commute == commute
+                }.forEach { kind ->
+                    PleosButton(
+                        text = stringResource(kind.label),
+                        onClick = {
+                            onDismiss()
+                            onSearch(kind)
+                        },
+                        modifier = Modifier.testTag("recommendation-search-${kind.name}"),
+                    )
+                }
             }
-            if (result.hasChecklist) {
-                PleosButton(
-                    stringResource(R.string.recommendation_checklist),
-                    onChecklist,
-                    enabled = !searching,
-                    size = PleosControlSize.Small,
-                    modifier = Modifier.testTag("recommendation-show-checklist"),
-                )
-            }
+        }
+        if (result.hasSummary) {
+            PleosButton(
+                text = stringResource(R.string.recommendation_summary),
+                onClick = {
+                    onDismiss()
+                    onSummary()
+                },
+                modifier = Modifier.testTag("recommendation-show-summary"),
+            )
+        }
+        if (result.hasChecklist) {
+            PleosButton(
+                text = stringResource(R.string.recommendation_checklist),
+                onClick = {
+                    onDismiss()
+                    onChecklist()
+                },
+                modifier = Modifier.testTag("recommendation-show-checklist"),
+            )
         }
     }
 }

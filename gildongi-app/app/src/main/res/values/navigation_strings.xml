@@ -1,27 +1,26 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="navigation_waiting">Preparing the current location map.</string>
+    <string name="navigation_waiting">Preparing map</string>
     <string name="navigation_permission">Allow location</string>
-    <string name="navigation_permission_needed">Allow location access to show your position.</string>
-    <string name="navigation_location_live">Receiving Pleos vehicle location</string>
-    <string name="navigation_location_stale">Waiting for a fresh location. Guidance will update when available.</string>
-    <string name="navigation_location_waiting">Waiting for vehicle location.</string>
-    <string name="navigation_location_unsupported">Pleos vehicle location is unavailable on this device.</string>
-    <string name="navigation_location_error">Check the vehicle location connection.</string>
-    <string name="navigation_loading">Loading the map.</string>
-    <string name="navigation_ready">Select a destination to start guidance.</string>
-    <string name="navigation_routing">Finding a route to your destination.</string>
+    <string name="navigation_permission_needed">Location access required</string>
+    <string name="navigation_location_stale">Updating location</string>
+    <string name="navigation_location_waiting">Waiting for location</string>
+    <string name="navigation_location_unsupported">Vehicle location unsupported</string>
+    <string name="navigation_location_error">Location connection error</string>
+    <string name="navigation_loading">Loading map</string>
+    <string name="navigation_ready">Map</string>
+    <string name="navigation_routing">Finding route</string>
     <string name="navigation_guiding">Guidance active</string>
-    <string name="navigation_error">Map or route connection failed. Please try again.</string>
-    <string name="navigation_auth_error">Map authentication failed. Check the map configuration.</string>
-    <string name="navigation_not_configured">Map configuration is required.</string>
-    <string name="navigation_choose_destination">Destination</string>
+    <string name="navigation_error">Guidance connection error</string>
+    <string name="navigation_auth_error">Map authentication error</string>
+    <string name="navigation_not_configured">Map setup required</string>
+    <string name="navigation_choose_destination">Choose destination</string>
     <string name="navigation_retry">Reconnect</string>
     <string name="navigation_stop">End guidance</string>
     <string name="navigation_overview">Route overview</string>
     <string name="navigation_follow">My location</string>
-    <string name="navigation_remaining">%1$.1f km · %2$d min · Arrival %3$s</string>
-    <string name="navigation_destination_help">Select a place, or enter a destination name and coordinates.</string>
+    <string name="navigation_remaining">%1$.1f km · %2$d min</string>
+    <string name="navigation_arrival">ETA %1$s</string>
     <string name="navigation_seoul_station">Seoul Station</string>
     <string name="navigation_gunsan_city_hall">Gunsan City Hall</string>
     <string name="navigation_anmok_beach">Anmok Beach</string>
@@ -35,7 +34,9 @@
     <string name="navigation_uturn">Make a U-turn</string>
     <string name="navigation_arrived">Destination reached</string>
     <string name="navigation_depart">Depart</string>
-    <string name="navigation_continue">Follow the route</string>
-    <string name="navigation_marker_error">Some place pins could not be displayed.</string>
-    <string name="navigation_route_cancelled">Route request cancelled.</string>
+    <string name="navigation_continue">Continue</string>
+    <string name="navigation_marker_error">Some pins unavailable</string>
+    <string name="navigation_route_cancelled">Route cancelled</string>
+    <string name="navigation_options">Guidance options</string>
+    <string name="navigation_cancel_route">Cancel route</string>
 </resources>

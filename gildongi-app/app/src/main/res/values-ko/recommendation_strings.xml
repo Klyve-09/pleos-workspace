@@ -1,6 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="recommendation_contextual">이동 상황에 맞춰 추천</string>
+    <string name="recommendation_heading">추천</string>
+    <string name="recommendation_waiting">이동 상황 대기 중</string>
+    <string name="recommendation_voice_hint">“글레오, 길동이 앱으로 추천해줘”</string>
+    <string name="recommendation_contextual">추천 받기</string>
+    <string name="recommendation_options">추천 옵션</string>
     <string name="recommendation_attraction">관광명소</string>
     <string name="recommendation_culture">문화시설</string>
     <string name="recommendation_leisure">레포츠</string>
@@ -11,16 +15,16 @@
     <string name="recommendation_parking">주차장</string>
     <string name="recommendation_convenience">편의점</string>
     <string name="recommendation_break">잠깐 쉬기</string>
-    <string name="recommendation_travel">여행 중 · 내 주변</string>
-    <string name="recommendation_commute">출근 중 · 목적지 주변</string>
-    <string name="recommendation_searching">주변 장소와 자동차 경로를 확인 중이에요.</string>
-    <string name="recommendation_needs_location">현재 위치와 차량 상태가 확인되면 다시 시도해 주세요.</string>
-    <string name="recommendation_needs_route">목적지를 확정하고 도착 예상 시간이 표시되면 다시 시도해 주세요.</string>
-    <string name="recommendation_needs_map">Kakao 지도 준비가 끝나면 다시 시도해 주세요.</string>
-    <string name="recommendation_needs_key">추천 API 키 설정을 확인해 주세요.</string>
-    <string name="recommendation_no_place">조건에 맞는 장소를 찾지 못했어요.</string>
-    <string name="recommendation_deferred">확인된 정보만으로 장소를 추천하기 어려워요.</string>
-    <string name="recommendation_unavailable">잠시 추천을 이용하기 어려워요.</string>
+    <string name="recommendation_travel">내 주변</string>
+    <string name="recommendation_commute">목적지 주변</string>
+    <string name="recommendation_searching">추천 찾는 중…</string>
+    <string name="recommendation_needs_location">위치 확인 대기</string>
+    <string name="recommendation_needs_route">목적지·도착 시간 필요</string>
+    <string name="recommendation_needs_map">지도 준비 중</string>
+    <string name="recommendation_needs_key">추천 설정 확인</string>
+    <string name="recommendation_no_place">추천할 장소가 없어요.</string>
+    <string name="recommendation_deferred">추천 정보가 부족해요.</string>
+    <string name="recommendation_unavailable">잠시 추천할 수 없어요.</string>
     <string name="recommendation_road">자동차 경로 %1$d m · %2$d초</string>
     <string name="recommendation_detour">예상 우회 +%1$d m · +%2$d초</string>
     <string name="recommendation_read">추천 읽어주기</string>
@@ -34,7 +38,7 @@
     <string name="recommendation_show_on_map">지도에서 보기</string>
     <string name="recommendation_unmapped">이 장소는 지도와 길안내에 연결할 수 없어요.</string>
     <string name="recommendation_confirm_destination">목적지 확인</string>
-    <string name="recommendation_replace_destination">이 장소로 안내를 시작하면 %1$s까지의 기존 안내가 종료됩니다.</string>
+    <string name="recommendation_replace_destination">%1$s 안내를 변경해요</string>
     <string name="recommendation_photo_description">%1$s 장소 사진</string>
     <string name="recommendation_photo_credit">사진 · %1$s · 위키미디어 공용</string>
     <string name="recommendation_photo_tour_credit">사진 · %1$s · TourAPI</string>
@@ -68,5 +72,5 @@
     <plurals name="recommendation_voice_days">
         <item quantity="other">%d일</item>
     </plurals>
-    <string name="recommendation_expired">추천이 만료됐어요. 장소 유형을 선택해 다시 확인하세요.</string>
+    <string name="recommendation_expired">추천 만료</string>
 </resources>

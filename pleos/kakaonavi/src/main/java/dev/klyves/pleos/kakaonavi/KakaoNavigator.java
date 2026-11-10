@@ -39,10 +39,13 @@ import kotlin.Unit;
 public final class KakaoNavigator implements AutoCloseable {
     public interface Listener { void onState(NavigationState state); }
     public interface MarkerListener { void onMarkerSelected(String id, int mapGeneration); }
+    private static final float DEFAULT_FOLLOW_ZOOM = 3f;
     private static boolean installed;
     private static String authenticatedKey = "";
     private final Context context;
     private final String appKey, appVersion;
+    private final float idleFollowZoom;
+    private final float guidanceTilt;
     private final Listener listener;
     private final Handler main = new Handler(Looper.getMainLooper());
     private final PleosGpsAdapter gps = new PleosGpsAdapter();
@@ -76,9 +79,21 @@ public final class KakaoNavigator implements AutoCloseable {
     private Runnable routeTimeout;
 
     public KakaoNavigator(Context context, String appKey, String appVersion, Listener listener) {
+        this(context, appKey, appVersion, DEFAULT_FOLLOW_ZOOM, listener);
+    }
+
+    public KakaoNavigator(Context context, String appKey, String appVersion, float idleFollowZoom,
+                          Listener listener) {
+        this(context, appKey, appVersion, idleFollowZoom, 0f, listener);
+    }
+
+    public KakaoNavigator(Context context, String appKey, String appVersion, float idleFollowZoom,
+                          float guidanceTilt, Listener listener) {
         this.context = context.getApplicationContext();
         this.appKey = appKey;
         this.appVersion = appVersion;
+        this.idleFollowZoom = idleFollowZoom;
+        this.guidanceTilt = guidanceTilt;
         this.listener = listener;
     }
 
@@ -227,7 +242,11 @@ public final class KakaoNavigator implements AutoCloseable {
             map.getUserLocation().setVisible(true);
             map.getUserLocation().animate(point, fix.heading, 500L, false);
         }
-        if (following) map.moveCamera(new KNMapCameraUpdate().targetTo(point).zoomTo(3f).tiltTo(0f), false, false);
+        if (following) {
+            float zoom = guidanceStarted ? DEFAULT_FOLLOW_ZOOM : idleFollowZoom;
+            float tilt = guidanceStarted ? guidanceTilt : 0f;
+            map.moveCamera(new KNMapCameraUpdate().targetTo(point).zoomTo(zoom).tiltTo(tilt), false, false);
+        }
     }
 
     /** A confirmed destination is required; no default or inferred route is ever started. */
@@ -437,7 +456,8 @@ public final class KakaoNavigator implements AutoCloseable {
         clearPendingRoute();
         guideSession = null;
         clearGuidanceAudioObserver();
-        if (guidanceStarted) guidanceEnd = reason;
+        boolean wasGuiding = guidanceStarted;
+        if (wasGuiding) guidanceEnd = reason;
         guidanceStarted = false;
         if (guidance != null) {
             guidance.setGuideStateDelegate(null);
@@ -446,7 +466,12 @@ public final class KakaoNavigator implements AutoCloseable {
             guidance.stop();
             guidance = null;
         }
-        if (mapReady && map != null) map.removeRoutesAll();
+        if (mapReady && map != null) {
+            map.removeRoutesAll();
+            if (wasGuiding && guidanceTilt != 0f) {
+                map.moveCamera(new KNMapCameraUpdate().tiltTo(0f), false, false);
+            }
+        }
         destination = null;
         route = null;
         progress = null;
@@ -594,8 +619,8 @@ public final class KakaoNavigator implements AutoCloseable {
                         map.getUserLocation().setVisible(true);
                         map.getUserLocation().animate(point, gpsData.getAngle(), 500L, false);
                     }
-                    if (following) map.moveCamera(new KNMapCameraUpdate().targetTo(point).zoomTo(3f)
-                            .bearingTo(gpsData.getAngle()).tiltTo(0f), false, false);
+                    if (following) map.moveCamera(new KNMapCameraUpdate().targetTo(point).zoomTo(DEFAULT_FOLLOW_ZOOM)
+                            .bearingTo(gpsData.getAngle()).tiltTo(guidanceTilt), false, false);
                 }
                 if (location != null && route != null) {
                     meters = route.remainDistFromLocation(location);

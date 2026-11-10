@@ -1,26 +1,26 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="vehicle_parked">Parked · Vehicle information received</string>
+    <string name="vehicle_parked">Parked</string>
     <string name="vehicle_moving">Moving</string>
     <string name="vehicle_signal_wait">Waiting in drive</string>
     <string name="vehicle_restricted">Vehicle screen restricted</string>
-    <string name="vehicle_unknown">Checking vehicle state</string>
-    <string name="vehicle_metrics">Battery %1$s · Fuel %2$s · Driving range %3$s</string>
-    <string name="vehicle_kilometers">%1$.1f km</string>
+    <string name="vehicle_unknown">Checking vehicle</string>
+    <string name="vehicle_kilometers">%1$.0f km</string>
     <string name="vehicle_percent">%1$d%%</string>
-    <string name="vehicle_no_data">Unavailable</string>
     <string name="vehicle_permission">Allow vehicle information</string>
-    <string name="vehicle_cards_restricted">Recommendation cards appear while parked with confirmed vehicle data.</string>
+    <string name="vehicle_cards_restricted">Recommendations · Parked only</string>
     <string name="vehicle_read">Read vehicle information</string>
-    <string name="voice_stop">Stop</string>
-    <string name="voice_preparing">Preparing speech</string>
-    <string name="voice_playing">Reading aloud</string>
-    <string name="voice_complete">Finished reading</string>
-    <string name="voice_error">Speech is unavailable. Please try again.</string>
-    <string name="voice_idle">Read the selected vehicle information aloud.</string>
+    <string name="voice_stop">Stop speech</string>
+    <string name="voice_preparing">Preparing audio</string>
+    <string name="voice_playing">Speaking</string>
+    <string name="voice_complete">Audio complete</string>
+    <string name="voice_error">Audio unavailable</string>
     <string name="vehicle_read_intro">현재 차량 정보입니다.</string>
     <string name="vehicle_read_battery">전기 잔량은 %1$d 퍼센트입니다.</string>
     <string name="vehicle_read_fuel">연료 잔량은 %1$d 퍼센트입니다.</string>
     <string name="vehicle_read_range">주행 가능 거리는 %1$.1f 킬로미터입니다.</string>
     <string name="vehicle_read_unavailable">현재 잔량과 주행 가능 거리를 확인할 수 없습니다.</string>
+    <string name="vehicle_battery">Battery</string>
+    <string name="vehicle_fuel">Fuel</string>
+    <string name="vehicle_range">Range</string>
 </resources>

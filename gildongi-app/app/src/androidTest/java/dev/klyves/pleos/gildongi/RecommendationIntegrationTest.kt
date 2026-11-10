@@ -7,7 +7,9 @@ import android.view.View
 import android.view.ViewGroup
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextContains
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.isDisplayed
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
@@ -36,6 +38,7 @@ import dev.klyves.pleos.gildongi.recommendation.RecommendationCard
 import dev.klyves.pleos.gildongi.recommendation.RecommendationOutput
 import dev.klyves.pleos.gildongi.recommendation.RecommendationPlace
 import dev.klyves.pleos.gildongi.recommendation.RecommendationStatus
+import dev.klyves.pleos.gildongi.recommendation.VerifiedPlace
 import dev.klyves.pleos.gildongi.recommendation.tour.TourContentType
 import dev.klyves.pleos.tts.PlaybackPhase
 import dev.klyves.pleos.vehicle.SignalStatus
@@ -57,15 +60,17 @@ class RecommendationIntegrationTest {
     @Test
     fun travelSearchShowsVerifiedCafeAndReadsIt() = withJourney("군산으로 여행 중") { _, scenario ->
         search("CAFE")
+        lateinit var services: StateFlow<GildongiServiceState>
         scenario.onActivity {
-            assertEquals(PlaybackPhase.STOPPED, it.serviceState.value.playback.phase)
+            services = it.serviceState
+            assertEquals(PlaybackPhase.STOPPED, services.value.playback.phase)
         }
         waitFor("recommendation-read")
         val read = compose.onNodeWithTag("recommendation-read")
         if (!read.isDisplayed()) read.performScrollTo()
         read.performClick()
         compose.waitUntil(10_000) {
-            taggedText("speech-status") == context.getString(R.string.voice_complete)
+            services.value.playback.phase == PlaybackPhase.COMPLETE
         }
         context.startActivity(journeyIntent("새로운 여행 중"))
         compose.waitUntil(10_000) {
@@ -106,7 +111,7 @@ class RecommendationIntegrationTest {
         screen.recycle()
         click("recommendation-save")
         waitFor("recommendation-saved")
-        click("recommendation-show-checklist")
+        clickOption("recommendation-show-checklist")
         compose.waitUntil(10_000) {
             taggedText("recommendation-title") ==
                 context.getString(R.string.recommendation_saved_places)
@@ -134,6 +139,37 @@ class RecommendationIntegrationTest {
     @Test
     fun shortBreakUsesClaudeBeforeKakaoAndJev() = withJourney("군산으로 여행 중") { _, _ ->
         search("SHORT_BREAK")
+    }
+
+    @Test
+    fun parkedTravelHomeButtonShowsAPlace() = withJourney("군산으로 여행 중") { _, scenario ->
+        search("CONTEXTUAL")
+        val result = selectedRecommendation(scenario)
+        assertFalse(result.category.commute)
+        assertPlaceTitleDisplayed(result.place.name)
+        capture("parked-travel-recommendation.png")
+    }
+
+    @Test
+    fun parkedCommuteHomeButtonShowsAPlaceAndKeepsGuidance() = withJourney(
+        "군산으로 출근 중",
+    ) { trip, scenario ->
+        click("choose-destination")
+        click("destination-gunsan")
+        click("confirm-destination")
+        awaitCommuteGuidance(trip)
+        val confirmed = trip.value.snapshot.navigation
+        compose.onNodeWithTag("navigation-destination").assertTextContains("군산시청")
+
+        search("CONTEXTUAL")
+        val result = selectedRecommendation(scenario)
+        assertTrue(result.category.commute && result.detour != null)
+        assertPlaceTitleDisplayed(result.place.name)
+        val current = trip.value.snapshot.navigation
+        assertTrue(current.guiding)
+        assertEquals(confirmed.destination, current.destination)
+        assertEquals(confirmed.routeRevision, current.routeRevision)
+        capture("parked-commute-recommendation.png")
     }
 
     @Test
@@ -213,6 +249,7 @@ class RecommendationIntegrationTest {
     ) { trip, scenario ->
         val kind = InstrumentationRegistry.getArguments().getString("interruptedSearch")
         assumeTrue(kind in setOf("CAFE", "SHORT_BREAK"))
+        click("recommendation-options")
         Log.i("GildongiMapCheck", "delay-search")
         SystemClock.sleep(1_000)
         click("recommendation-search-$kind")
@@ -244,7 +281,7 @@ class RecommendationIntegrationTest {
         checkMarker(scenario, restaurant, selected = true)
         click("recommendation-show-on-map")
         click("recommendation-save")
-        click("recommendation-show-checklist")
+        clickOption("recommendation-show-checklist")
         compose.waitUntil(5_000) {
             taggedText("recommendation-title") ==
                 context.getString(R.string.recommendation_saved_places)
@@ -323,7 +360,7 @@ class RecommendationIntegrationTest {
         click("recommendation-select")
         click("cancel-recommended-destination")
         assertEquals(revision, trip.value.snapshot.navigation.routeRevision)
-        click("recommendation-show-summary")
+        clickOption("recommendation-show-summary")
         compose.waitUntil(10_000) { taggedText("recommendation-title") == "안양시청" }
         click("recommendation-next")
         waitFor("recommendation-select")
@@ -395,9 +432,14 @@ class RecommendationIntegrationTest {
         setDestinationField("latitude", "37.394268")
         setDestinationField("longitude", "126.956852")
         compose.onNodeWithTag("confirm-destination").performClick()
+        awaitCommuteGuidance(trip)
+    }
+
+    private fun awaitCommuteGuidance(trip: StateFlow<TripContextEngine.State>) {
         compose.waitUntil(45_000) {
             val current = trip.value.snapshot
-            current.routeProgress != null &&
+            current.navigation.guiding &&
+                (current.routeProgress?.remainingSeconds ?: 0) > 0 &&
                 !current.vehicleGps.blocksRouteDecisions &&
                 current.quality[TripSignal.LOCATION] == SignalStatus.AVAILABLE
         }
@@ -437,10 +479,7 @@ class RecommendationIntegrationTest {
 
     private fun search(kind: String) {
         val tag = "recommendation-search-$kind"
-        waitFor(tag)
-        val button = compose.onNodeWithTag(tag)
-        if (!button.isDisplayed()) button.performScrollTo()
-        button.performClick()
+        if (kind == "CONTEXTUAL") click(tag) else clickOption(tag)
         val searching = context.getString(R.string.recommendation_searching)
         compose.waitUntil(15_000) {
             hasResult() ||
@@ -452,13 +491,27 @@ class RecommendationIntegrationTest {
         )
     }
 
-    private fun selectedPlace(scenario: ActivityScenario<MainActivity>): RecommendationPlace {
-        lateinit var place: RecommendationPlace
+    private fun clickOption(tag: String) {
+        click("recommendation-options")
+        click(tag)
+    }
+
+    private fun selectedPlace(scenario: ActivityScenario<MainActivity>): RecommendationPlace =
+        selectedRecommendation(scenario).place
+
+    private fun selectedRecommendation(scenario: ActivityScenario<MainActivity>): VerifiedPlace {
+        lateinit var place: VerifiedPlace
         scenario.onActivity {
             val card = it.recommendationOutput.value.current?.card as RecommendationCard.Place
-            place = card.place.place
+            place = card.place
         }
         return place
+    }
+
+    private fun assertPlaceTitleDisplayed(name: String) {
+        val title = compose.onNodeWithTag("recommendation-title")
+        if (!title.isDisplayed()) title.performScrollTo()
+        title.assertIsDisplayed().assertTextEquals(name)
     }
 
     private fun checkMarker(

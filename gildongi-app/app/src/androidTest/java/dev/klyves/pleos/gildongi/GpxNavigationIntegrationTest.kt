@@ -118,6 +118,9 @@ class GpxNavigationIntegrationTest {
             } finally {
                 bitmap.recycle()
             }
+            val options = compose.onNodeWithTag("navigation-options")
+            if (!options.isDisplayed()) options.performScrollTo()
+            options.performClick()
             val stop = compose.onNodeWithTag("stop-navigation")
             if (!stop.isDisplayed()) stop.performScrollTo()
             stop.assertIsEnabled().performClick()

@@ -9,31 +9,43 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import dev.klyves.pleos.designsystem.components.actions.PleosControlSize
-import dev.klyves.pleos.designsystem.components.actions.PleosIconButton
+import dev.klyves.pleos.designsystem.components.actions.PleosButton
+import dev.klyves.pleos.designsystem.components.popups.PleosPopup
 import dev.klyves.pleos.designsystem.theme.PleosSpacing
 import dev.klyves.pleos.designsystem.theme.PleosTextStyles
 import dev.klyves.pleos.designsystem.theme.PleosTheme
 import dev.klyves.pleos.gildongi.R
+import dev.klyves.pleos.gildongi.journey.JourneyEntryPhase
+import dev.klyves.pleos.gildongi.vehicle.VehiclePresentation
 
 /** Figma's two-pane composition, with independently replaceable journey and recommendation UI. */
 @Composable
@@ -48,7 +60,7 @@ fun HomeScreen(
     onVehiclePermission: () -> Unit = {},
     onReadVehicle: () -> Unit = {},
     onStopSpeech: () -> Unit = {},
-) {
+) = HomeReadingTheme {
     BoxWithConstraints(
         modifier = modifier.fillMaxSize().background(PleosTheme.colors.background)
             .safeDrawingPadding().padding(PleosSpacing.panel).testTag("home-screen"),
@@ -56,32 +68,52 @@ fun HomeScreen(
         // Keep vehicle-scale text readable: stack the panels rather than shrinking the design.
         val twoPane = maxWidth >= 1_100.dp && maxHeight >= 700.dp && maxWidth > maxHeight
         val compactHeader = maxWidth < 500.dp
+        val fontScale = maxOf(1f, LocalDensity.current.fontScale)
+        val inlineStatus = !state.preview && maxWidth >= 1_200.dp * fontScale
+        // Reserve room for the journey title and More button.
+        val statusMaxWidth = maxWidth - 540.dp * fontScale
+        val parked = state.services.presentation == VehiclePresentation.PARKED
         Column(verticalArrangement = Arrangement.spacedBy(PleosSpacing.section)) {
-            HomeHeader(
-                onAboutClick,
-                compact = compactHeader,
-                preview = state.preview,
-            )
-            VehicleStatusPanel(
-                state.services,
-                onVehiclePermission,
-                onReadVehicle,
-                onStopSpeech,
-            )
-            if (state.services.presentation !=
-                dev.klyves.pleos.gildongi.vehicle.VehiclePresentation.PARKED
-            ) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                HomeHeader(
+                    situationText = state.journeyContext?.situationText,
+                    parked = parked,
+                    compact = compactHeader,
+                    preview = state.preview,
+                    status = {
+                        if (inlineStatus) {
+                            VehicleStatusPanel(
+                                state.services,
+                                Modifier.widthIn(max = statusMaxWidth),
+                            )
+                        }
+                    },
+                ) {
+                    if (parked) {
+                        HomeOptions(
+                            state,
+                            onAboutClick,
+                            onReadVehicle,
+                            onRepeatEntryGuidance,
+                            onEndJourney,
+                        )
+                    }
+                }
+                if (!inlineStatus) {
+                    VehicleStatusPanel(state.services, Modifier.fillMaxWidth())
+                }
+                VehicleStatusActions(state.services, onVehiclePermission, onStopSpeech)
+            }
+            if (!parked) {
                 Text(
                     stringResource(R.string.vehicle_cards_restricted),
                     style = MaterialTheme.typography.bodyLarge,
                     modifier = Modifier.testTag("restricted-home"),
                 )
                 JourneyContextPanel(
-                    Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()),
-                    expanded = false,
+                    Modifier.fillMaxWidth().weight(1f),
+                    expanded = true,
                     entry = state.entry,
-                    onRepeatGuidance = onRepeatEntryGuidance,
-                    onEndJourney = onEndJourney,
                     interactionAllowed = false,
                 )
                 return@Column
@@ -89,21 +121,27 @@ fun HomeScreen(
             if (twoPane) {
                 Row(
                     modifier = Modifier.weight(1f).fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(PleosSpacing.section),
                 ) {
                     JourneyContextPanel(
-                        Modifier.weight(.59f).fillMaxHeight(),
+                        Modifier.weight(.63f).fillMaxHeight(),
                         expanded = true,
                         entry = state.entry,
-                        onRepeatGuidance = onRepeatEntryGuidance,
-                        onEndJourney = onEndJourney,
                         interactionAllowed = true,
                     )
+                    HomeFilmStrip(
+                        vertical = true,
+                        modifier = Modifier.width(PleosSpacing.section).fillMaxHeight(),
+                    )
+                    val card = Modifier.weight(.37f).align(Alignment.CenterVertically)
                     RecommendationPanel(
                         state = state,
                         onNext = onNextRecommendation,
                         onSave = onSaveRecommendation,
-                        modifier = Modifier.weight(.41f).fillMaxHeight(),
+                        modifier = if (state.recommendationContext != null || state.preview) {
+                            card.fillMaxHeight(.82f)
+                        } else {
+                            card
+                        },
                         expanded = true,
                     )
                 }
@@ -112,15 +150,16 @@ fun HomeScreen(
                     modifier = Modifier.weight(
                         1f,
                     ).fillMaxWidth().verticalScroll(rememberScrollState()),
-                    verticalArrangement = Arrangement.spacedBy(PleosSpacing.section),
                 ) {
                     JourneyContextPanel(
                         Modifier.fillMaxWidth(),
                         expanded = false,
                         entry = state.entry,
-                        onRepeatGuidance = onRepeatEntryGuidance,
-                        onEndJourney = onEndJourney,
                         interactionAllowed = true,
+                    )
+                    HomeFilmStrip(
+                        vertical = false,
+                        modifier = Modifier.fillMaxWidth().height(PleosSpacing.section),
                     )
                     RecommendationPanel(
                         state,
@@ -136,9 +175,37 @@ fun HomeScreen(
 }
 
 @Composable
-private fun HomeHeader(onAboutClick: () -> Unit, compact: Boolean, preview: Boolean) {
+private fun HomeReadingTheme(content: @Composable () -> Unit) {
+    val base = MaterialTheme.typography
+    val typography = remember(base) {
+        base.copy(
+            headlineMedium = base.headlineMedium.forHome(),
+            titleLarge = base.titleLarge.forHome(),
+            titleMedium = base.titleMedium.forHome(),
+            titleSmall = base.titleSmall.forHome(),
+            bodyLarge = base.bodyLarge.forHome(),
+            bodyMedium = base.bodyMedium.forHome(),
+            bodySmall = base.bodySmall.forHome(),
+            labelLarge = base.labelLarge.forHome(),
+            labelSmall = base.labelSmall.forHome(),
+        )
+    }
+    MaterialTheme(typography = typography, content = content)
+}
+
+private fun TextStyle.forHome() = copy(fontSize = fontSize * 1.16f, lineHeight = lineHeight * 1.16f)
+
+@Composable
+private fun HomeHeader(
+    situationText: String?,
+    parked: Boolean,
+    compact: Boolean,
+    preview: Boolean,
+    status: @Composable () -> Unit,
+    actions: @Composable () -> Unit,
+) {
     Row(
-        modifier = Modifier.fillMaxWidth().heightIn(min = 80.dp),
+        modifier = Modifier.fillMaxWidth().heightIn(min = 80.dp).testTag("home-header"),
         horizontalArrangement = Arrangement.spacedBy(if (compact) 8.dp else PleosSpacing.heading),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -150,10 +217,12 @@ private fun HomeHeader(onAboutClick: () -> Unit, compact: Boolean, preview: Bool
             ).clip(MaterialTheme.shapes.small),
         )
         Text(
-            stringResource(R.string.app_name),
+            situationText ?: stringResource(R.string.app_name),
             style = if (compact) MaterialTheme.typography.titleMedium else PleosTextStyles.heading,
-            modifier = Modifier.weight(1f),
-            maxLines = 1,
+            modifier = Modifier.weight(1f)
+                .testTag(if (situationText != null) "journey-title" else "app-title")
+                .semantics { heading() },
+            maxLines = if (parked && situationText != null) 2 else 1,
             overflow = TextOverflow.Ellipsis,
         )
         if (!compact && preview) {
@@ -166,17 +235,70 @@ private fun HomeHeader(onAboutClick: () -> Unit, compact: Boolean, preview: Bool
                 )
             }
         }
-        PleosIconButton(
-            contentDescription = stringResource(R.string.home_about),
-            onClick = onAboutClick,
-            modifier = Modifier.testTag("about-button"),
-            size = if (compact) PleosControlSize.Small else PleosControlSize.Medium,
-        ) {
-            Icon(
-                painterResource(R.drawable.ic_home_about),
-                contentDescription = null,
-                modifier = Modifier.size(48.dp),
+        status()
+        actions()
+    }
+}
+
+@Composable
+private fun HomeOptions(
+    state: HomeUiState,
+    onAboutClick: () -> Unit,
+    onReadVehicle: () -> Unit,
+    onRepeatEntryGuidance: () -> Unit,
+    onEndJourney: () -> Unit,
+) {
+    // This state leaves the composition whenever parking is no longer confirmed.
+    var open by remember(state.entry.revision) { mutableStateOf(false) }
+    PleosButton(
+        text = stringResource(R.string.home_options),
+        onClick = { open = true },
+        modifier = Modifier.testTag("home-options"),
+    )
+    if (!open) return
+
+    PleosPopup(
+        title = stringResource(R.string.home_options),
+        onDismissRequest = { open = false },
+        confirmText = stringResource(R.string.close_notice),
+        onConfirm = { open = false },
+    ) {
+        PleosButton(
+            text = stringResource(R.string.vehicle_read),
+            onClick = {
+                open = false
+                onReadVehicle()
+            },
+            enabled = !state.services.playback.isBusy,
+            modifier = Modifier.fillMaxWidth().testTag("read-vehicle"),
+        )
+        when (state.entry.phase) {
+            JourneyEntryPhase.PREPARING -> Unit
+            JourneyEntryPhase.ACTIVE -> PleosButton(
+                text = stringResource(R.string.entry_end),
+                onClick = {
+                    open = false
+                    onEndJourney()
+                },
+                modifier = Modifier.fillMaxWidth().testTag("end-journey"),
+            )
+            else -> PleosButton(
+                text = stringResource(R.string.entry_repeat),
+                onClick = {
+                    open = false
+                    onRepeatEntryGuidance()
+                },
+                enabled = !state.services.playback.isBusy,
+                modifier = Modifier.fillMaxWidth().testTag("repeat-entry-guidance"),
             )
         }
+        PleosButton(
+            text = stringResource(R.string.home_about),
+            onClick = {
+                open = false
+                onAboutClick()
+            },
+            modifier = Modifier.fillMaxWidth().testTag("about-button"),
+        )
     }
 }

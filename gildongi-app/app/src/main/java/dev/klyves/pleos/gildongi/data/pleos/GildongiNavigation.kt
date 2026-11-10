@@ -22,6 +22,10 @@ data class GildongiNavigationState(
 val LocalGildongiNavigation = staticCompositionLocalOf<GildongiNavigation?> { null }
 val LocalNavigationPermission = staticCompositionLocalOf<() -> Unit> { {} }
 
+// Smaller Kakao zoom values show the area around the vehicle in more detail.
+private const val HOME_MAP_ZOOM = 0.5f
+private const val GUIDANCE_MAP_TILT = 25f
+
 /** Foreground owner: one Pleos fix stream feeds the embedded Kakao map and guidance engine. */
 class GildongiNavigation(
     private val context: Context,
@@ -37,6 +41,8 @@ class GildongiNavigation(
         context,
         BuildConfig.KAKAO_NATIVE_APP_KEY,
         BuildConfig.VERSION_NAME,
+        HOME_MAP_ZOOM,
+        GUIDANCE_MAP_TILT,
         { navigation ->
             mutableState.value = mutableState.value.copy(navigation = navigation)
             onNavigation(navigation, hasPlatformPermission())

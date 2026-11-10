@@ -96,6 +96,7 @@ class OpenSourceNoticesTest {
         compose.onNodeWithText(compose.activity.getString(R.string.close_notice)).performClick()
         compose.onAllNodes(isDialog()).assertCountEquals(0)
         compose.onNodeWithTag("home-screen").assertIsDisplayed()
+        compose.onNodeWithTag("home-options").performClick()
         compose.onNodeWithTag("about-button").performClick()
         compose.onNodeWithTag("about-intro").assertIsDisplayed()
         compose.onAllNodes(isDialog()).assertCountEquals(1)
@@ -163,6 +164,7 @@ class OpenSourceNoticesTest {
         compose.waitUntil(timeoutMillis = 10_000) {
             compose.onAllNodesWithTag("home-screen").fetchSemanticsNodes().isNotEmpty()
         }
+        compose.onNodeWithTag("home-options").performClick()
         compose.onNodeWithTag("about-button").performClick()
         compose.waitUntil(timeoutMillis = 10_000) {
             compose.onAllNodesWithTag("about-dialog").fetchSemanticsNodes().isNotEmpty()

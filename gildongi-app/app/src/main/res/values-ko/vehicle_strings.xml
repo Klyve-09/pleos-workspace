@@ -1,26 +1,26 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="vehicle_parked">정차 · 차량 정보를 확인했어요</string>
+    <string name="vehicle_parked">정차</string>
     <string name="vehicle_moving">주행 중</string>
     <string name="vehicle_signal_wait">신호 대기</string>
     <string name="vehicle_restricted">차량 화면 사용 제한</string>
-    <string name="vehicle_unknown">차량 상태를 확인하고 있어요</string>
-    <string name="vehicle_metrics">전기 잔량 %1$s · 연료 잔량 %2$s · 주행 가능 거리 %3$s</string>
-    <string name="vehicle_kilometers">%1$.1f km</string>
+    <string name="vehicle_unknown">차량 확인 중</string>
+    <string name="vehicle_kilometers">%1$.0f km</string>
     <string name="vehicle_percent">%1$d%%</string>
-    <string name="vehicle_no_data">확인 불가</string>
     <string name="vehicle_permission">차량 정보 접근 허용</string>
-    <string name="vehicle_cards_restricted">추천 카드는 차량 상태가 확인된 정차 중에 표시해요.</string>
+    <string name="vehicle_cards_restricted">추천 · 정차 시</string>
     <string name="vehicle_read">차량 정보 읽기</string>
-    <string name="voice_stop">중지</string>
-    <string name="voice_preparing">음성을 준비하고 있어요</string>
-    <string name="voice_playing">읽고 있어요</string>
-    <string name="voice_complete">읽기를 마쳤어요</string>
-    <string name="voice_error">음성을 사용할 수 없어요. 다시 시도해 주세요.</string>
-    <string name="voice_idle">선택한 차량 정보를 음성으로 들을 수 있어요.</string>
+    <string name="voice_stop">음성 중지</string>
+    <string name="voice_preparing">음성 준비 중</string>
+    <string name="voice_playing">안내 중</string>
+    <string name="voice_complete">음성 완료</string>
+    <string name="voice_error">음성 오류</string>
     <string name="vehicle_read_intro">현재 차량 정보입니다.</string>
     <string name="vehicle_read_battery">전기 잔량은 %1$d 퍼센트입니다.</string>
     <string name="vehicle_read_fuel">연료 잔량은 %1$d 퍼센트입니다.</string>
     <string name="vehicle_read_range">주행 가능 거리는 %1$.1f 킬로미터입니다.</string>
     <string name="vehicle_read_unavailable">현재 잔량과 주행 가능 거리를 확인할 수 없습니다.</string>
+    <string name="vehicle_battery">배터리</string>
+    <string name="vehicle_fuel">연료</string>
+    <string name="vehicle_range">주행 가능</string>
 </resources>

@@ -4,6 +4,7 @@ import argparse
 import json
 import os
 from pathlib import Path
+import shlex
 import shutil
 import subprocess
 import threading
@@ -14,6 +15,9 @@ import xml.etree.ElementTree as ET
 ROOT = Path(__file__).resolve().parents[1]
 PACKAGE = 'dev.klyves.pleos.gildongi'
 RUNNER = PACKAGE + '.test/androidx.test.runner.AndroidJUnitRunner'
+JOURNEY = '군산으로 여행 중'
+RECENT_JOURNEY = 'files/recent-journey.json'
+CONSOLE_SESSION = '/browser/session?client=gildongi-sdk-verification'
 
 
 def console(path, method='GET'):
@@ -41,7 +45,7 @@ class Verification:
     def publish(self):
         while not self.stop.is_set():
             try:
-                console('/browser/session?client=gildongi-sdk-verification', 'POST')
+                console(CONSOLE_SESSION, 'POST')
                 console('/vehicle/controls?speed=' + str(self.desired_speed), 'PUT')
             except Exception:
                 pass
@@ -63,16 +67,27 @@ class Verification:
         self.results.append({'test': name, 'arguments': arguments, 'passed': True})
 
     def ui(self, name, expected):
-        self.adb('shell', 'am', 'start', '--user', self.user, '-n', PACKAGE + '/.MainActivity')
-        time.sleep(1.5)
-        self.adb('shell', 'uiautomator', 'dump', '/sdcard/gildongi-sdk-ui.xml')
-        xml = self.adb('shell', 'cat', '/sdcard/gildongi-sdk-ui.xml')
+        parked_actions = {'더보기', '추천 받기', '추천 옵션'}
+        required = {JOURNEY, expected, '62%', '286 km'}
+        hidden = {'차량 정보 읽기', '카페', '주차장'}
+        if name == 'parked':
+            required.update(parked_actions)
+        else:
+            required.add('추천 · 정차 시')
+            hidden.update(parked_actions | {'목적지 선택', '안내 옵션'})
+        self.adb('shell', 'am', 'start', '-W', '--user', self.user, '-n', PACKAGE + '/.MainActivity',
+                 '-a', PACKAGE + '.OPEN_JOURNEY_CONTEXT', '--es', 'situationText', shlex.quote(JOURNEY))
+        deadline = time.monotonic() + 15
+        while True:
+            self.adb('shell', 'uiautomator', 'dump', '/sdcard/gildongi-sdk-ui.xml')
+            xml = self.adb('shell', 'cat', '/sdcard/gildongi-sdk-ui.xml')
+            texts = {node.get('text', '') for node in ET.fromstring(xml).iter('node')}
+            missing, unexpected = required - texts, hidden & texts
+            if (not missing and not unexpected) or time.monotonic() >= deadline:
+                break
         (self.output / (name + '.xml')).write_text(xml)
-        texts = [node.get('text', '') for node in ET.fromstring(xml).iter('node')]
-        if not any(expected in text for text in texts):
-            raise AssertionError(f'{name}: expected {expected}, received {texts}')
-        if name != 'parked' and any(text in ('다음 추천', '저장', '저장됨') for text in texts):
-            raise AssertionError(name + ': recommendation actions remained visible')
+        if missing or unexpected:
+            raise AssertionError(f'{name}: missing {missing}, unexpected {unexpected}')
         image = subprocess.check_output([self.adb_path, '-s', self.serial, 'exec-out', 'screencap', '-p'])
         (self.output / (name + '.png')).write_bytes(image)
         self.results.append({'test': 'ui-' + name, 'passed': True})
@@ -85,8 +100,17 @@ class Verification:
         # A cold-boot console may not have received a selected gear yet. In that
         # test-only case, finish in Park rather than leaving the Reverse fixture active.
         restore_gear = original_gear or 'Park'
+        # A Gleo request updates the latest journey. Preserve the emulator user's original record.
+        self.adb('shell', 'am', 'force-stop', '--user', self.user, PACKAGE)
+        app_shell = ['shell', 'run-as', PACKAGE, '--user', self.user]
+        backup = self.adb(*app_shell, 'sh', '-c', shlex.quote(
+            f'if [ -f {RECENT_JOURNEY} ]; then '
+            'backup=$(mktemp files/.sdk-journey-XXXXXX) && '
+            f'cp {RECENT_JOURNEY} "$backup" && printf "%s" "$backup"; fi',
+        )).strip()
         self.thread.start()
         try:
+            console(CONSOLE_SESSION, 'POST')
             self.desired_speed = 0
             console('/vehicle/gear?gear=Park', 'PUT')
             console('/vehicle/odometer?remaining_range_m=286000', 'PUT')
@@ -110,11 +134,18 @@ class Verification:
         finally:
             self.stop.set()
             self.thread.join(timeout=12)
+            self.adb('shell', 'am', 'force-stop', '--user', self.user, PACKAGE)
+            if backup:
+                self.adb(*app_shell, 'mv', backup, RECENT_JOURNEY)
+            else:
+                self.adb(*app_shell, 'rm', '-f', RECENT_JOURNEY)
+            console(CONSOLE_SESSION, 'POST')
             console('/vehicle/controls?speed=0', 'PUT')
             console('/vehicle/gear?gear=' + restore_gear, 'PUT')
             console('/vehicle/odometer?remaining_range_m=' + str(initial['odometer']['remaining_range_m']), 'PUT')
             console('/vehicle/ev-battery?field=soc&value=' + str(initial['ev_battery']['state_of_charge']), 'PUT')
             console('/vehicle/controls?speed=' + str(initial['controls']['speed_kph']), 'PUT')
+            console(CONSOLE_SESSION + '&closing=1', 'POST')
             self.adb('shell', 'rm', '-f', '/sdcard/gildongi-sdk-ui.xml')
             (self.output / 'results.json').write_text(json.dumps(self.results, ensure_ascii=False, indent=2))
             (self.output / 'console-after.json').write_text(json.dumps(console('/vehicle/state'), indent=2))

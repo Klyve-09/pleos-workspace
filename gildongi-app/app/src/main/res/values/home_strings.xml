@@ -1,8 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="home_current_situation">Current journey</string>
     <string name="home_journey_context_note">Destination and route information are not available yet.</string>
-    <string name="home_no_context_recommendations">There are no recommendations for this journey yet.</string>
     <string name="home_preview">Recommendation preview</string>
     <string name="home_about">About Gildongi App</string>
     <string name="home_journey_label">YOUR JOURNEY</string>
@@ -43,4 +41,5 @@
     <string name="home_saved">Saved</string>
     <string name="home_next">Next</string>
     <string name="home_card_position">%1$d / %2$d</string>
+    <string name="home_options">More</string>
 </resources>

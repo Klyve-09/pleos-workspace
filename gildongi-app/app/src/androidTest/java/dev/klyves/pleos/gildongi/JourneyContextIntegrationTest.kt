@@ -5,10 +5,17 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.os.Build
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModelProvider
@@ -104,7 +111,13 @@ class JourneyContextIntegrationTest {
         assertEquals("강릉으로 가는중", data(result).getString("situationText"))
         assertEquals("context_received", data(result).getString("recommendationState"))
         assertContext("강릉으로 가는중")
-        compose.onNodeWithTag("recommendation-card").assertDoesNotExist()
+        compose.onAllNodesWithText("강릉으로 가는중").assertCountEquals(1)
+        compose.onNodeWithText(context.getString(R.string.app_name)).assertDoesNotExist()
+        compose.onNode(
+            hasText(context.getString(R.string.recommendation_voice_hint)) and
+                hasAnyAncestor(hasTestTag("journey-context-panel")),
+        ).assertExists()
+        compose.onNodeWithTag("recommendation-result").assertDoesNotExist()
     }
 
     @Test
@@ -125,6 +138,7 @@ class JourneyContextIntegrationTest {
         assertEquals(2L, data(updated).getLong("contextRevision"))
         assertContext("출근중")
 
+        compose.onNodeWithTag("home-options").performClick()
         compose.onNodeWithTag("about-button").performClick()
         context.startActivity(
             Intent(context.packageName + "." + JourneyGleoAction.FUNCTION)
@@ -167,7 +181,7 @@ class JourneyContextIntegrationTest {
         compose.waitUntil(timeoutMillis = 10_000) {
             compose.onAllNodesWithTag("journey-title").fetchSemanticsNodes().isNotEmpty()
         }
-        compose.onNodeWithTag("recommendation-context").assertDoesNotExist()
+        compose.onNodeWithTag("recommendation-search-CONTEXTUAL").assertDoesNotExist()
         closeScenario()
         scenario = launch(
             Intent(JourneyGleoAction.FUNCTION).setPackage(context.packageName)
@@ -175,7 +189,7 @@ class JourneyContextIntegrationTest {
         )
         callback("fail")
         compose.waitForIdle()
-        compose.onNodeWithTag("recommendation-context").assertDoesNotExist()
+        compose.onNodeWithTag("recommendation-search-CONTEXTUAL").assertDoesNotExist()
         closeScenario()
         scenario = launch(
             Intent(JourneyGleoAction.FUNCTION).setPackage(context.packageName)
@@ -211,9 +225,12 @@ class JourneyContextIntegrationTest {
     fun iconWithoutARecordWaitsWithOnePromptAndNoInventedRecommendation() {
         scenario = launch(launcherIntent())
         waitForPhase(R.string.entry_waiting)
+        compose.onNodeWithTag("app-title").assertIsDisplayed()
+            .assertTextEquals(context.getString(R.string.app_name))
         compose.onNodeWithTag("entry-voice-help").assertExists()
         compose.onNodeWithTag("recommendation-card").assertDoesNotExist()
-        compose.onNodeWithTag("recommendation-context").assertDoesNotExist()
+        compose.onNodeWithTag("recommendation-result").assertDoesNotExist()
+        compose.onNodeWithTag("recommendation-search-CONTEXTUAL").assertDoesNotExist()
         assertNull(callbacks.poll(300, TimeUnit.MILLISECONDS))
         scenario!!.recreate()
         waitForPhase(R.string.entry_waiting)
@@ -230,8 +247,10 @@ class JourneyContextIntegrationTest {
         val previous = seedRecord()
         scenario = launch(launcherIntent())
         waitForPhase(R.string.entry_confirming)
-        compose.onNodeWithTag("entry-last-updated").assertExists()
-        compose.onNodeWithTag("recommendation-context").assertDoesNotExist()
+        compose.onNode(
+            hasTestTag("entry-voice-help") and hasAnyAncestor(hasTestTag("map-info-overlay")),
+        ).assertIsDisplayed()
+        compose.onNodeWithTag("recommendation-search-CONTEXTUAL").assertDoesNotExist()
         context.startActivity(continueIntent())
         val result = callback("success", JourneyGleoAction.CONTINUE_FUNCTION)
         assertContext(previous.situationText)
@@ -278,7 +297,7 @@ class JourneyContextIntegrationTest {
         val result = callback("asking", JourneyGleoAction.RECOMMEND_FUNCTION)
         assertEquals(0, JSONArray(result.getString("data")).length())
         waitForPhase(R.string.entry_confirming)
-        compose.onNodeWithTag("recommendation-context").assertDoesNotExist()
+        compose.onNodeWithTag("recommendation-search-CONTEXTUAL").assertDoesNotExist()
         assertEquals(previous, readRecord())
         scenario!!.recreate()
         waitForPhase(R.string.entry_confirming)
@@ -294,6 +313,7 @@ class JourneyContextIntegrationTest {
         callback("success")
         assertContext("군산으로 여행 중")
         assertTrue(readRecord()?.id != previous.id)
+        compose.onNodeWithTag("home-options").performClick()
         compose.onNodeWithTag("end-journey").performClick()
         waitForPhase(R.string.entry_waiting)
         awaitRecord { it?.ended == true }
@@ -322,7 +342,7 @@ class JourneyContextIntegrationTest {
             }
             scenario = launch(launcherIntent())
             waitForPhase(R.string.entry_waiting)
-            compose.onNodeWithTag("recommendation-context").assertDoesNotExist()
+            compose.onNodeWithTag("recommendation-search-CONTEXTUAL").assertDoesNotExist()
             closeScenario()
         }
     }
@@ -404,11 +424,12 @@ class JourneyContextIntegrationTest {
         JSONArray(callback.getString("data")).getJSONObject(0)
 
     private fun assertContext(text: String) {
+        val title = hasTestTag("journey-title") and hasAnyAncestor(hasTestTag("home-header"))
         compose.waitUntil(timeoutMillis = 10_000) {
-            compose.onAllNodesWithTag("journey-title").fetchSemanticsNodes().isNotEmpty()
+            compose.onAllNodes(title and hasText(text)).fetchSemanticsNodes().isNotEmpty()
         }
-        compose.onNodeWithTag("journey-title").assertTextEquals(text)
-        compose.onNodeWithTag("recommendation-context").assertTextEquals(text)
+        compose.onNode(title).assertTextEquals(text)
+        compose.onNodeWithTag("recommendation-search-CONTEXTUAL").assertExists()
         awaitRecord { it?.situationText == text }
         scenario!!.onActivity {
             assertEquals(
