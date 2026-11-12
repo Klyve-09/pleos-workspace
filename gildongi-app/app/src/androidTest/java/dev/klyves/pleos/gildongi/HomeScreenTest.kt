@@ -27,6 +27,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import dev.klyves.pleos.designsystem.theme.AstaSans
 import dev.klyves.pleos.gildongi.data.journey.FileRecentJourneyStore
 import dev.klyves.pleos.gildongi.input.gleo.JourneyGleoAction
+import kotlin.math.abs
 import kotlin.math.roundToInt
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -47,7 +48,7 @@ class HomeScreenTest {
         hasAnyAncestor(hasTestTag("home-header"))
 
     @Test
-    fun parkedActiveJourneyShowsVehicleStatusAndSmallerRecommendationPanel() = withActiveJourney {
+    fun parkedHomeEmphasizesRecommendationsWithTallerMap() = withActiveJourney {
         val title = compose.onNode(titleInHeader)
         val status = compose.onNode(
             hasTestTag("vehicle-status") and hasAnyAncestor(hasTestTag("home-header")),
@@ -69,24 +70,43 @@ class HomeScreenTest {
 
         val journey = compose.onNodeWithTag("journey-context-panel")
             .assertIsDisplayed().getUnclippedBoundsInRoot()
-        val recommendations = compose.onNodeWithTag("recommendation-panel")
+        val recommendations = compose.onNodeWithTag("home-recommendations")
             .assertIsDisplayed().getUnclippedBoundsInRoot()
         assertTrue(
             "Recommendation panel must sit to the right of the map panel",
             recommendations.left > journey.right,
         )
         assertTrue(
-            "Recommendation panel must be narrower than the map panel",
-            recommendations.right - recommendations.left < journey.right - journey.left,
+            "Map and recommendation widths must have a 4:6 ratio",
+            abs(
+                (journey.right - journey.left) / (recommendations.right - recommendations.left) -
+                    4f / 6f,
+            ) < .02f,
         )
         assertTrue(
-            "Recommendation panel must be inset vertically",
-            recommendations.top > journey.top && recommendations.bottom < journey.bottom,
+            "The map panel must use 80% of the recommendation column height",
+            abs((journey.bottom - journey.top) / (recommendations.bottom - recommendations.top) - .8f) <
+                .02f,
         )
+        val vehicle = compose.onNodeWithTag("vehicle-guidance-panel")
+            .assertIsDisplayed().getUnclippedBoundsInRoot()
+        val places = compose.onNodeWithTag("recommendation-panel")
+            .assertIsDisplayed().getUnclippedBoundsInRoot()
+        assertTrue(
+            "Vehicle guidance must sit above Agent recommendations",
+            vehicle.bottom < places.top,
+        )
+        assertTrue(
+            "Vehicle and Agent heights must have a 3:7 ratio",
+            abs((vehicle.bottom - vehicle.top) / (places.bottom - places.top) - 3f / 7f) < .02f,
+        )
+        assertEquals(recommendations.top.value, vehicle.top.value, 1f)
+        assertEquals(recommendations.bottom.value, places.bottom.value, 1f)
         compose.onNodeWithTag("recommendation-search-CONTEXTUAL")
             .assertIsDisplayed().assertHeightIsAtLeast(100.dp)
         compose.onNodeWithTag("recommendation-search-CAFE").assertDoesNotExist()
         compose.onNodeWithTag("read-vehicle").assertDoesNotExist()
+        capture("home-recommendation-layout-wide.png")
     }
 
     @Test
@@ -107,19 +127,22 @@ class HomeScreenTest {
             ).assertIsDisplayed().getUnclippedBoundsInRoot()
             assertTrue("The status must sit below the compact header", status.top >= header.bottom)
             compose.onNode(titleInHeader).assertIsDisplayed()
-            val journey = compose.onNodeWithTag("journey-context-panel")
+            val vehicle = compose.onNodeWithTag("vehicle-guidance-panel")
                 .assertIsDisplayed().getUnclippedBoundsInRoot()
+            val journey = compose.onNodeWithTag("journey-context-panel")
+                .getUnclippedBoundsInRoot()
             val recommendations = compose.onNodeWithTag(
                 "recommendation-panel",
             ).getUnclippedBoundsInRoot()
             assertTrue(
-                "The panels must stack in the compact home",
-                recommendations.top > journey.bottom,
+                "Compact home must keep vehicle guidance and Agent recommendations before the map",
+                vehicle.bottom < recommendations.top && recommendations.bottom < journey.top,
             )
             compose.onNodeWithTag(
                 "recommendation-search-CONTEXTUAL",
             ).performScrollTo().assertIsDisplayed()
             compose.onNodeWithTag("recommendation-search-CAFE").assertDoesNotExist()
+            capture("home-recommendation-layout-compact.png")
             compose.onNodeWithTag(
                 "recommendation-options",
             ).performScrollTo().assertIsDisplayed().performClick()
@@ -171,6 +194,15 @@ class HomeScreenTest {
                 compose.onAllNodes(isDialog()).fetchSemanticsNodes().isEmpty()
         }
         compose.onNode(titleInHeader).assertIsDisplayed().assertTextEquals(journeyText)
+    }
+
+    private fun capture(name: String) {
+        if (InstrumentationRegistry.getArguments().getString("layoutScreenshots") != "true") return
+        val screen = instrumentation.uiAutomation.takeScreenshot()
+        context.cacheDir.resolve(name).outputStream().use {
+            screen.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it)
+        }
+        screen.recycle()
     }
 
     private fun openAbout() {

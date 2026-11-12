@@ -1,5 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="home_vehicle_guidance">차량 기반 안내</string>
+    <string name="home_vehicle_check">출발 전 잔량과 주행 가능 거리를 확인하세요.</string>
+    <string name="home_vehicle_waiting">잔량·주행 가능 거리 수신 대기 중</string>
     <string name="home_journey_context_note">목적지와 경로 정보는 아직 확인되지 않았어요.</string>
     <string name="home_preview">추천 미리보기</string>
     <string name="home_about">길동이앱 소개</string>

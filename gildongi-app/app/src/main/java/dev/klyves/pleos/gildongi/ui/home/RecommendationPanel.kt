@@ -1,7 +1,6 @@
 package dev.klyves.pleos.gildongi.ui.home
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -22,10 +21,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.klyves.pleos.designsystem.components.actions.PleosButton
@@ -71,7 +70,7 @@ internal fun RecommendationPanel(
             expanded = expanded,
         )
     } else {
-        LiveRecommendationPanel(modifier, expanded = false) {
+        LiveRecommendationPanel(modifier, expanded = expanded) {
             Text(
                 stringResource(R.string.recommendation_heading),
                 style = MaterialTheme.typography.titleMedium,
@@ -96,6 +95,7 @@ private fun ReceivedRecommendationContext(
         Text(
             stringResource(R.string.recommendation_heading),
             style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier.semantics { heading() },
         )
         if (recommendations == null) {
             Text(
@@ -140,14 +140,6 @@ private fun LiveRecommendationPanel(
     ) {
         Column(
             modifier = Modifier
-                .background(
-                    Brush.verticalGradient(
-                        listOf(
-                            lerp(colors.surface, colors.informativeActive, .09f),
-                            colors.surface,
-                        ),
-                    ),
-                )
                 .then(if (expanded) Modifier.verticalScroll(rememberScrollState()) else Modifier)
                 .padding(28.dp),
             verticalArrangement = Arrangement.spacedBy(20.dp),
@@ -209,6 +201,12 @@ private fun RecommendationChoices(
     val current = result.current?.takeIf { it.session.revision == entryRevision }
     if (current != null) {
         key(current.id) { GildongiResultCard(current, result, onAction) }
+    } else if (result.status == RecommendationStatus.IDLE) {
+        Text(
+            stringResource(R.string.recommendation_empty_hint),
+            style = MaterialTheme.typography.bodyMedium,
+            color = PleosTheme.colors.onSurfaceVariant,
+        )
     }
     val status = when (result.status) {
         RecommendationStatus.IDLE, RecommendationStatus.SELECTED -> null

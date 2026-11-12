@@ -47,7 +47,7 @@ import dev.klyves.pleos.gildongi.R
 import dev.klyves.pleos.gildongi.context.journey.JourneyEntryPhase
 import dev.klyves.pleos.gildongi.output.policy.VehiclePresentation
 
-/** Figma's two-pane composition, with independently replaceable journey and recommendation UI. */
+/** Recommendation-first home: taller map (40%), vehicle guidance and Agent results (60%). */
 @Composable
 fun HomeScreen(
     state: HomeUiState,
@@ -121,9 +121,10 @@ fun HomeScreen(
             if (twoPane) {
                 Row(
                     modifier = Modifier.weight(1f).fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
                     JourneyContextPanel(
-                        Modifier.weight(.63f).fillMaxHeight(),
+                        Modifier.weight(.4f).fillMaxHeight(.8f),
                         expanded = true,
                         entry = state.entry,
                         interactionAllowed = true,
@@ -132,18 +133,19 @@ fun HomeScreen(
                         vertical = true,
                         modifier = Modifier.width(PleosSpacing.section).fillMaxHeight(),
                     )
-                    val card = Modifier.weight(.37f).align(Alignment.CenterVertically)
-                    RecommendationPanel(
-                        state = state,
-                        onNext = onNextRecommendation,
-                        onSave = onSaveRecommendation,
-                        modifier = if (state.recommendationContext != null || state.preview) {
-                            card.fillMaxHeight(.82f)
-                        } else {
-                            card
-                        },
-                        expanded = true,
-                    )
+                    Column(
+                        Modifier.weight(.6f).fillMaxHeight().testTag("home-recommendations"),
+                        verticalArrangement = Arrangement.spacedBy(PleosSpacing.paragraph),
+                    ) {
+                        VehicleGuidancePanel(state.services, Modifier.weight(.3f), expanded = true)
+                        RecommendationPanel(
+                            state = state,
+                            onNext = onNextRecommendation,
+                            onSave = onSaveRecommendation,
+                            modifier = Modifier.weight(.7f).fillMaxWidth(),
+                            expanded = true,
+                        )
+                    }
                 }
             } else {
                 Column(
@@ -151,22 +153,30 @@ fun HomeScreen(
                         1f,
                     ).fillMaxWidth().verticalScroll(rememberScrollState()),
                 ) {
+                    Column(verticalArrangement = Arrangement.spacedBy(PleosSpacing.paragraph)) {
+                        VehicleGuidancePanel(
+                            state.services,
+                            Modifier.fillMaxWidth(),
+                            expanded = false,
+                        )
+                        RecommendationPanel(
+                            state,
+                            onNextRecommendation,
+                            onSaveRecommendation,
+                            Modifier.fillMaxWidth(),
+                            expanded = false,
+                        )
+                    }
+                    HomeFilmStrip(
+                        vertical = false,
+                        modifier = Modifier.fillMaxWidth().height(PleosSpacing.section),
+                    )
                     JourneyContextPanel(
                         Modifier.fillMaxWidth(),
                         expanded = false,
                         entry = state.entry,
                         interactionAllowed = true,
-                    )
-                    HomeFilmStrip(
-                        vertical = false,
-                        modifier = Modifier.fillMaxWidth().height(PleosSpacing.section),
-                    )
-                    RecommendationPanel(
-                        state,
-                        onNextRecommendation,
-                        onSaveRecommendation,
-                        Modifier.fillMaxWidth(),
-                        expanded = false,
+                        mapAspectRatio = .75f,
                     )
                 }
             }

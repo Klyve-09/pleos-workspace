@@ -68,12 +68,16 @@ fun PleosButton(
     val pressed by source.collectIsPressedAsState()
     val active = enabled && !loading
     val background = when {
-        !enabled -> colors.neutral
+        !enabled -> if (style == PleosButtonStyle.Filled) colors.buttonFilledDisabled else colors.buttonBasicDisabled
         style == PleosButtonStyle.Filled -> if (pressed) colors.buttonFilledPressed else colors.primary
         pressed -> colors.buttonBasicPressed
         else -> colors.buttonBasic
     }
-    val foreground = if (style == PleosButtonStyle.Filled && enabled) colors.onPrimary else colors.onNeutral
+    val foreground = when {
+        !enabled -> colors.onSurfaceDisabled
+        style == PleosButtonStyle.Filled -> colors.onPrimary
+        else -> colors.onNeutral
+    }
     Button(
         onClick = onClick,
         modifier = modifier.heightIn(min = size.minimumHeight).semantics {
@@ -87,9 +91,9 @@ fun PleosButton(
         colors = ButtonDefaults.buttonColors(
             containerColor = background,
             contentColor = foreground,
-            // Loading keeps its hierarchy; disabled text uses the guide alpha pattern.
+            // Loading keeps its enabled palette; disabled uses the guide's state-specific tokens.
             disabledContainerColor = background,
-            disabledContentColor = if (loading) foreground else foreground.copy(alpha = .32f),
+            disabledContentColor = foreground,
         ),
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {

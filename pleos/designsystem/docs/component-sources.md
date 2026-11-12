@@ -29,6 +29,8 @@
 
 ## 아직 확인하지 않은 부분과 샘플 선택
 
+2026-11-13 보완: 공통 `PleosButton`의 비활성 배경을 일괄 `neutral` 대신 공식 Button 표의 Basic/Filled 전용 토큰으로 연결했다. 비활성 전경은 공통 32% 글자색 토큰을 사용한다. 토큰명·알파와 가이드 내부 불일치의 해석은 [디자인 토큰](design-tokens.md)을 따른다. 앱의 Agent 추천 패널은 별도 녹색 혼합을 제거하고 `surface_basic` 표면색을 사용한다.
+
 - 실제 Figma 파일의 특정 node, variable binding, component variants와의 일치 여부는 검증하지 않았습니다.
 - 모든 컴포넌트의 dark mode, 정확한 corner smoothing, shadow blur/spread/offset, 애니메이션 시간과 easing은 전부 재현했다고 보장하지 않습니다.
 - Material 3 기반 switch/slider 등 어댑터와 앱용 패널은 테마 재사용 예시입니다. 해당 요소를 공식 Pleos 컴포넌트의 정확한 구현이라고 해석하면 안 됩니다.

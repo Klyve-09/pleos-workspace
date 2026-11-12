@@ -28,7 +28,6 @@ import dev.klyves.pleos.vehicle.VehicleSignal
 
 @Composable
 internal fun VehicleStatusPanel(state: GildongiServiceState, modifier: Modifier) {
-    val vehicle = state.vehicle
     FlowRow(
         modifier.testTag("vehicle-status"),
         horizontalArrangement = Arrangement.spacedBy(28.dp),
@@ -48,25 +47,31 @@ internal fun VehicleStatusPanel(state: GildongiServiceState, modifier: Modifier)
             style = MaterialTheme.typography.titleMedium,
             modifier = Modifier.testTag("vehicle-scene"),
         )
-        vehicle.batteryPercent.availableValue()?.let {
-            VehicleMetric(
-                R.string.vehicle_battery,
-                stringResource(R.string.vehicle_percent, it),
-                glyph = HomeGlyphType.Battery,
-            )
-        }
-        vehicle.fuelPercent.availableValue()?.let {
-            VehicleMetric(R.string.vehicle_fuel, stringResource(R.string.vehicle_percent, it))
-        }
-        vehicle.rangeMeters.availableValue()?.let {
-            VehicleMetric(
-                R.string.vehicle_range,
-                stringResource(
-                    R.string.vehicle_kilometers,
-                    it / 1000f,
-                ),
-            )
-        }
+        VehicleEnergyMetrics(state)
+    }
+}
+
+@Composable
+internal fun VehicleEnergyMetrics(state: GildongiServiceState) {
+    val vehicle = state.vehicle
+    vehicle.batteryPercent.availableValue()?.let {
+        VehicleMetric(
+            R.string.vehicle_battery,
+            stringResource(R.string.vehicle_percent, it),
+            glyph = HomeGlyphType.Battery,
+        )
+    }
+    vehicle.fuelPercent.availableValue()?.let {
+        VehicleMetric(R.string.vehicle_fuel, stringResource(R.string.vehicle_percent, it))
+    }
+    vehicle.rangeMeters.availableValue()?.let {
+        VehicleMetric(
+            R.string.vehicle_range,
+            stringResource(
+                R.string.vehicle_kilometers,
+                it / 1000f,
+            ),
+        )
     }
 }
 

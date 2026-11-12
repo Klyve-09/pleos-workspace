@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -65,6 +66,7 @@ internal fun ColumnScope.JourneyNavigationPanel(
     interactionAllowed: Boolean,
     journeyDetails: (@Composable () -> Unit)?,
     @StringRes journeyWarning: Int?,
+    mapAspectRatio: Float? = null,
 ) {
     val owner = LocalGildongiNavigation.current
     if (owner == null) {
@@ -118,10 +120,10 @@ internal fun ColumnScope.JourneyNavigationPanel(
         (status != R.string.navigation_guiding || !hasProgress)
     val showMarkerError = interactionAllowed && navigation.markerError
     val details = journeyDetails.takeUnless { guiding }
-    val mapSize = if (expanded) {
-        Modifier.weight(1f).heightIn(min = 180.dp)
-    } else {
-        Modifier.height(520.dp * maxOf(1f, LocalDensity.current.fontScale))
+    val mapSize = when {
+        mapAspectRatio != null -> Modifier.fillMaxWidth().aspectRatio(mapAspectRatio)
+        expanded -> Modifier.weight(1f).heightIn(min = 180.dp)
+        else -> Modifier.height(520.dp * maxOf(1f, LocalDensity.current.fontScale))
     }
     Box(
         mapSize.fillMaxWidth()
@@ -171,7 +173,8 @@ internal fun ColumnScope.JourneyNavigationPanel(
                         shadowElevation = 4.dp,
                     ) {
                         Column(
-                            Modifier.padding(horizontal = 24.dp, vertical = 16.dp),
+                            Modifier.verticalScroll(rememberScrollState())
+                                .padding(horizontal = 24.dp, vertical = 16.dp),
                             verticalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
                             if (showStatus) {

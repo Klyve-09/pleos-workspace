@@ -27,6 +27,7 @@ internal fun JourneyContextPanel(
     expanded: Boolean,
     entry: JourneyEntryState = JourneyEntryState(),
     interactionAllowed: Boolean = false,
+    mapAspectRatio: Float? = null,
 ) {
     val active = entry.phase == JourneyEntryPhase.ACTIVE
     val recommendations = LocalGildongiRecommendations.current
@@ -57,6 +58,7 @@ internal fun JourneyContextPanel(
                 null
             },
             journeyWarning = warning,
+            mapAspectRatio = mapAspectRatio,
         )
     }
 }

@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="recommendation_heading">추천</string>
+    <string name="recommendation_heading">Agent 추천</string>
+    <string name="recommendation_empty_hint">현재 위치와 이동 상황에 맞는 들를 곳을 찾아보세요.</string>
     <string name="recommendation_waiting">이동 상황 대기 중</string>
     <string name="recommendation_voice_hint">“글레오, 길동이 앱으로 추천해줘”</string>
     <string name="recommendation_contextual">추천 받기</string>

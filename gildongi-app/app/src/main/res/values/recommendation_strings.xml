@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="recommendation_heading">Recommendations</string>
+    <string name="recommendation_heading">Agent recommendations</string>
+    <string name="recommendation_empty_hint">Find places to stop based on your location and journey.</string>
     <string name="recommendation_waiting">Waiting for a journey</string>
     <string name="recommendation_voice_hint">“Gleo, ask Gildongi for a recommendation.”</string>
     <string name="recommendation_contextual">Find a place</string>

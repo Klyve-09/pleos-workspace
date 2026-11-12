@@ -2,23 +2,25 @@ package dev.klyves.pleos.gildongi.ui.cards
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.klyves.pleos.designsystem.components.actions.PleosButton
 import dev.klyves.pleos.designsystem.components.actions.PleosControlSize
+import dev.klyves.pleos.designsystem.theme.PleosSpacing
 import dev.klyves.pleos.designsystem.theme.PleosTheme
 import dev.klyves.pleos.gildongi.R
 import dev.klyves.pleos.gildongi.output.presentation.label
@@ -57,23 +59,22 @@ internal fun RecommendationCardBody(
                 style = MaterialTheme.typography.titleMedium,
                 modifier = Modifier.testTag("recommendation-title"),
             )
-            Text(text.body, style = MaterialTheme.typography.bodyMedium)
-            if (text.source.isNotBlank()) {
-                Text(
-                    text.source,
-                    style = MaterialTheme.typography.labelSmall,
-                )
-            }
-            LocalCardPhoto.current?.takeIf { it.key == text.photo }?.let {
-                RecommendationPhotoImage(it.photo, text.title)
-            }
-            if (text.overview.isNotBlank()) {
-                Text(
-                    text.overview,
-                    style = MaterialTheme.typography.bodyMedium,
-                    maxLines = 4,
-                    overflow = TextOverflow.Ellipsis,
-                )
+            val photo = LocalCardPhoto.current?.takeIf { it.key == text.photo }
+            BoxWithConstraints(Modifier.fillMaxWidth()) {
+                val fontScale = maxOf(1f, LocalDensity.current.fontScale)
+                if (photo != null && maxWidth >= 800.dp * fontScale) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(PleosSpacing.paragraph)) {
+                        Column(Modifier.weight(.4f)) {
+                            RecommendationPhotoImage(photo.photo, text.title)
+                        }
+                        RecommendationDescription(text, Modifier.weight(.6f))
+                    }
+                } else {
+                    Column(verticalArrangement = Arrangement.spacedBy(PleosSpacing.heading)) {
+                        photo?.let { RecommendationPhotoImage(it.photo, text.title) }
+                        RecommendationDescription(text)
+                    }
+                }
             }
             if (text.saved) {
                 Text(
@@ -115,6 +116,24 @@ internal fun RecommendationCardBody(
                     style = MaterialTheme.typography.labelSmall,
                 )
             }
+        }
+    }
+}
+
+@Composable
+private fun RecommendationDescription(text: CardText, modifier: Modifier = Modifier) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(text.body, style = MaterialTheme.typography.bodyMedium)
+        if (text.overview.isNotBlank()) {
+            Text(
+                text.overview,
+                style = MaterialTheme.typography.bodyMedium,
+                maxLines = 4,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        if (text.source.isNotBlank()) {
+            Text(text.source, style = MaterialTheme.typography.labelSmall)
         }
     }
 }

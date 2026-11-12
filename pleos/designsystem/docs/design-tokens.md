@@ -83,7 +83,9 @@
 
 [White Alpha 표](https://document.pleos.ai/assets/images/white-alpha-1a1359524cb98282c87149651de538d8.png)는 `basic_alpha_light_*`를 Light=`#131417`, Dark=`#FFFFFF`로, [Gray Alpha 표](https://document.pleos.ai/assets/images/gray-alpha-0ce361ac45bdc95d66fc57411cf28ae6.png)는 `basic_alpha_dark_*`를 Light=`#FFFFFF`, Dark=`#131417`로 표시한다. 접미사 50/100/200/300/400/500은 각각 알파 5%/10%/20%/30%/40%/50%이다. 의미 표에서 생략된 `basic_` 접두사는 같은 척도로 연결했다.
 
-Basic 버튼의 [Hierarchy SVG](https://document.pleos.ai/assets/images/basic_hierarchy-f5942b136c40fa910ceb0670c5c643e3.svg)와 [State SVG](https://document.pleos.ai/assets/images/basic_state-4ec1963c8af4268285a73d71eae42d18.svg)는 Light 배경에 enabled=`#131417` 5%, pressed=`#131417` 10%를 사용한다. 이 구체적인 컴포넌트 값을 `buttonBasic`/`buttonBasicPressed`와 `neutral`에 적용했다. Dark에서는 흰색 5%/10%로 반전하는 것이 **샘플의 명시적인 적응 결정**이며, 확인된 공식 Dark 수치로 주장하지 않는다. 사용하지 않는 disabled 알파 속성은 색상표에 인쇄된 이름을 그대로 해석해 보존한다.
+Basic 버튼의 [Hierarchy SVG](https://document.pleos.ai/assets/images/basic_hierarchy-f5942b136c40fa910ceb0670c5c643e3.svg)와 [State SVG](https://document.pleos.ai/assets/images/basic_state-4ec1963c8af4268285a73d71eae42d18.svg)는 Light 배경에 enabled=`#131417` 5%, pressed=`#131417` 10%를 사용한다. 이 구체적인 컴포넌트 값을 `buttonBasic`/`buttonBasicPressed`와 `neutral`에 적용했다. Dark에서는 흰색 5%/10%로 반전하는 것이 **샘플의 명시적인 적응 결정**이며, 확인된 공식 Dark 수치로 주장하지 않는다. disabled 알파 속성은 색상표에 인쇄된 이름을 그대로 해석한다.
+
+2026-11-13 보완: `PleosButton`의 비활성 배경은 Basic의 `buttonBasicDisabled`와 Filled의 `buttonFilledDisabled`를 각각 적용한다. 전경은 `onSurfaceDisabled`(기본 글자색의 32%)를 사용한다. 활성 버튼을 로딩 중 잠그는 경우에는 활성 배경·전경과 로더를 유지하며, 호출자가 `enabled=false`로 지정한 경우에는 로딩 여부와 관계없이 비활성 색상을 적용한다.
 
 ## 타이포그래피
 
