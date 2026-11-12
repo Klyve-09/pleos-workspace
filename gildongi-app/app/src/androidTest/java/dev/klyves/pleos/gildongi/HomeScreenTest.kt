@@ -85,7 +85,10 @@ class HomeScreenTest {
         )
         assertTrue(
             "The map panel must use 80% of the recommendation column height",
-            abs((journey.bottom - journey.top) / (recommendations.bottom - recommendations.top) - .8f) <
+            abs(
+                (journey.bottom - journey.top) / (recommendations.bottom - recommendations.top) -
+                    .8f,
+            ) <
                 .02f,
         )
         val vehicle = compose.onNodeWithTag("vehicle-guidance-panel")
@@ -153,6 +156,30 @@ class HomeScreenTest {
         }
 
     @Test
+    fun vehicleAgentUsesCommuteContext() = withActiveJourney("군산으로 출근 중") { scenario ->
+        compose.waitUntil(10_000) {
+            compose.onAllNodesWithTag("vehicle-agent-request").fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onNodeWithTag("vehicle-agent-action").assertDoesNotExist()
+        compose.onNodeWithTag("vehicle-agent-request").performClick()
+        compose.waitUntil(10_000) {
+            compose.onAllNodesWithTag("vehicle-agent-action").fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onNodeWithTag("vehicle-agent-action")
+            .assertIsDisplayed().assertTextEquals(
+                context.getString(R.string.vehicle_advice_commute_destination_title),
+            )
+        compose.onNodeWithTag("vehicle-guidance-message")
+            .assertTextEquals(context.getString(R.string.vehicle_advice_commute_destination_body))
+        capture("vehicle-agent-commute.png")
+        scenario.recreate()
+        compose.waitUntil(10_000) {
+            compose.onAllNodesWithTag("vehicle-agent-request").fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onNodeWithTag("vehicle-agent-action").assertDoesNotExist()
+    }
+
+    @Test
     fun systemBackFromAboutReturnsToTheActiveJourney() = withActiveJourney {
         openAbout()
         instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
@@ -170,16 +197,19 @@ class HomeScreenTest {
         waitForParkedHome()
     }
 
-    private fun withActiveJourney(check: (ActivityScenario<MainActivity>) -> Unit) {
+    private fun withActiveJourney(
+        text: String = journeyText,
+        check: (ActivityScenario<MainActivity>) -> Unit,
+    ) {
         val recentFile = context.filesDir.resolve(FileRecentJourneyStore.FILE_NAME)
         val backup = recentFile.takeIf { it.exists() }?.readBytes()
         try {
             val intent = Intent(context.packageName + "." + JourneyGleoAction.FUNCTION)
                 .setPackage(context.packageName)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                .putExtra("situationText", journeyText)
+                .putExtra("situationText", text)
             ActivityScenario.launch<MainActivity>(intent).use { scenario ->
-                waitForParkedHome()
+                waitForParkedHome(text)
                 check(scenario)
             }
         } finally {
@@ -187,13 +217,13 @@ class HomeScreenTest {
         }
     }
 
-    private fun waitForParkedHome() {
+    private fun waitForParkedHome(text: String = journeyText) {
         compose.waitUntil(timeoutMillis = 10_000) {
             compose.onAllNodesWithTag("home-options").fetchSemanticsNodes().isNotEmpty() &&
                 compose.onAllNodes(titleInHeader).fetchSemanticsNodes().isNotEmpty() &&
                 compose.onAllNodes(isDialog()).fetchSemanticsNodes().isEmpty()
         }
-        compose.onNode(titleInHeader).assertIsDisplayed().assertTextEquals(journeyText)
+        compose.onNode(titleInHeader).assertIsDisplayed().assertTextEquals(text)
     }
 
     private fun capture(name: String) {

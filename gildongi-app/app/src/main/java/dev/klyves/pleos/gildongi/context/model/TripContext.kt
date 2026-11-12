@@ -142,6 +142,7 @@ internal data class TripSnapshot(
     val etaChangeStatus: EtaChangeStatus = EtaChangeStatus.HELD,
     val energyReserveStatus: EnergyReserveStatus = EnergyReserveStatus.HELD,
     val motion: TripMotion = TripMotion.UNKNOWN,
+    val observedDrivingMillis: Long = 0,
 ) {
     val routeProgress: TripRouteProgress?
         get() = navigation.progress.takeIf {

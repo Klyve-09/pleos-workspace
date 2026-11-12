@@ -137,7 +137,7 @@ fun HomeScreen(
                         Modifier.weight(.6f).fillMaxHeight().testTag("home-recommendations"),
                         verticalArrangement = Arrangement.spacedBy(PleosSpacing.paragraph),
                     ) {
-                        VehicleGuidancePanel(state.services, Modifier.weight(.3f), expanded = true)
+                        VehicleGuidancePanel(Modifier.weight(.3f), expanded = true)
                         RecommendationPanel(
                             state = state,
                             onNext = onNextRecommendation,
@@ -155,7 +155,6 @@ fun HomeScreen(
                 ) {
                     Column(verticalArrangement = Arrangement.spacedBy(PleosSpacing.paragraph)) {
                         VehicleGuidancePanel(
-                            state.services,
                             Modifier.fillMaxWidth(),
                             expanded = false,
                         )

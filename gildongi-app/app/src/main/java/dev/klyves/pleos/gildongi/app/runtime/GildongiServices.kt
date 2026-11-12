@@ -46,7 +46,7 @@ internal class GildongiServices(
         mutableState.value = mutableState.value.copy(playback = it)
         if (!it.isBusy) releaseFocus()
     }
-    private val vehicle = VehicleMonitor(context, onVehicleObservation) { snapshot ->
+    private val vehicle = VehicleMonitor(context, true, onVehicleObservation) { snapshot ->
         val presentation = vehiclePresentation(snapshot, SystemClock.elapsedRealtime())
         mutableState.value =
             mutableState.value.copy(vehicle = snapshot, presentation = presentation)

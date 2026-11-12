@@ -21,10 +21,12 @@ import java.util.concurrent.Executors
  */
 class VehicleMonitor(
     context: Context,
+    private val collectAdvice: Boolean,
     private val onObservation: (VehicleSnapshot) -> Unit,
     private val onState: (VehicleSnapshot) -> Unit,
 ) : AutoCloseable {
-    constructor(context: Context, onState: (VehicleSnapshot) -> Unit) : this(context, {}, onState)
+    constructor(context: Context, onState: (VehicleSnapshot) -> Unit) : this(context, false, {}, onState)
+    constructor(context: Context, onObservation: (VehicleSnapshot) -> Unit, onState: (VehicleSnapshot) -> Unit) : this(context, false, onObservation, onState)
 
     private val context = context.applicationContext
     private val handler = Handler(Looper.getMainLooper())
@@ -45,6 +47,7 @@ class VehicleMonitor(
         var sdk: VehicleConnection? = null
         var batteryListener: EvBatteryStateOfChargeListener? = null
         var fuelListener: FuelPercentListener? = null
+        var adviceReader: VehicleAdviceReader? = null
     }
 
     private val freshness = object : Runnable {
@@ -271,6 +274,13 @@ class VehicleMonitor(
             val connection = VehicleConnection(context)
             session.sdk = connection
             connection.initialize()
+            if (collectAdvice) post(session) {
+                session.adviceReader = VehicleAdviceReader(
+                    connection.api,
+                    { action -> enqueue(session, action) },
+                    { advice -> if (current === session && session.active) update(state.copy(advice = advice)) },
+                ).also { it.start() }
+            }
             val battery = connection.api.getEvBattery()
             val fuel = connection.api.getFuel()
             battery.checkEvBatteryStateOfChargeCapabilities(
@@ -354,6 +364,7 @@ class VehicleMonitor(
         val session = current ?: return
         current = null
         session.active = false
+        session.adviceReader?.close()
         handler.removeCallbacks(freshness)
         update(VehicleSnapshot())
         worker.execute {
@@ -389,6 +400,7 @@ class VehicleMonitor(
             previous.rangeMeters.sameReading(value.rangeMeters) &&
             previous.batteryPercent.sameReading(value.batteryPercent) &&
             previous.fuelPercent.sameReading(value.fuelPercent) &&
+            previous.advice.signals.zip(value.advice.signals).all { (a, b) -> a.sameReading(b) } &&
             previous.uxRestrictions.sameReading(value.uxRestrictions)
         ) {
             if (changed) onObservation(value)
@@ -397,7 +409,7 @@ class VehicleMonitor(
         onState(value)
         onObservation(value)
     }
-    private fun <T> VehicleSignal<T>.sameReading(other: VehicleSignal<T>): Boolean = value == other.value && status == other.status
+    private fun VehicleSignal<*>.sameReading(other: VehicleSignal<*>): Boolean = value == other.value && status == other.status
     private fun checkMainThread() {
         check(Looper.myLooper() == Looper.getMainLooper())
     }

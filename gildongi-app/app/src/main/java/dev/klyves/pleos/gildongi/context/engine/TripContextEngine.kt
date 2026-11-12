@@ -39,10 +39,12 @@ internal class TripContextEngine(entry: TripJourney) {
     private var conflictConfirmed = false
     private var vehicleGpsDetector = VehicleGpsDetector()
     private var routeEventDetector = RouteEventDetector()
+    private var drivingTime = ObservedDrivingTime()
 
     fun start(entry: TripJourney, now: TripTime): Long {
         val previous = state.value.snapshot
         if (previous.collecting) return previous.session
+        drivingTime = ObservedDrivingTime()
         val session = previous.session + 1
         val next = TripSnapshot(entry, session, previous.revision + 1, collecting = true)
         val discardedThrough = eventSequence
@@ -71,6 +73,13 @@ internal class TripContextEngine(entry: TripJourney) {
         if (session != before.session || !before.collecting) return
         val journeyChanged =
             input is TripInput.Entry && input.value.context != before.journey.context
+        if (journeyChanged) drivingTime = ObservedDrivingTime()
+        if (input is TripInput.Vehicle) {
+            drivingTime.observe(
+                input.value.speedMetersPerSecond,
+                now.elapsedMillis,
+            )
+        }
         val candidate = when (input) {
             is TripInput.Entry -> if (journeyChanged) {
                 routeFloor = maxOf(routeFloor, before.navigation.routeRevision ?: 0)
@@ -111,7 +120,7 @@ internal class TripContextEngine(entry: TripJourney) {
             TripInput.Tick -> before
         }
         val wasConflictConfirmed = conflictConfirmed
-        val sourceState = evaluate(candidate, now)
+        val sourceState = evaluate(candidate.copy(observedDrivingMillis = drivingTime.millis), now)
         val compared = sourceState.copy(vehicleGps = vehicleGpsDetector.evaluate(sourceState, now))
         val routeAssessment = routeEventDetector.evaluate(compared, conflictConfirmed)
         val evaluated = compared.copy(

@@ -27,22 +27,27 @@ import androidx.lifecycle.viewmodel.CreationExtras
 import androidx.lifecycle.viewmodel.MutableCreationExtras
 import dev.klyves.pleos.gildongi.agent.contract.GildongiRequestSource
 import dev.klyves.pleos.gildongi.agent.contract.PlaceRequest
+import dev.klyves.pleos.gildongi.agent.vehicle.GildongiVehicleAgent
 import dev.klyves.pleos.gildongi.app.di.GildongiCoilPhotoImages
 import dev.klyves.pleos.gildongi.app.di.GildongiPlaceContentAdapter
 import dev.klyves.pleos.gildongi.app.di.createGildongiRecommendations
 import dev.klyves.pleos.gildongi.app.entry.JourneyContextViewModel
 import dev.klyves.pleos.gildongi.app.recommendation.GildongiRecommendations
+import dev.klyves.pleos.gildongi.app.recommendation.GildongiVehicleRecommendations
 import dev.klyves.pleos.gildongi.app.runtime.GildongiNavigation
 import dev.klyves.pleos.gildongi.app.runtime.GildongiServices
 import dev.klyves.pleos.gildongi.app.startup.AppSplashScreen
 import dev.klyves.pleos.gildongi.app.startup.StartupViewModel
 import dev.klyves.pleos.gildongi.context.journey.JourneyEntryPhase
 import dev.klyves.pleos.gildongi.context.journey.JourneyEntryState
+import dev.klyves.pleos.gildongi.context.model.TripTime
 import dev.klyves.pleos.gildongi.context.source.GildongiTripContext
 import dev.klyves.pleos.gildongi.data.journey.FileRecentJourneyStore
 import dev.klyves.pleos.gildongi.input.command.RecommendationStart
 import dev.klyves.pleos.gildongi.input.gleo.JourneyGleoAction
 import dev.klyves.pleos.gildongi.output.policy.VehiclePresentation
+import dev.klyves.pleos.gildongi.output.presentation.body
+import dev.klyves.pleos.gildongi.output.presentation.title
 import dev.klyves.pleos.gildongi.output.recommendation.RecommendationMemory
 import dev.klyves.pleos.gildongi.output.speech.GildongiRecommendationSpeechController
 import dev.klyves.pleos.gildongi.ui.GildongiApp
@@ -50,6 +55,7 @@ import dev.klyves.pleos.gildongi.ui.composition.LocalGildongiNavigation
 import dev.klyves.pleos.gildongi.ui.composition.LocalGildongiPhotoImages
 import dev.klyves.pleos.gildongi.ui.composition.LocalGildongiPlaceContent
 import dev.klyves.pleos.gildongi.ui.composition.LocalGildongiRecommendations
+import dev.klyves.pleos.gildongi.ui.composition.LocalGildongiVehicleRecommendations
 import dev.klyves.pleos.gildongi.ui.composition.LocalNavigationPermission
 import dev.klyves.pleos.gildongi.ui.theme.GildongiTheme
 import dev.klyves.pleos.location.PleosLocationClient
@@ -64,6 +70,28 @@ class MainActivity : ComponentActivity() {
     internal val tripState get() = trip.state
     internal val recommendationOutput get() = recommendations.state
     internal val serviceState get() = services.state
+    internal val vehicleRecommendationOutput get() = vehicleRecommendations.state
+    private val vehicleRecommendations by lazy {
+        GildongiVehicleRecommendations(
+            agent = GildongiVehicleAgent(),
+            snapshot = { trip.state.value.snapshot },
+            now = {
+                TripTime(android.os.SystemClock.elapsedRealtime(), System.currentTimeMillis())
+            },
+            parked = ::isParked,
+            speechAllowed = { recommendationSpeech.canReadWithNavigation() },
+            speak = { output, current ->
+                output.proposal?.kind?.let { kind ->
+                    services.speakRecommendation(
+                        getString(kind.title) + ". " + getString(kind.body),
+                        false,
+                        current,
+                    )
+                }
+            },
+            lookup = { kind, revision -> recommendations.search(kind, revision) },
+        )
+    }
     private val services by lazy {
         GildongiServices(applicationContext, trip::onVehicle) { presentation ->
             navigation.setInteractionAllowed(presentation == VehiclePresentation.PARKED)
@@ -147,13 +175,17 @@ class MainActivity : ComponentActivity() {
         if (BuildConfig.DEBUG) {
             lifecycleScope.launch {
                 trip.state.collect {
+                    vehicleRecommendations.onTripUpdated()
                     recommendations.onTripUpdated(it.snapshot)
                     navigation.navigator.recheckPendingRoute()
                     services.checkRecommendationSpeech()
                 }
             }
             lifecycleScope.launch {
-                navigation.state.collect { services.checkRecommendationSpeech() }
+                navigation.state.collect {
+                    vehicleRecommendations.onTripUpdated()
+                    services.checkRecommendationSpeech()
+                }
             }
         }
         // ViewModel survives rotation, while a restored task in a new process gets a new splash.
@@ -192,6 +224,8 @@ class MainActivity : ComponentActivity() {
                         LocalGildongiNavigation provides navigation,
                         LocalGildongiRecommendations provides
                             recommendations.takeIf { BuildConfig.DEBUG },
+                        LocalGildongiVehicleRecommendations provides
+                            vehicleRecommendations.takeIf { BuildConfig.DEBUG },
                         LocalGildongiPlaceContent provides placeContent,
                         LocalGildongiPhotoImages provides GildongiCoilPhotoImages,
                         LocalNavigationPermission provides {
@@ -303,6 +337,7 @@ class MainActivity : ComponentActivity() {
     private fun stopSpeech() = recommendationSpeech.stop()
 
     private fun onJourneyChanged() {
+        vehicleRecommendations.clear()
         recommendations.clear()
         trip.syncEntry()
         navigation.clearJourney()
@@ -326,6 +361,7 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onStop() {
+        vehicleRecommendations.clear()
         recommendationSpeech.cancelPendingReply()
         recommendations.clear(keepForRecreation = isChangingConfigurations)
         navigation.stop()

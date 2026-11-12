@@ -39,6 +39,7 @@ data class VehicleSnapshot(
     val batteryPercent: VehicleSignal<Int> = VehicleSignal(),
     val fuelPercent: VehicleSignal<Int> = VehicleSignal(),
     val uxRestrictions: VehicleSignal<VehicleUxRestrictions> = VehicleSignal(),
+    val advice: VehicleAdviceSnapshot = VehicleAdviceSnapshot(),
 )
 
 const val VEHICLE_SPEED_MAX_AGE_MILLIS = 3_000L
