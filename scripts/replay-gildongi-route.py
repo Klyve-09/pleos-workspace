@@ -3,6 +3,7 @@
 import argparse
 from dataclasses import dataclass
 from datetime import datetime
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import math
 import os
@@ -12,6 +13,7 @@ import shutil
 import subprocess
 import threading
 import time
+import urllib.error
 import urllib.request
 import xml.etree.ElementTree as ET
 
@@ -72,6 +74,94 @@ def read_track(path):
     if len(points) < 2:
         raise ValueError('GPX must contain at least two timestamped track points')
     return points
+
+
+def segment_speed_kph(start, end, rate):
+    lat1, lat2 = map(math.radians, (start.latitude, end.latitude))
+    delta_lon = math.radians(end.longitude - start.longitude)
+    haversine = math.sin((lat2 - lat1) / 2) ** 2 + (
+        math.cos(lat1) * math.cos(lat2) * math.sin(delta_lon / 2) ** 2
+    )
+    meters = 2 * 6_371_000 * math.asin(math.sqrt(min(1, haversine)))
+    return min(240, round(meters * 3.6 * rate / (end.elapsed - start.elapsed)))
+
+
+def gps_speed_kph(location, user):
+    report, uptime = location.rstrip().rsplit('\n', 1)
+    provider = re.search(r'^    gps provider:\n((?: {6,}[^\n]*(?:\n|$))+)', report, re.MULTILINE)
+    if provider is None:
+        return 0
+    fix = re.search(rf'^      user {user}:\n        last location=Location\[gps (.*)$',
+                    provider[1], re.MULTILINE)
+    if fix is None:
+        return 0
+    elapsed = re.search(r'\bet=\+(?:(\d+)d)?(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s)?(\d+)ms\b', fix[1])
+    velocity = re.search(r'\bvel=([0-9.eE+-]+)\b', fix[1])
+    if elapsed is None or velocity is None:
+        return 0
+    fix_time = sum(int(value or 0) * unit for value, unit in
+                   zip(elapsed.groups(), (86400, 3600, 60, 1, 0.001)))
+    speed = float(velocity[1])
+    if not 0 <= float(uptime.split()[0]) - fix_time <= 3 or not math.isfinite(speed):
+        return 0
+    return min(240, max(0, round(speed * 3.6)))
+
+
+def demo_console(console_port, monitor_port):
+    upstream = f'http://127.0.0.1:{console_port}'
+    with urllib.request.urlopen(upstream + '/', timeout=5) as response:
+        page = response.read()
+    physics_loop = b'requestAnimationFrame(physicsTick);\nrequestAnimationFrame(roadTick);'
+    local_controls_guard = (
+        b'if(applyDrive&&s.controls&&Date.now()>localControlUntil'
+        b'&&!pedals.accelerator&&!pedals.brake&&!pedalControl.accelerator&&!pedalControl.brake)'
+    )
+    if page.count(physics_loop) != 1 or page.count(local_controls_guard) != 1:
+        raise RuntimeError('This Virtual Console version does not support the demo monitor')
+    # The monitor always displays the published values, even after a local pedal event.
+    page = page.replace(physics_loop, b'requestAnimationFrame(roadTick);')
+    page = page.replace(local_controls_guard, b'if(s.controls)')
+    page = page.replace(b'<title>Pleos Connect Virtual Console</title>',
+                        b'<title>Pleos Connect Virtual Console - GPX Demo</title>')
+
+    class MonitorHandler(BaseHTTPRequestHandler):
+        def do_POST(self):
+            if self.path.startswith('/browser/session?'):
+                self.send_response(204)
+                self.end_headers()
+            else:
+                self.send_error(405)
+
+        def do_GET(self):
+            if self.path == '/':
+                self.send_response(200)
+                self.send_header('Content-Type', 'text/html; charset=utf-8')
+                self.send_header('Cache-Control', 'no-store')
+                self.end_headers()
+                self.wfile.write(page)
+                return
+            if not self.path.startswith('/'):
+                self.send_error(400)
+                return
+            try:
+                response = urllib.request.urlopen(upstream + self.path, timeout=5)
+            except urllib.error.HTTPError as error:
+                self.send_error(error.code)
+                return
+            except OSError:
+                self.send_error(502)
+                return
+            with response:
+                self.send_response(response.status)
+                self.send_header('Content-Type', response.headers.get('Content-Type', 'application/octet-stream'))
+                self.send_header('Cache-Control', 'no-store')
+                self.end_headers()
+                shutil.copyfileobj(response, self.wfile)
+
+        def log_message(self, format, *args):
+            pass
+
+    return ThreadingHTTPServer(('127.0.0.1', monitor_port), MonitorHandler)
 
 
 def verify_trip_trace(rows, phases):
@@ -143,6 +233,7 @@ class Replay:
         self.publisher = None
         self.reader = None
         self.speed_kph = 0
+        self.session_path = CONSOLE_SESSION_PATH
 
     def adb(self, *args):
         return subprocess.check_output([self.adb_path, '-s', self.args.serial, *args],
@@ -169,6 +260,18 @@ class Replay:
         if 'OK' not in result or 'KO:' in result:
             raise RuntimeError('Emulator rejected GPS fix: ' + result)
 
+    def follow_gps(self, result):
+        user = self.adb('shell', 'am', 'get-current-user').strip()
+        if not user.isdecimal():
+            raise RuntimeError('Could not resolve the emulator user')
+        result['gps_samples'] = 0
+        deadline = None if self.args.duration is None else time.monotonic() + self.args.duration
+        while not self.stop.is_set() and (deadline is None or time.monotonic() < deadline):
+            location = self.adb('shell', 'dumpsys location; cat /proc/uptime')
+            self.speed_kph = gps_speed_kph(location, user)
+            result['gps_samples'] += 1
+            self.stop.wait(0.5)
+
     def recent_journey(self, user):
         args = [self.adb_path, '-s', self.args.serial, 'shell', '-T',
                 'run-as', PACKAGE, '--user', user]
@@ -194,7 +297,7 @@ class Replay:
     def vehicle_fixture(self):
         try:
             while not self.stop.is_set():
-                self.console(CONSOLE_SESSION_PATH, 'POST')
+                self.console(self.session_path, 'POST')
                 self.console('/vehicle/controls?speed=' + str(self.speed_kph), 'PUT')
                 self.stop.wait(0.3)
         except Exception as error:
@@ -227,39 +330,58 @@ class Replay:
         output = self.args.output
         integrated = self.args.verify_trip or self.args.measure_trip
         verify = self.args.verify_navigation or integrated
+        follow_gps = self.args.follow_gps
+        sync_vehicle = self.args.sync_vehicle or follow_gps
         output.mkdir(parents=True, exist_ok=True)
         result = {'gpx': str(self.args.gpx.resolve()), 'serial': self.args.serial,
                   'rate': self.args.rate, 'points_sent': 0, 'passed': False,
                   'vehicle_fixture': 'synchronized trip' if integrated else 'Park / 0 km/h' if verify else None}
+        if sync_vehicle:
+            result['vehicle_fixture'] = 'GPX speed / Drive'
+            self.session_path = f'/browser/session?client=gildongi-gpx-demo-{os.getpid()}'
+        if follow_gps:
+            result.update(gpx=None, vehicle_fixture='Emulator GPS speed / Drive')
         original_console = None
         original_fix = None
         journey_user = None
         original_record = None
         console_forward_created = False
+        monitor = None
         phases = []
         try:
-            location = self.adb('shell', 'dumpsys', 'location')
-            match = re.search(r'last location=Location\[gps ([-\d.]+),([-\d.]+)', location)
-            if match:
-                altitude = re.search(r'alt=([-\d.]+)', location[match.start():].splitlines()[0])
-                original_fix = Fix(float(match[1]), float(match[2]), float(altitude[1]) if altitude else 0, 0)
-                result['original_gps'] = original_fix.__dict__
             selected = [fix for fix in points if fix.elapsed >= self.args.start_seconds and
                         (self.args.duration is None or fix.elapsed <= self.args.start_seconds + self.args.duration)]
-            if len(selected) < 2:
-                raise ValueError('Selected GPX interval must contain at least two points')
-            if verify:
+            if not follow_gps:
+                if len(selected) < 2:
+                    raise ValueError('Selected GPX interval must contain at least two points')
+                location = self.adb('shell', 'dumpsys', 'location')
+                match = re.search(r'last location=Location\[gps ([-\d.]+),([-\d.]+)', location)
+                if match:
+                    altitude = re.search(r'alt=([-\d.]+)', location[match.start():].splitlines()[0])
+                    original_fix = Fix(float(match[1]), float(match[2]), float(altitude[1]) if altitude else 0, 0)
+                    result['original_gps'] = original_fix.__dict__
+            if verify or sync_vehicle:
                 console_forward_created = self.forward_console()
+                if sync_vehicle:
+                    monitor = demo_console(self.args.console_port, self.args.monitor_port)
+                    threading.Thread(target=monitor.serve_forever, daemon=True).start()
+                    print(f'Demo Virtual Console: http://127.0.0.1:{self.args.monitor_port}/', flush=True)
                 original_console = self.console('/vehicle/state')
                 (output / 'console-before.json').write_text(json.dumps(original_console, indent=2))
-                self.console(CONSOLE_SESSION_PATH, 'POST')
+                self.console(self.session_path, 'POST')
+                if sync_vehicle:
+                    self.console('/vehicle/controls?speed=0', 'PUT')
+                    self.console('/vehicle/gear?gear=Drive', 'PUT')
                 self.publisher = threading.Thread(target=self.vehicle_fixture)
                 self.publisher.start()
                 if integrated:
                     self.apply_trip_phase(TRIP_PHASES[0])
-                else:
+                elif verify:
                     self.console('/vehicle/gear?gear=Park', 'PUT')
-            self.gps(selected[0])
+            if follow_gps:
+                self.follow_gps(result)
+            else:
+                self.gps(selected[0])
             if verify:
                 user = self.adb('shell', 'am', 'get-current-user').strip()
                 if not user.isdecimal():
@@ -283,7 +405,7 @@ class Replay:
                         raise RuntimeError('Embedded guidance did not become ready; see instrumentation.log')
                 print('Kakao guidance ready; starting GPX playback.', flush=True)
             started = time.monotonic()
-            for fix in selected:
+            for index, fix in enumerate(selected):
                 target = started + (fix.elapsed - selected[0].elapsed) / self.args.rate
                 while time.monotonic() < target:
                     if self.fixture_errors:
@@ -298,6 +420,11 @@ class Replay:
                     self.apply_trip_phase(phase)
                     phases.append({'phase': phase[0], 'tMs': round((time.monotonic() - started) * 1000)})
                 self.gps(points[140] if integrated and fix.elapsed > 140 else fix)
+                if sync_vehicle:
+                    self.speed_kph = (
+                        segment_speed_kph(fix, selected[index + 1], self.args.rate)
+                        if index + 1 < len(selected) else 0
+                    )
                 result['points_sent'] += 1
                 result['last_elapsed_seconds'] = fix.elapsed
             if self.process is not None:
@@ -331,6 +458,8 @@ class Replay:
                 if not screenshot.startswith(b'\x89PNG\r\n\x1a\n'):
                     raise RuntimeError('Instrumentation did not produce a PNG screenshot')
                 (output / 'guiding.png').write_bytes(screenshot)
+            if self.fixture_errors:
+                raise RuntimeError('Vehicle fixture failed: ' + self.fixture_errors[0])
             result['passed'] = True
         finally:
             if self.process is not None and self.process.poll() is None:
@@ -364,6 +493,14 @@ class Replay:
                     (output / 'console-after.json').write_text(json.dumps(self.console('/vehicle/state'), indent=2))
             except Exception as error:
                 restore_errors.append('Vehicle inputs: ' + str(error))
+            if monitor is not None:
+                monitor.shutdown()
+                monitor.server_close()
+            if sync_vehicle and original_console is not None:
+                try:
+                    self.console(self.session_path + '&closing=1', 'POST')
+                except Exception as error:
+                    restore_errors.append('Vehicle session: ' + str(error))
             try:
                 if original_fix is not None:
                     self.gps(original_fix)
@@ -397,11 +534,14 @@ def main():
     parser.add_argument('--gpx', type=Path, default=DEFAULT_GPX)
     parser.add_argument('--serial', default='emulator-5554')
     parser.add_argument('--console-port', type=int, default=8088, help='Local forwarding port for the Virtual Console')
+    parser.add_argument('--monitor-port', type=int, default=8089, help='Read-only Virtual Console port for demo modes')
     parser.add_argument('--start-seconds', type=float, default=0)
-    parser.add_argument('--duration', type=float, help='GPX seconds to replay; omit for the full track')
+    parser.add_argument('--duration', type=float, help='GPX seconds to replay, or wall-clock seconds with --follow-gps')
     parser.add_argument('--rate', type=float, default=1, help='Playback speed; verification requires 1X')
     parser.add_argument('--inspect', action='store_true', help='Validate and describe GPX without changing the emulator')
     modes = parser.add_mutually_exclusive_group()
+    modes.add_argument('--sync-vehicle', action='store_true', help='Replay GPX with Drive and matching vehicle speed')
+    modes.add_argument('--follow-gps', action='store_true', help='Mirror live emulator GPS speed while Extended Controls plays a route')
     modes.add_argument('--verify-navigation', action='store_true', help='Verify Kakao guidance with Park inputs')
     modes.add_argument('--verify-trip', action='store_true', help='Run the synchronized GPS and vehicle fixture')
     modes.add_argument('--measure-trip', action='store_true', help='Record the synchronized fixture before checking events')
@@ -409,10 +549,19 @@ def main():
     args = parser.parse_args()
     if not 1 <= args.console_port <= 65535:
         parser.error('Console port must be between 1 and 65535')
+    if (args.sync_vehicle or args.follow_gps) and (
+        not 1 <= args.monitor_port <= 65535 or args.monitor_port == args.console_port
+    ):
+        parser.error('Monitor port must be between 1 and 65535 and differ from the console port')
     if not math.isfinite(args.rate) or args.rate <= 0 or not math.isfinite(args.start_seconds) or args.start_seconds < 0:
         parser.error('Rate must be positive and start time must be nonnegative')
     if args.duration is not None and (not math.isfinite(args.duration) or args.duration <= 0):
         parser.error('Duration must be positive')
+    if args.follow_gps:
+        if args.inspect or args.start_seconds != 0 or args.rate != 1 or args.gpx != DEFAULT_GPX:
+            parser.error('--follow-gps uses the emulator playback controls for GPX selection, start time and rate')
+        Replay(args).run([])
+        return
     points = read_track(args.gpx)
     if args.inspect:
         print(json.dumps({'points': len(points), 'duration_seconds': points[-1].elapsed,
@@ -437,4 +586,7 @@ def main():
 
 
 if __name__ == '__main__':
-    main()
+    try:
+        main()
+    except KeyboardInterrupt:
+        raise SystemExit(130) from None
