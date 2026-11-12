@@ -33,7 +33,7 @@ A2UI 미리보기 컴포넌트와 생성 이미지는 별도 렌더링 시험에
 
 ## 이동 상황·차량·지도 정책
 
-아이콘 새 실행은 최근 이동 한 건을 확인 후보로 읽고, TTS와 화면에서 계속 요청 또는 새 이동 발화를 안내합니다. **“글레오, 길동이 앱으로 이전 안내 계속해.”**는 파라미터 없는 `CONTINUE_JOURNEY_CONTEXT`로 받습니다. 진행 중인 기록은 마지막 갱신부터 24시간 미만일 때만 후보로 제시합니다. 단순 복귀와 작업 복원은 현재 상태를 유지하고 시작 TTS를 반복하지 않습니다. 정차 중 **안내 다시 듣기**·**이동 마치기**를 사용할 수 있습니다. 저장·만료·음성 계약은 [ADR 0013](../docs/adr/0013-app-entry-and-recent-journey.md)을 따릅니다.
+아이콘 새 실행은 최근 이동 한 건을 확인 후보로 읽고, TTS와 화면에서 계속 요청 또는 새 이동 발화를 안내합니다. **“글레오, 길동이 앱으로 이전 안내 계속해.”**는 파라미터 없는 `CONTINUE_JOURNEY_CONTEXT`로 받습니다. 진행 중인 기록은 마지막 갱신부터 24시간 미만일 때만 후보로 제시합니다. 단순 복귀와 작업 복원은 현재 상태를 유지하고 시작 TTS를 반복하지 않습니다. 정차 중 **안내 다시 듣기**·**이동 마치기**를 사용할 수 있습니다. 저장·만료·음성 계약은 [ADR 0013](../docs/adr/README.md#adr-0013)을 따릅니다.
 
 Gleo `OPEN_JOURNEY_CONTEXT`의 필수 문자열 `situationText`를 제목과 추천 맥락에 함께 반영합니다. debug Schema는 `app/src/debug/assets/schema.json`에만 포함합니다. 새 유효 입력은 이전 목적지·경로를 지우고 현재 위치 지도와 새 문장을 표시합니다. 목적지는 사용자가 직접 확정하고, 추천은 화면이나 Gleo의 별도 명령으로 요청합니다.
 
@@ -41,15 +41,15 @@ Gleo `OPEN_JOURNEY_CONTEXT`의 필수 문자열 `situationText`를 제목과 추
 adb -s emulator-5554 shell 'am start --user current -a dev.klyves.pleos.gildongi.OPEN_JOURNEY_CONTEXT -p dev.klyves.pleos.gildongi --es situationText "안양으로 출근중"'
 ```
 
-이 명령은 Intent 수신부 시험이며 실제 Gleo 음성 인식 시험과 구분합니다. Callback·입력 검증·복원 계약은 [ADR 0007](../docs/adr/0007-gleo-journey-context-entry.md)에 있습니다.
+이 명령은 Intent 수신부 시험이며 실제 Gleo 음성 인식 시험과 구분합니다. Callback·입력 검증·복원 계약은 [ADR 0007](../docs/adr/README.md#adr-0007)에 있습니다.
 
-확인된 P·0km/h·플랫폼 UX 제한 없음 상태에서만 카드와 지도 조작을 제공합니다. D·0km/h는 신호 대기이며 주행·상태 미확인·수신 오류·오래된 차속 때도 지도·안내를 읽기 전용으로 유지합니다. 차량 정보는 앱에서 읽기만 합니다([ADR 0008](../docs/adr/0008-vehicle-signals-and-speech-integration.md)).
+확인된 P·0km/h·플랫폼 UX 제한 없음 상태에서만 카드와 지도 조작을 제공합니다. D·0km/h는 신호 대기이며 주행·상태 미확인·수신 오류·오래된 차속 때도 지도·안내를 읽기 전용으로 유지합니다. 차량 정보는 앱에서 읽기만 합니다([ADR 0008](../docs/adr/README.md#adr-0008)).
 
-지도는 Git 제외 `local.properties`의 `kakao.nativeAppKey`, Kakao 패키지·서명 키 해시 등록, 네트워크, 정확한 Android 위치·Pleos 위치 권한이 필요합니다. 정차 중 **목적지 선택 → 안내 시작**으로 실행합니다. 화면 이탈·Activity 재생성 시 안내를 종료하며 재진입 때 자동 재개하지 않습니다([ADR 0009](../docs/adr/0009-shared-location-and-kakao-navigation.md)).
+지도는 Git 제외 `local.properties`의 `kakao.nativeAppKey`, Kakao 패키지·서명 키 해시 등록, 네트워크, 정확한 Android 위치·Pleos 위치 권한이 필요합니다. 정차 중 **목적지 선택 → 안내 시작**으로 실행합니다. 화면 이탈·Activity 재생성 시 안내를 종료하며 재진입 때 자동 재개하지 않습니다([ADR 0009](../docs/adr/README.md#adr-0009)).
 
-Pleos 에뮬레이터에서는 **GPX → 에뮬레이터 GPS → Pleos FusedLocation → Kakao 외부 GPS → 내장형 지도·길안내**로 연결합니다. 앱에 NaviHelper SDK·기본 Navigation 앱 연결은 없습니다. 일산–군산 GPX의 목적지는 **군산시청**을 선택합니다. 재생 명령과 차량 입력 구분은 [경로 데이터 안내](../testdata/routes/ilsan-gunsan/README.md), 구조 결정은 [ADR 0012](../docs/adr/0012-embedded-kakao-navigation-for-emulator.md)를 봅니다.
+Pleos 에뮬레이터에서는 **GPX → 에뮬레이터 GPS → Pleos FusedLocation → Kakao 외부 GPS → 내장형 지도·길안내**로 연결합니다. 앱에 NaviHelper SDK·기본 Navigation 앱 연결은 없습니다. 일산–군산 GPX의 목적지는 **군산시청**을 선택합니다. 재생 명령과 차량 입력 구분은 [경로 데이터 안내](../testdata/routes/ilsan-gunsan/README.md), 구조 결정은 [ADR 0012](../docs/adr/README.md#adr-0012)를 봅니다.
 
-**차량 정보 읽기**는 잔량·주행 가능 거리를 한국어로 읽습니다. 사용자가 선택한 TTS는 출발 후 이어 들을 수 있고 **중지**·화면 이탈·새 Intent로 종료합니다. Gleo 진입과 차량 정보 TTS는 Jev 호출과 독립적으로 동작합니다([ADR 0011](../docs/adr/0011-gleo-only-voice-entry.md)).
+**차량 정보 읽기**는 잔량·주행 가능 거리를 한국어로 읽습니다. 사용자가 선택한 TTS는 출발 후 이어 들을 수 있고 **중지**·화면 이탈·새 Intent로 종료합니다. Gleo 진입과 차량 정보 TTS는 Jev 호출과 독립적으로 동작합니다([ADR 0011](../docs/adr/README.md#adr-0011)).
 
 ## 정차 중 추천 시연
 
@@ -64,9 +64,9 @@ Gleo로 **가족과 군산으로 1박 2일 여행 중**처럼 이동 상황을 �
 
 Gleo로 요청하면 앱이 카드와 같은 장소 이름과 추천 이유를 한 번 읽습니다. 예를 들어 오늘 일정이 있는 행사라면 행사 이름과 예상 이동 시간을 알려줍니다. 정차 상태가 풀리거나 내비게이션 음성 안내가 시작되면 읽기를 중지합니다.
 
-특정 유형을 바로 찾으려면 **관광명소**, **행사·축제**, **숙박** 등을 고릅니다. **잠깐 쉬기**는 Claude의 조회 보조를 사용합니다. 길안내가 진행 중이지 않으면 **추천 읽어주기**로 장소와 경로 추정치를 들을 수 있습니다. [추천 Agent 정책](../docs/adr/0015-recommendation-agent.md)
+특정 유형을 바로 찾으려면 **관광명소**, **행사·축제**, **숙박** 등을 고릅니다. **잠깐 쉬기**는 Claude의 조회 보조를 사용합니다. 길안내가 진행 중이지 않으면 **추천 읽어주기**로 장소와 경로 추정치를 들을 수 있습니다. [추천 Agent 정책](../docs/adr/README.md#adr-0015)
 
-TourAPI 카드에는 제공된 주소·설명·문의처와 행사 기간 또는 숙박 체크인·체크아웃을 표시합니다. TourAPI와 Wikimedia에서 장소와 이용 조건을 확인한 사진은 출처와 함께 표시합니다. 사진이 없으면 텍스트 카드로 볼 수 있습니다. 시험 설정을 제거하려면 위 명령의 마지막 인수를 `--clear`로 바꿉니다. [사진 연동 정책](../docs/adr/0018-remote-place-photos.md)
+TourAPI 카드에는 제공된 주소·설명·문의처와 행사 기간 또는 숙박 체크인·체크아웃을 표시합니다. TourAPI와 Wikimedia에서 장소와 이용 조건을 확인한 사진은 출처와 함께 표시합니다. 사진이 없으면 텍스트 카드로 볼 수 있습니다. 시험 설정을 제거하려면 위 명령의 마지막 인수를 `--clear`로 바꿉니다. [사진 연동 정책](../docs/adr/README.md#adr-0018)
 
 ## 코드와 공통 모듈
 
@@ -112,9 +112,9 @@ gildongi/
 
 Gleo는 `GildongiJourneyInput`, UI는 `ui/contract`의 화면 상태·명령·사진 포트를 사용합니다. Context Engine의 상태·이벤트와 여정·수집·경로 식별자는 `GildongiAgentInput`으로 전달하며 자동 추천을 시작하지 않습니다. Agent가 결정한 조회·경로 검사·선택 조건을 데이터 어댑터가 API로 변환합니다. A2UI 렌더러는 UI 호스트가 준비한 카드 표현을 표시합니다.
 
-`app:verifyPackageBoundaries`는 폴더/패키지 일치와 영역 의존성을 빌드마다 검사합니다. UI는 앱 실행·데이터 구현을 참조하지 않고, 데이터 어댑터는 구체 Agent 정책을 참조하지 않습니다. 실제 책임·실행 흐름은 [ADR 0020](../docs/adr/0020-agent-contracts-and-output-ownership.md)을 따릅니다.
+`app:verifyPackageBoundaries`는 폴더/패키지 일치와 영역 의존성을 빌드마다 검사합니다. UI는 앱 실행·데이터 구현을 참조하지 않고, 데이터 어댑터는 구체 Agent 정책을 참조하지 않습니다. 실제 책임·실행 흐름은 [ADR 0020](../docs/adr/README.md#adr-0020)을 따릅니다.
 
-앱이 사용하는 공통 모듈은 `designsystem`, `a2ui`, `gleo`, `vehicle`, `tts`, `location`, `kakaonavi`입니다. STT 검토 코드는 STT 샘플 내부에서만 관리합니다. 앱은 `sample/`에 직접 의존하지 않습니다. 소유 범위는 [ADR 0006](../docs/adr/0006-shared-pleos-modules.md), A2UI 계약은 [ADR 0010](../docs/adr/0010-pleos-a2ui-rendering.md)을 따릅니다.
+앱이 사용하는 공통 모듈은 `designsystem`, `a2ui`, `gleo`, `vehicle`, `tts`, `location`, `kakaonavi`입니다. STT 검토 코드는 STT 샘플 내부에서만 관리합니다. 앱은 `sample/`에 직접 의존하지 않습니다. 소유 범위는 [ADR 0006](../docs/adr/README.md#adr-0006), A2UI 계약은 [ADR 0010](../docs/adr/README.md#adr-0010)을 따릅니다.
 
 공통 모듈 산출물은 이 프로젝트의 `build/pleos/` 아래에 생성합니다. 디자인 토큰·컴포넌트·폰트는 [디자인 시스템](../pleos/designsystem/README.md), A2UI alpha02·v0.9.1 렌더링은 [A2UI 모듈](../pleos/a2ui/README.md)에서 관리합니다.
 

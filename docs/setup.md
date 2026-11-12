@@ -2,6 +2,8 @@
 
 제출용 프로젝트는 `gildongi-app/`입니다. Android Studio에서 이 폴더를 열되 공통 모듈·브랜드 리소스를 포함한 저장소 전체를 체크아웃합니다. 기능·구조·산출물은 [프로젝트 안내](../gildongi-app/README.md), 다음 개발 순서는 [진행 문서](../gildongi-app/docs/development.md)를 봅니다.
 
+설계 기준은 [설계 결정 요약](adr/README.md), 기술 검토의 결론·한계는 [조사 요약](research/README.md)을 봅니다.
+
 ## SDK·JDK
 
 Android SDK Platform 37.1, Build Tools 36.0.0, JDK 17을 준비합니다. Gradle 9.8.0 / AGP 9.4.1 / Kotlin 2.4.20을 사용하며 저장소의 `gradle-daemon-jvm.properties`는 daemon JDK 25를 선택합니다. Java·Kotlin 바이트코드 타깃은 17입니다. Android Studio의 Gradle JDK는 `temurin-17`로 설정합니다.
@@ -46,7 +48,7 @@ Git 제외 `gildongi-app/local.properties`에 `kakao.nativeAppKey=발급받은_�
 
 앱의 지도·길안내는 Kakao 내장형 SDK가 담당하며 NaviHelper·Pleos 기본 Navigation 앱을 사용하지 않습니다. GPX는 에뮬레이터 GPS → Pleos FusedLocation → Kakao 외부 GPS로 전달합니다. 일산–군산 재생은 `./scripts/replay-gildongi-route.py --duration 120` 또는 Extended Controls의 GPX 가져오기를 사용합니다. 차량 차속·기어는 별도 콘솔 입력입니다. 자세한 절차는 [경로 데이터 안내](../testdata/routes/ilsan-gunsan/README.md)에 있습니다.
 
-Gleo 이동 상황 접수와 차량 정보 TTS에는 Jev 설정이 필요하지 않습니다. 직접 STT는 앱에서 사용하지 않습니다([ADR 0011](adr/0011-gleo-only-voice-entry.md)).
+Gleo 이동 상황 접수와 차량 정보 TTS에는 Jev 설정이 필요하지 않습니다. 직접 STT는 앱에서 사용하지 않습니다([ADR 0011](adr/README.md#adr-0011)).
 
 ## 길동이앱 차량·음성 연동 검증
 

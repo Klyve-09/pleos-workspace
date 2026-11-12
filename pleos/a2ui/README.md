@@ -1,6 +1,6 @@
 # Pleos A2UI
 
-길동이앱과 컴포넌트 카탈로그가 함께 사용하는 Android 라이브러리입니다. AndroidX A2UI **1.0.0-alpha02**, JSON **v0.9.1**에 고정합니다. 공통 디자인 시스템에 의존하며 Vehicle SDK·Gleo·Jev·앱의 추천 기능은 참조하지 않습니다. 설계와 경계는 [ADR 0010](../../docs/adr/0010-pleos-a2ui-rendering.md)을 봅니다.
+길동이앱과 컴포넌트 카탈로그가 함께 사용하는 Android 라이브러리입니다. AndroidX A2UI **1.0.0-alpha02**, JSON **v0.9.1**에 고정합니다. 공통 디자인 시스템에 의존하며 Vehicle SDK·Gleo·Jev·앱의 추천 기능은 참조하지 않습니다. 설계와 경계는 [ADR 0010](../../docs/adr/README.md#adr-0010)을 봅니다.
 
 ## 빌드와 의존 관계
 

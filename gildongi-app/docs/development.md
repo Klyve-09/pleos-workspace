@@ -1,6 +1,6 @@
 # 기본 골격 이후 개발 진행 순서
 
-2026-11-12 제출용 코드 정리에서 `input`·`ui`·`context`·`agent`·`a2ui`의 실제 패키지 경계와 Travel·Commute 정책 파일을 분리했습니다([코드 구조](../README.md#코드와-공통-모듈), [ADR 0019](../../docs/adr/0019-visible-app-package-boundaries.md)). 후속으로 [ADR 0020](../../docs/adr/0020-agent-contracts-and-output-ownership.md)의 요청 Runner·출력 Controller·Agent 입력/결과와 Travel·Commute Agent를 연결했습니다. 요청별 한 Agent가 공통 엔진을 사용하며 다중 Agent Coordinator와 복합 추천은 후속 범위입니다.
+2026-11-12 제출용 코드 정리에서 `input`·`ui`·`context`·`agent`·`a2ui`의 실제 패키지 경계와 Travel·Commute 정책 파일을 분리했습니다([코드 구조](../README.md#코드와-공통-모듈), [ADR 0019](../../docs/adr/README.md#adr-0019)). 후속으로 [ADR 0020](../../docs/adr/README.md#adr-0020)의 요청 Runner·출력 Controller·Agent 입력/결과와 Travel·Commute Agent를 연결했습니다. 요청별 한 Agent가 공통 엔진을 사용하며 다중 Agent Coordinator와 복합 추천은 후속 범위입니다.
 
 1차 목표는 **2026년 11월 12일까지 여행·출근 데모 영상과 코드·실행 안내를 정리해 제출하는 것**입니다. 11월 11일에 촬영 환경의 UI·UX를 개선하고 변경 APK로 두 데모를 검증합니다. 11월 12일에 촬영 전 코드 정리·재검증을 마치고 촬영·제출합니다. 날짜별 범위·완료 조건은 [1차 제출 플랜](first-submission-plan.md)이 기준입니다.
 
@@ -12,7 +12,7 @@
 
 제출 전에는 UI·UX 개선, 변경 APK 검증, 촬영·제출에 약 10~15시간을 배정합니다. 이전의 27~54시간, 후속 확장 포함 47~94시간은 전체 백로그의 참고 추정이며 1차 제출까지 모두 끝내는 일정이 아닙니다. [제출 전 작업 예산](remaining-issues.md#제출-전-작업-예산)과 [전체 범위 추정](remaining-issues.md#예상-소요-시간)을 구분합니다.
 
-4단계의 내장 사진을 실제 장소 사진 URL로 확장하는 범위는 [사진 URL 연동 수정 플랜](step-4-place-photo-url-plan.md)을 기준으로 보완합니다. 2026-11-10에 TourAPI·Wikimedia의 실제 URL 조회와 카드 로딩으로 구현했습니다. 공급원·출처·제한은 [ADR 0018](../../docs/adr/0018-remote-place-photos.md)을 따릅니다.
+4단계의 내장 사진을 실제 장소 사진 URL로 확장하는 범위는 [사진 URL 연동 수정 플랜](step-4-place-photo-url-plan.md)을 기준으로 보완합니다. 2026-11-10에 TourAPI·Wikimedia의 실제 URL 조회와 카드 로딩으로 구현했습니다. 공급원·출처·제한은 [ADR 0018](../../docs/adr/README.md#adr-0018)을 따릅니다.
 
 2026-11-10에는 TourAPI 관광명소·행사·숙박 후보와 상세 정보도 연결하고 대표 실제 호출을 검증했습니다. 기존 Kakao 식당의 카드·핀·목적지 안내도 확인했습니다. 이 기록과 이전 5단계 데모 검증을 유지하면서, 최신 변경을 포함한 전체 회귀·장시간·성능 검증의 남은 범위를 별도로 관리합니다.
 
@@ -40,7 +40,7 @@ Agent 분리·Coordinator, 새 개인화 설정·정보원, 자동 추천 트리
 
 활성 이동의 정차 화면에서 Travel·Commute 장소 조회와 경로 검증, Jev 선택을 실행합니다. 별도의 렌더링 미리보기는 예시 데이터로 유지합니다.
 
-에뮬레이터의 내비게이션 기준은 [ADR 0012](../../docs/adr/0012-embedded-kakao-navigation-for-emulator.md)의 Kakao 내장형 단일 경로입니다. NaviHelper와 기본 Navigation 앱의 GPS 이동을 데모의 전제 조건으로 두지 않습니다. 일산–군산 GPX로 위치·안내 갱신을 확인하고 여행·출근 추천을 이 경로 상태에 연결합니다.
+에뮬레이터의 내비게이션 기준은 [ADR 0012](../../docs/adr/README.md#adr-0012)의 Kakao 내장형 단일 경로입니다. NaviHelper와 기본 Navigation 앱의 GPS 이동을 데모의 전제 조건으로 두지 않습니다. 일산–군산 GPX로 위치·안내 갱신을 확인하고 여행·출근 추천을 이 경로 상태에 연결합니다.
 
 1차 데모는 지정 원본 GPX의 군산 도심 **10428~10608초를 1X로 3분씩** 재생하며, 차속·기어는 별도 차량 입력으로 맞춥니다. 두 상황의 이동 구간과 정차 추천 준비, 군산시청 목적지/ETA 및 입력 복원 절차는 [데모 GPS·차량 기준](first-submission-plan.md#데모-gps차량-입력-기준)을 따릅니다.
 
@@ -67,7 +67,7 @@ Agent 분리·Coordinator, 새 개인화 설정·정보원, 자동 추천 트리
 
 단계 1에서는 아이콘 실행 시 이전 이동 상황을 확인하고 TTS 안내와 Gleo로 계속·새 이동을 선택하는 실행 구조를 만듭니다. 단순 백그라운드 복귀에서는 기존 이동 상황을 유지하며 같은 질문을 반복하지 않습니다. 계속 요청의 목표 발화는 “글레오, 길동이 앱으로 이전 안내 계속해.”입니다.
 
-1단계의 `CONTINUE_JOURNEY_CONTEXT`, 최근 이동 한 건 보관, 공통 Home 실행 상태와 시작 TTS를 구현했습니다. 기록은 마지막 갱신부터 24시간 미만인 진행 중 기록만 확인 후보로 제시하며, 정차 중 명시적으로 이동을 마칠 수 있습니다. 계약과 기존 정책의 확장은 [ADR 0013](../../docs/adr/0013-app-entry-and-recent-journey.md), 실제 검증 범위는 [검증 기록](verification.md)을 따릅니다. 자동 추천·목적지 추출·중단된 길안내 자동 재개는 후속 범위입니다. 표의 단계는 개발 순서이며 모든 단계의 구현 완료 표시가 아닙니다.
+1단계의 `CONTINUE_JOURNEY_CONTEXT`, 최근 이동 한 건 보관, 공통 Home 실행 상태와 시작 TTS를 구현했습니다. 기록은 마지막 갱신부터 24시간 미만인 진행 중 기록만 확인 후보로 제시하며, 정차 중 명시적으로 이동을 마칠 수 있습니다. 계약과 기존 정책의 확장은 [ADR 0013](../../docs/adr/README.md#adr-0013), 실제 검증 범위는 [검증 기록](verification.md)을 따릅니다. 자동 추천·목적지 추출·중단된 길안내 자동 재개는 후속 범위입니다. 표의 단계는 개발 순서이며 모든 단계의 구현 완료 표시가 아닙니다.
 
 단계 2에서는 차량·위치·Kakao 길안내·현재 여정을 앱 공통 상태로 모으고 유의미한 변화를 감지합니다. 실제 차속·기어는 차량 신호를, UX 제한은 플랫폼을, 경로·남은 거리·시간은 Kakao를 기준으로 사용합니다. GPS·차량 입력 불일치와 신선도를 보존하며, 차량 신호가 없을 때 GPS 속도만으로 정차 조작을 허용하지 않습니다. 실제 추천·카드·TTS 전달은 후속 단계에서 연결합니다. 수집·감지 범위와 단독·통합·불일치 시험은 [2단계 플랜](step-2-trip-context-event-detection-plan.md)에 있습니다.
 
@@ -83,7 +83,7 @@ Agent 분리·Coordinator, 새 개인화 설정·정보원, 자동 추천 트리
 
 확장 전에 [기존 라이브러리·SDK의 정보 활용 목록](step-6-recommendation-agent-coordination-plan.md#기존-라이브러리sdk의-정보-활용)에서 차량·위치·길안내·장소·Gleo·사진 정보를 Agent 입력에 매핑합니다. 공통 모듈·앱 어댑터를 우선 재사용하고, 추가 차량 API·근접 이벤트·ADK/A2A 등의 샘플은 실제 지원과 현재 계약에 맞춰 검토합니다. 정보 제공과 A2UI·TTS 같은 출력 역할을 구분하며, 샘플 직접 의존과 Agent별 중복 SDK 구독을 만들지 않습니다.
 
-여행·출근 범위는 [ADR 0005](../../docs/adr/0005-recommendations-by-travel-situation.md), 차량 화면 제한과 신호 대기 전달은 [ADR 0008](../../docs/adr/0008-vehicle-signals-and-speech-integration.md)의 상태 줄 정책을 따릅니다. ADR 0005의 출근 중 신호 대기 TTS·짧은 카드와 여행 중 끼어들기는 장기 기획이며, 도입할 때 별도 ADR로 정하고 플랫폼 UX 제한을 유지합니다([4단계 플랜](step-4-common-a2ui-renderer-plan.md)). 직접 STT를 재도입하지 않습니다([ADR 0011](../../docs/adr/0011-gleo-only-voice-entry.md)).
+여행·출근 범위는 [ADR 0005](../../docs/adr/README.md#adr-0005), 차량 화면 제한과 신호 대기 전달은 [ADR 0008](../../docs/adr/README.md#adr-0008)의 상태 줄 정책을 따릅니다. ADR 0005의 출근 중 신호 대기 TTS·짧은 카드와 여행 중 끼어들기는 장기 기획이며, 도입할 때 별도 ADR로 정하고 플랫폼 UX 제한을 유지합니다([4단계 플랜](step-4-common-a2ui-renderer-plan.md)). 직접 STT를 재도입하지 않습니다([ADR 0011](../../docs/adr/README.md#adr-0011)).
 
 각 단계는 debug 빌드·Lint와 해당 기능 검증 후 다음으로 진행합니다.
 

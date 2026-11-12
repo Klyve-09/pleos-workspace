@@ -6,9 +6,9 @@
 
 6단계 기반의 진행 대상은 [남은 이슈 R-06~R-09](remaining-issues.md#구조시나리오제출의-전체-범위), 실제 복합 추천과 추가 Agent는 같은 문서의 F-01·F-02에서 추적한다. 일정은 [제출 후 작업 순서](remaining-issues.md#1차-제출-후-작업-순서)를 따르며 코드 존재와 실제 검증을 구분해 기록한다.
 
-2026-11-12: 제출 저장소의 가독성을 위해 [ADR 0019](../../docs/adr/0019-visible-app-package-boundaries.md)의 `input`·`ui`·`context`·`agent`·`a2ui` 패키지 경계를 적용했다. 기존 Travel·Commute 검색/경로 정책을 `agent/travel/GildongiTravelPolicy`와 `agent/commute/GildongiCommutePolicy`로 추출하고 공통 실행은 `agent/runtime/RecommendationEngine`에 유지한다. 이는 A의 정책 분리 일부이며, 독립 Agent 작업·Coordinator·기여 결과 조합의 구현 완료를 뜻하지 않는다.
+2026-11-12: 제출 저장소의 가독성을 위해 [ADR 0019](../../docs/adr/README.md#adr-0019)의 `input`·`ui`·`context`·`agent`·`a2ui` 패키지 경계를 적용했다. 기존 Travel·Commute 검색/경로 정책을 `agent/travel/GildongiTravelPolicy`와 `agent/commute/GildongiCommutePolicy`로 추출하고 공통 실행은 `agent/runtime/RecommendationEngine`에 유지한다. 이는 A의 정책 분리 일부이며, 독립 Agent 작업·Coordinator·기여 결과 조합의 구현 완료를 뜻하지 않는다.
 
-2026-11-12 후속: [ADR 0020](../../docs/adr/0020-agent-contracts-and-output-ownership.md)에 따라 요청 Runner·출력 Controller·공통 Agent 입력/결과와 실제 Travel·Commute Agent를 연결했다. 등록된 Agent 중 한 개를 선택하며 공통 엔진과 공급자 포트를 공유한다. UI·데이터의 구체 실행/정책 의존도 제거했다. 여러 Agent의 기여 결과·의존 작업 조율·복합 후보는 아직 구현하지 않았으며 단일 Agent 실행 기반과 구분한다.
+2026-11-12 후속: [ADR 0020](../../docs/adr/README.md#adr-0020)에 따라 요청 Runner·출력 Controller·공통 Agent 입력/결과와 실제 Travel·Commute Agent를 연결했다. 등록된 Agent 중 한 개를 선택하며 공통 엔진과 공급자 포트를 공유한다. UI·데이터의 구체 실행/정책 의존도 제거했다. 여러 Agent의 기여 결과·의존 작업 조율·복합 후보는 아직 구현하지 않았으며 단일 Agent 실행 기반과 구분한다.
 
 ## 현재 구현과 확장 목표
 
@@ -33,7 +33,7 @@ Agent를 추가하기 전에 저장소의 공통 라이브러리·앱 어댑터�
 | [Kakao 지도·길안내 공통 모듈](../../pleos/kakaonavi/README.md) | 앱 연동: 확정 목적지·경로 갱신 번호·남은 거리/시간·보정 위치. ETA는 앱에서 유효한 경로 수치로 계산 | Travel·Commute·Business의 접근 가능성·도착 기한 판단과 현재성 검사 |
 | [앱의 Kakao 장소·경로 어댑터](../app/src/main/java/dev/klyves/pleos/gildongi/data/place/KakaoRecommendationPlaces.kt) | 앱 연동: 카테고리/키워드 POI 조회, 별도 `KNTrip`의 후보 경로 평가 | 장소·식사·주차 Agent가 같은 검색·평가 기능을 공유. 장소 ID·좌표·자동차 접근·우회 근거 제공 |
 | [Gleo 공통 모듈](../../pleos/gleo/README.md)과 앱의 이동 상황 접수 | 앱 연동: `situationText`, 정규화한 Action·파라미터·Callback | 명시된 이동 상황과 요청의 근거. 선호·회사 위치·일정은 별도 확인된 입력이 있어야 사용 |
-| [TourAPI 관광 후보·상세 정보](../../docs/adr/0015-recommendation-agent.md#tourapi-travel-후보) | 앱 연동·대표 검증: 관광명소·행사·숙박 후보, 행사 기간, 제공된 설명·문의처·체크인/아웃. Kakao 경로 평가 사용 | Travel과 장소·식사·주차 조합의 장소 근거로 재사용. 실제 영업·예약/객실 여유 등 미확인 정보와 구분 |
+| [TourAPI 관광 후보·상세 정보](../../docs/adr/README.md#adr-0015) | 앱 연동·대표 검증: 관광명소·행사·숙박 후보, 행사 기간, 제공된 설명·문의처·체크인/아웃. Kakao 경로 평가 사용 | Travel과 장소·식사·주차 조합의 장소 근거로 재사용. 실제 영업·예약/객실 여유 등 미확인 정보와 구분 |
 | [TourAPI·Wikimedia 사진 연동](step-4-place-photo-url-plan.md) | 앱 연동: 장소 대조 후 실제 사진 URL·공급자 ID·출처·저작자·이용 조건 | 공통 카드의 사진 보강에 재사용. 후보 선택과 별도 수명·비동기 출력 유지 |
 | [A2UI](../../pleos/a2ui/README.md)·[디자인 시스템](../../pleos/designsystem/README.md)·[TTS](../../pleos/tts/README.md) | 앱 연동: 등록 컴포넌트·차량용 표현·음성 재생 수명 | 각 Agent의 결과를 공통 UX로 전달하는 기반. 장소·일정의 사실을 제공하는 정보원과 역할을 구분 |
 | [앱의 런타임 라이브러리](../app/build.gradle.kts) | 사용 중: Coroutine/StateFlow·Lifecycle, OkHttp, 직렬화, Coil | Coordinator의 취소·비동기 상태·통신·데이터 변환·사진 로딩에 기존 기반 활용. 도메인 사실의 출처로 취급하지 않음 |
@@ -48,8 +48,8 @@ Agent를 추가하기 전에 저장소의 공통 라이브러리·앱 어댑터�
 | [FusedLocation 샘플](../../sample/pleos-sample-fusedlocation-app/README.md) | 근접 이벤트 등록·ENTER/EXIT·해제 검증 | 모의 위치 주입은 샘플에 두고 공통 모듈의 실제 이벤트만 앱 계약에 연결 |
 | [A2UI Compose 샘플](../../sample/a2ui-compose-sample/README.md) | 공통 Agent 인터페이스, Jev 타입 검증, 취소 가능한 모델 호출 | 앱의 기존 공급자 어댑터와 비교해 실제 부족한 재사용 코드만 선별. 샘플의 화면 생성·재시도 정책은 앱 계약과 대조 |
 | [A2UI ADK/A2A Orchestrator 샘플](../../sample/A2UI-Android/samples/agent/adk/orchestrator/README.md) | 전문 Agent 등록·라우팅과 이벤트 전달 구조 | 로컬 샘플의 Python·원격 A2A·v0.8 확장과 앱의 Android·v0.9.1 계약 차이를 확인. 구조 참고부터 진행하고 프레임워크 도입은 실행 위치·지연·메모리 검증 후 판단 |
-| [Google AI Edge Gallery](../../sample/google-ai-edge-gallery/README.md) | 도구·Skill 분리와 결과 표현 방식 | 구조 참고. 온디바이스 모델은 [ADR 0004](../../docs/adr/0004-defer-on-device-models.md), 직접 STT는 [ADR 0011](../../docs/adr/0011-gleo-only-voice-entry.md)에 따라 현재 도입 범위에서 제외 |
-| [NaviHelper 샘플](../../sample/pleos-sample-navi-app/README.md) | 제공 API·정보 계약의 비교 자료 | 앱은 [ADR 0012](../../docs/adr/0012-embedded-kakao-navigation-for-emulator.md)의 내장 Kakao 단일 경로를 사용. NaviHelper의 ETA·경로를 현재 Kakao 결과와 합치거나 이를 위한 두 번째 길안내를 시작하지 않음 |
+| [Google AI Edge Gallery](../../sample/google-ai-edge-gallery/README.md) | 도구·Skill 분리와 결과 표현 방식 | 구조 참고. 온디바이스 모델은 [ADR 0004](../../docs/adr/README.md#adr-0004), 직접 STT는 [ADR 0011](../../docs/adr/README.md#adr-0011)에 따라 현재 도입 범위에서 제외 |
+| [NaviHelper 샘플](../../sample/pleos-sample-navi-app/README.md) | 제공 API·정보 계약의 비교 자료 | 앱은 [ADR 0012](../../docs/adr/README.md#adr-0012)의 내장 Kakao 단일 경로를 사용. NaviHelper의 ETA·경로를 현재 Kakao 결과와 합치거나 이를 위한 두 번째 길안내를 시작하지 않음 |
 
 추가 정보원마다 라이브러리/SDK·버전과 근거 파일, 제공 정보·단위·좌표계·시각, 읽기 지원·필요 권한, 실제 수신 검증 여부, 오류·미지원 상태, 수명·취소·호출량, 소비 Agent를 기록한다. 단계 A의 정책 분리 전에 이 목록에서 Agent의 필수·선택 입력을 매핑한다. 기기 미지원·권한 없음·오래된 값은 사용 불가로 전달하고, 없는 정보는 0이나 예시 데이터로 채우지 않는다.
 
@@ -164,7 +164,7 @@ Agent는 규칙·API 조회·필요한 모델 호출을 역할에 맞게 사용�
 
 ## 기존 결정과의 관계
 
-- [ADR 0001](../../docs/adr/0001-judgment-pipeline.md)·[ADR 0015](../../docs/adr/0015-recommendation-agent.md)의 규칙 검증·Jev 선택·앱 결과 조립과 Claude 조회 보조 역할을 유지한다. 여러 Agent의 조율은 앱 내부 책임으로 둔다.
-- A·B는 현재 단일 장소 결과와 출력 계약을 유지한다. D의 복합 후보 선택은 ADR 0015의 장소 후보 한 건 선택과 [ADR 0016](../../docs/adr/0016-parked-recommendation-output.md)의 카드 계약을 확장하므로, 구현 전에 후속 ADR로 적용 범위와 대체할 항목을 기록한다. 이 플랜만으로 기존 결정을 대체하지 않는다.
-- 조합을 지도·목적지 동작에 연결할 때는 [ADR 0017](../../docs/adr/0017-recommendation-map-and-destination.md)의 장소 선택·단일 목적지 확인 계약에 대한 영향을 함께 정한다.
-- [ADR 0006](../../docs/adr/0006-shared-pleos-modules.md)의 앱·공통 모듈 소유 범위와 기존 차량 제한·Gleo 진입·TTS 정책을 유지한다. 이벤트 기반 자동 추천과 끼어들기는 별도 정책을 확정한 뒤 연결한다.
+- [ADR 0001](../../docs/adr/README.md#adr-0001)·[ADR 0015](../../docs/adr/README.md#adr-0015)의 규칙 검증·Jev 선택·앱 결과 조립과 Claude 조회 보조 역할을 유지한다. 여러 Agent의 조율은 앱 내부 책임으로 둔다.
+- A·B는 현재 단일 장소 결과와 출력 계약을 유지한다. D의 복합 후보 선택은 ADR 0015의 장소 후보 한 건 선택과 [ADR 0016](../../docs/adr/README.md#adr-0016)의 카드 계약을 확장하므로, 구현 전에 후속 ADR로 적용 범위와 대체할 항목을 기록한다. 이 플랜만으로 기존 결정을 대체하지 않는다.
+- 조합을 지도·목적지 동작에 연결할 때는 [ADR 0017](../../docs/adr/README.md#adr-0017)의 장소 선택·단일 목적지 확인 계약에 대한 영향을 함께 정한다.
+- [ADR 0006](../../docs/adr/README.md#adr-0006)의 앱·공통 모듈 소유 범위와 기존 차량 제한·Gleo 진입·TTS 정책을 유지한다. 이벤트 기반 자동 추천과 끼어들기는 별도 정책을 확정한 뒤 연결한다.

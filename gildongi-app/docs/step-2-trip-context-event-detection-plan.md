@@ -1,6 +1,6 @@
 # 2단계 Trip Context Engine과 Event Detection Engine 개발 플랜
 
-작성일 2026-11-08. 2026-11-09에 구현과 Pleos 에뮬레이터 통합 재생을 완료했다. 세부 수집·감지 계약은 [ADR 0014](../../docs/adr/0014-trip-context-and-event-detection.md), 검증 결과는 [검증 기록](verification.md)에 있다.
+작성일 2026-11-08. 2026-11-09에 구현과 Pleos 에뮬레이터 통합 재생을 완료했다. 세부 수집·감지 계약은 [ADR 0014](../../docs/adr/README.md#adr-0014), 검증 결과는 [검증 기록](verification.md)에 있다.
 
 차량·위치·길안내·이동 상황 정보를 하나의 여정 상태로 모으고, 추천 판단에 필요한 변화를 감지하는 기반을 만든다. **데이터마다 기준 출처를 정하고, 값이 충돌하거나 오래된 경우를 드러내는 것**을 먼저 구현한다. 실제 추천·후보 선택·A2UI 카드·TTS 전달은 이후 단계에서 연결한다.
 
@@ -9,7 +9,7 @@
 | Trip Context Engine | 데이터 취합, 단위·시간·유효성 정리, 기준값 선택, 불일치 관리 | 현재 여정의 통합 상태 |
 | Event Detection Engine | 이전·현재 상태와 경과 시간 비교, 단발 SDK 이벤트 처리, 중복 감지 제어 | 근거가 있는 변화 이벤트 |
 
-여기서 공통은 **여행 중·출근 중 기능이 함께 사용하는 길동이앱 내부 계층**을 뜻한다. SDK 연결은 기존 `pleos/` 모듈이 담당하고, 두 엔진과 앱의 판단 정책은 `gildongi-app/`에 둔다([ADR 0006](../../docs/adr/0006-shared-pleos-modules.md)).
+여기서 공통은 **여행 중·출근 중 기능이 함께 사용하는 길동이앱 내부 계층**을 뜻한다. SDK 연결은 기존 `pleos/` 모듈이 담당하고, 두 엔진과 앱의 판단 정책은 `gildongi-app/`에 둔다([ADR 0006](../../docs/adr/README.md#adr-0006)).
 
 ## 전체 구조와 현재 기반
 
@@ -32,7 +32,7 @@ Kakao Navigation ──── 경로·남은 거리·시간·안내 이벤트 �
 
 차량 정보는 `GildongiServices`, 위치·길안내 정보는 `GildongiNavigation`에서 각각 관리한다. 이 두 소유자가 받은 데이터를 `GildongiTripContext`에서 순서대로 처리해 통합 상태와 감지 이벤트를 앱에 제공한다. `RecommendationContext`는 이동 상황 문장과 갱신 번호를 전달한다.
 
-원본 위치는 **GPX → Android Emulator GPS → Pleos FusedLocation → Kakao 외부 GPS**로 전달하는 기존 구조를 유지한다. Kakao의 도로상 보정 위치는 같은 위치 입력에서 계산된 결과이며 독립적인 위치 센서가 아니다. 각 공통 모듈을 직접 사용하는 UI 구독도 새 SDK 연결을 만들지 않고 같은 수집 결과를 공유하도록 정리한다([ADR 0012](../../docs/adr/0012-embedded-kakao-navigation-for-emulator.md)).
+원본 위치는 **GPX → Android Emulator GPS → Pleos FusedLocation → Kakao 외부 GPS**로 전달하는 기존 구조를 유지한다. Kakao의 도로상 보정 위치는 같은 위치 입력에서 계산된 결과이며 독립적인 위치 센서가 아니다. 각 공통 모듈을 직접 사용하는 UI 구독도 새 SDK 연결을 만들지 않고 같은 수집 결과를 공유하도록 정리한다([ADR 0012](../../docs/adr/README.md#adr-0012)).
 
 1단계의 `JourneyContext`는 Gleo 이동 상황 문장과 접수 갱신 번호를 계속 담당한다. 이 계획의 통합 여정 상태는 이를 차량·위치·경로 상태와 함께 포함하는 별도 자료다. 기존 이동 상황 문장에서 목적지 좌표나 여행·출근 분류를 자동으로 확정하지 않는다.
 
@@ -56,7 +56,7 @@ SDK 전체에 일괄 순위를 부여하지 않고, 판단하려는 항목마다
 
 **주행 가능 거리**는 현재 잔량으로 더 갈 수 있는 거리이고, **남은 거리**는 현재 경로에서 목적지까지 갈 거리다. 두 값의 차이는 불일치가 아니라 후속 에너지 판단의 입력이다. 예를 들어 주행 가능 거리 100km와 남은 거리 120km는 각각 보관하고 필요한 여유 거리를 포함해 비교한다.
 
-화면 조작 허용은 기존 규칙을 유지한다. **유효한 차속 0 + 기어 P + 플랫폼 UX 제한 없음**을 확인해야 카드·목적지 선택·지도 조작을 허용한다. 차량 신호가 끊겨 정차 여부를 확인할 수 없을 때는 GPS 속도가 0이어도 조작 허용 상태로 바꾸지 않는다. 이 규칙은 추천 이벤트 감지나 UI 갱신 지연과 독립적으로 계속 적용한다([ADR 0008](../../docs/adr/0008-vehicle-signals-and-speech-integration.md), [ADR 0009](../../docs/adr/0009-shared-location-and-kakao-navigation.md)).
+화면 조작 허용은 기존 규칙을 유지한다. **유효한 차속 0 + 기어 P + 플랫폼 UX 제한 없음**을 확인해야 카드·목적지 선택·지도 조작을 허용한다. 차량 신호가 끊겨 정차 여부를 확인할 수 없을 때는 GPS 속도가 0이어도 조작 허용 상태로 바꾸지 않는다. 이 규칙은 추천 이벤트 감지나 UI 갱신 지연과 독립적으로 계속 적용한다([ADR 0008](../../docs/adr/README.md#adr-0008), [ADR 0009](../../docs/adr/README.md#adr-0009)).
 
 ## 불일치와 정보 부족 처리
 
@@ -128,7 +128,7 @@ Kakao 어댑터에는 현재 상태 외에 경로 변경 식별 정보·갱신 �
 
 휴식 필요에는 누락 구간을 구분할 수 있는 운전 시간 수집이, 명소 접근에는 장소·경로·접근 조건이 추가로 필요하다. 목적지 도착도 별도의 근거가 필요하다. 이 항목들은 2단계에서 완료된 감지 기능으로 표시하지 않고 필요한 입력과 후속 확장 지점만 정리한다.
 
-감지 이벤트 자체가 추천·카드 표시·TTS 실행 명령은 아니다. 기존 [규칙 엔진·Jev 판단·앱 카드 조립 정책](../../docs/adr/0001-judgment-pipeline.md)에 입력을 제공하며, 정차 후보 선별과 끼어들기 여부는 해당 정책이 결정한다. 통합 상태와 감지 이벤트는 앱 내부에 게시하며 추천에 필요한 값만 3단계에 전달한다.
+감지 이벤트 자체가 추천·카드 표시·TTS 실행 명령은 아니다. 기존 [규칙 엔진·Jev 판단·앱 카드 조립 정책](../../docs/adr/README.md#adr-0001)에 입력을 제공하며, 정차 후보 선별과 끼어들기 여부는 해당 정책이 결정한다. 통합 상태와 감지 이벤트는 앱 내부에 게시하며 추천에 필요한 값만 3단계에 전달한다.
 
 ## 1단계 연결과 실행 수명
 
@@ -151,9 +151,9 @@ Kakao 어댑터에는 현재 상태 외에 경로 변경 식별 정보·갱신 �
 | 5 | 1단계 여정·복귀·복원과 연결 | 이전 여정·수집 세션의 결과가 새 상태에 섞이지 않음 |
 | 6 | 단독·통합·불일치 에뮬레이터 검증 | 실제 입력·기준값·유효성·감지 결과를 함께 대조 |
 
-세부 패키지는 [ADR 0019](../../docs/adr/0019-visible-app-package-boundaries.md)에 따라 앱의 `context/model`·`context/engine`·`context/event`에 통합 상태·감지 규칙을, `context/source`에 수신 어댑터를, `app/runtime`에 SDK 수집 수명을 둔다. 여행·출근 공통 사용을 위해 별도의 `pleos/trip` 모듈을 먼저 만들지는 않는다. 다른 앱에서도 검증된 재사용 요구가 생기면 독립 모듈화를 다시 검토한다.
+세부 패키지는 [ADR 0019](../../docs/adr/README.md#adr-0019)에 따라 앱의 `context/model`·`context/engine`·`context/event`에 통합 상태·감지 규칙을, `context/source`에 수신 어댑터를, `app/runtime`에 SDK 수집 수명을 둔다. 여행·출근 공통 사용을 위해 별도의 `pleos/trip` 모듈을 먼저 만들지는 않는다. 다른 앱에서도 검증된 재사용 요구가 생기면 독립 모듈화를 다시 검토한다.
 
-신호별 갱신 방식, 불일치 비교 시간 창·허용 오차, ETA·에너지의 경계값, 이벤트 버퍼·복구 계약은 [ADR 0014](../../docs/adr/0014-trip-context-and-event-detection.md)에 정리했다. 일산–군산의 첫 주행 구간을 별도 차량 입력과 함께 재생해 기준을 대조했다. [실측과 통합 재생 결과](verification.md)
+신호별 갱신 방식, 불일치 비교 시간 창·허용 오차, ETA·에너지의 경계값, 이벤트 버퍼·복구 계약은 [ADR 0014](../../docs/adr/README.md#adr-0014)에 정리했다. 일산–군산의 첫 주행 구간을 별도 차량 입력과 함께 재생해 기준을 대조했다. [실측과 통합 재생 결과](verification.md)
 
 ## 검증과 완료 기준
 
@@ -191,7 +191,7 @@ source scripts/env.sh
 
 ## 기존 정책과 참고
 
-이 계획은 [ADR 0008](../../docs/adr/0008-vehicle-signals-and-speech-integration.md)의 차량 기준·UX 제한과 [ADR 0009](../../docs/adr/0009-shared-location-and-kakao-navigation.md)·[ADR 0012](../../docs/adr/0012-embedded-kakao-navigation-for-emulator.md)의 위치·Kakao 단일 경로 원칙을 유지한다. 추가하는 통합 상태·이벤트 계약과 수신 계약 보완은 구현 단계에서 별도 ADR로 남긴다. 1단계의 저장·계속하기 제안과 구분하며 현재 [Gleo 접수 계약](../../docs/adr/0007-gleo-journey-context-entry.md)을 바꾸지 않는다.
+이 계획은 [ADR 0008](../../docs/adr/README.md#adr-0008)의 차량 기준·UX 제한과 [ADR 0009](../../docs/adr/README.md#adr-0009)·[ADR 0012](../../docs/adr/README.md#adr-0012)의 위치·Kakao 단일 경로 원칙을 유지한다. 추가하는 통합 상태·이벤트 계약과 수신 계약 보완은 구현 단계에서 별도 ADR로 남긴다. 1단계의 저장·계속하기 제안과 구분하며 현재 [Gleo 접수 계약](../../docs/adr/README.md#adr-0007)을 바꾸지 않는다.
 
 - [전체 개발 진행 순서](development.md)
 - [1단계 앱 실행 구조 개발 플랜](step-1-app-entry-plan.md)

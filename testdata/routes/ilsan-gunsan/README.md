@@ -49,7 +49,7 @@ Android Emulator / Pleos Extended Controls의 **Location → Routes → Import G
 
 Extended Controls는 GPS를 재생합니다. 차량 SDK의 차속도 함께 시험하려면 아래 데모 연동을 사용합니다. 내비 앱의 탐색 결과는 지도 데이터와 경로 옵션에 따라 이 파일의 경로와 달라져 재탐색이 발생할 수 있습니다.
 
-2026-11-08 사용자 확인에서는 이 GPX로 Pleos 기본 Navigation 앱·NaviHelper의 GPS 연동 문제가 관찰됐습니다. 길동이앱은 [ADR 0012](../../../docs/adr/0012-embedded-kakao-navigation-for-emulator.md)에 따라 Pleos FusedLocation 좌표를 Kakao 내장형 SDK의 외부 GPS로 전달합니다. NaviHelper의 경로 조회 성공을 GPS 이동 성공으로 취급하지 않습니다. [이전 NMEA 조사](../../../docs/research/voice-location-gleo-emulator.md)는 별도 환경의 관측 기록입니다.
+2026-11-08 사용자 확인에서는 이 GPX로 Pleos 기본 Navigation 앱·NaviHelper의 GPS 연동 문제가 관찰됐습니다. 길동이앱은 [ADR 0012](../../../docs/adr/README.md#adr-0012)에 따라 Pleos FusedLocation 좌표를 Kakao 내장형 SDK의 외부 GPS로 전달합니다. NaviHelper의 경로 조회 성공을 GPS 이동 성공으로 취급하지 않습니다. [이전 NMEA 조사](../../../docs/research/README.md#voice)는 별도 환경의 관측 기록입니다.
 
 ## 터미널 재생·내장형 길안내 검증
 

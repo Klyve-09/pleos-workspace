@@ -2,7 +2,7 @@
 
 작성일 2026-11-08. 2026-11-09에 4단계 출력 경로를 구현했다.
 
-[ADR 0016](../../docs/adr/0016-parked-recommendation-output.md)에 현재 구현의 카드 수명·저장·사진·오디오 결정을 정리했다. 초기에는 군산 세 곳의 내장 사진을 연결했으며, 2026-11-10부터 사진 공급·이미지 제한은 [ADR 0018](../../docs/adr/0018-remote-place-photos.md)의 실제 URL 조회로 대체했다. 실제 시험 범위는 [검증 기록](verification.md)을 따른다.
+[ADR 0016](../../docs/adr/README.md#adr-0016)에 현재 구현의 카드 수명·저장·사진·오디오 결정을 정리했다. 초기에는 군산 세 곳의 내장 사진을 연결했으며, 2026-11-10부터 사진 공급·이미지 제한은 [ADR 0018](../../docs/adr/README.md#adr-0018)의 실제 URL 조회로 대체했다. 실제 시험 범위는 [검증 기록](verification.md)을 따른다.
 
 사진 공급은 [사진 URL 연동 수정 플랜](step-4-place-photo-url-plan.md)에 따라 TourAPI·Wikimedia의 실제 URL 조회·비동기 표시로 구현했다. 초기 내장 사진 목록과 JPEG는 제거했다. 실제 시험과 남은 범위는 검증 기록을 따른다.
 
@@ -30,7 +30,7 @@
 | `pleos/tts` | SDK 음성 재생과 상태 전달. 재사용 가능한 포커스 처리가 필요하면 앱 정책과 분리해 보완 |
 | `pleos/designsystem` | 테마·색상·타이포그래피·컴포넌트. A2UI·Vehicle SDK·추천에 의존하지 않음 |
 
-여기서 공통은 Travel·Commute가 공유한다는 뜻이다. 앱 고유 출력 정책을 `pleos/a2ui`에 넣거나 별도 공통 모듈을 먼저 만들지 않는다([ADR 0006](../../docs/adr/0006-shared-pleos-modules.md), [ADR 0010](../../docs/adr/0010-pleos-a2ui-rendering.md)). TTS는 A2UI의 미지원 `AudioPlayer` 컴포넌트로 처리하지 않고 별도 출력 경로를 사용한다.
+여기서 공통은 Travel·Commute가 공유한다는 뜻이다. 앱 고유 출력 정책을 `pleos/a2ui`에 넣거나 별도 공통 모듈을 먼저 만들지 않는다([ADR 0006](../../docs/adr/README.md#adr-0006), [ADR 0010](../../docs/adr/README.md#adr-0010)). TTS는 A2UI의 미지원 `AudioPlayer` 컴포넌트로 처리하지 않고 별도 출력 경로를 사용한다.
 
 ## 공통 처리 흐름과 계약
 
@@ -92,7 +92,7 @@ Travel은 관광·휴식 장소처럼 이미지가 도움이 되는 카드를, C
 
 ## 차량 상태별 표출·조작 기준
 
-상세 카드의 기본 허용 조건은 **유효한 실제 차속 0 + 기어 P + 플랫폼 UX 제한 없음**이다. [2단계 기준 출처·불일치 처리](step-2-trip-context-event-detection-plan.md)와 [ADR 0008](../../docs/adr/0008-vehicle-signals-and-speech-integration.md)을 그대로 사용한다.
+상세 카드의 기본 허용 조건은 **유효한 실제 차속 0 + 기어 P + 플랫폼 UX 제한 없음**이다. [2단계 기준 출처·불일치 처리](step-2-trip-context-event-detection-plan.md)와 [ADR 0008](../../docs/adr/README.md#adr-0008)을 그대로 사용한다.
 
 | 차량 상태 | 화면·사용자 동작 | TTS 기본 기준 |
 |---|---|---|
@@ -122,7 +122,7 @@ GPS 이동과 차량 P·0km/h 같은 출처 간 불일치는 원본과 기준값
 | 실패·이미지 없음 | 텍스트·아이콘 중심 카드로 전환. 이미지 오류 때문에 추천 전체를 실패로 처리하지 않음 |
 | 현재성·수명 | 추천·사진 식별자를 함께 검사해 이전 장소 사진의 늦은 완료가 현재 카드를 덮어쓰지 못하게 함. 카드 숨김·교체·화면 이탈 시 불필요한 요청 취소 |
 
-원격 사진은 기존 OkHttp와 앱의 제한된 비트맵 로더를 사용한다([ADR 0018](../../docs/adr/0018-remote-place-photos.md)). 허용 공급원의 이미지 참조만 앱 로더로 처리하고, 모델이 전달한 임의 URL을 그대로 실행하지 않는다. 이미지 캐시의 보관·재사용도 공급자 조건을 따른다. 장소 사진 공급원이 없어도 텍스트·TTS 카드 검증을 진행할 수 있도록 구성한다.
+원격 사진은 기존 OkHttp와 앱의 제한된 비트맵 로더를 사용한다([ADR 0018](../../docs/adr/README.md#adr-0018)). 허용 공급원의 이미지 참조만 앱 로더로 처리하고, 모델이 전달한 임의 URL을 그대로 실행하지 않는다. 이미지 캐시의 보관·재사용도 공급자 조건을 따른다. 장소 사진 공급원이 없어도 텍스트·TTS 카드 검증을 진행할 수 있도록 구성한다.
 
 ## TTS 출력과 차량 오디오
 
@@ -144,7 +144,7 @@ TTS는 확인된 카드 사실과 이유 코드를 앱의 지역화 문장 틀�
 
 첫 음절 누락 검증에는 [Pleos TTS 사전 무음 가이드](https://document.pleos.ai/en/docs/pleos-only/vehicle-app-developer-guide/voice-guidance-preroll-silence-guide)의 권고인 **150~200ms 사전 무음**을 고려한다. SDK의 기존 처리 여부와 출력 경로 초기화를 먼저 확인하며, 필요한 경우 오디오 데이터 단계 처리를 우선한다. 메인 스레드 대기나 단순 지연만으로 해결한 것으로 간주하지 않는다.
 
-4단계 기본 음성 입력 경로는 기존 Gleo 계약을 유지한다. “추천 읽어줘”, “다음 추천”, “멈춰” 같은 Gleo Action은 현재 지원으로 표시하지 않으며, 필요하면 별도 계약·Schema·실제 발화 검증을 거친다. 직접 STT와 마이크 인식은 추가하지 않는다. TTS 뒤 Gleo 자동 듣기나 호출어 없는 응답도 전제하지 않는다([1단계 플랜](step-1-app-entry-plan.md), [ADR 0011](../../docs/adr/0011-gleo-only-voice-entry.md)).
+4단계 기본 음성 입력 경로는 기존 Gleo 계약을 유지한다. “추천 읽어줘”, “다음 추천”, “멈춰” 같은 Gleo Action은 현재 지원으로 표시하지 않으며, 필요하면 별도 계약·Schema·실제 발화 검증을 거친다. 직접 STT와 마이크 인식은 추가하지 않는다. TTS 뒤 Gleo 자동 듣기나 호출어 없는 응답도 전제하지 않는다([1단계 플랜](step-1-app-entry-plan.md), [ADR 0011](../../docs/adr/README.md#adr-0011)).
 
 ## 추천 상태·대기 카드·사용자 동작
 
@@ -218,13 +218,13 @@ source scripts/env.sh
 
 ## 기존 정책과 참고
 
-공통 모듈 경계·고정 A2UI 버전·앱의 등록 카드 조립·차량 화면 제한·직접 STT 미사용·Kakao 내장형 단일 경로를 유지한다. [ADR 0010](../../docs/adr/0010-pleos-a2ui-rendering.md)의 미리보기 전용 컴포넌트를 실제 3단계 결과로 확장하고, 이미지·음성 전달 계약을 추가하는 부분은 구현 전 별도 ADR로 명시한다. 이 계획만으로 기존 Gleo Action이나 자동 끼어들기 범위를 확장하지 않는다.
+공통 모듈 경계·고정 A2UI 버전·앱의 등록 카드 조립·차량 화면 제한·직접 STT 미사용·Kakao 내장형 단일 경로를 유지한다. [ADR 0010](../../docs/adr/README.md#adr-0010)의 미리보기 전용 컴포넌트를 실제 3단계 결과로 확장하고, 이미지·음성 전달 계약을 추가하는 부분은 구현 전 별도 ADR로 명시한다. 이 계획만으로 기존 Gleo Action이나 자동 끼어들기 범위를 확장하지 않는다.
 
 - [전체 개발 진행 순서](development.md)
 - [1단계 앱 실행 구조](step-1-app-entry-plan.md)
 - [2단계 Trip Context Engine·Event Detection Engine](step-2-trip-context-event-detection-plan.md)
 - [3단계 추천 Agent](step-3-recommendation-agent-plan.md)
 - [5단계 추천 장소와 지도 연계](step-5-recommendation-map-integration-plan.md)
-- [ADR 0005: 이동 상황별 추천](../../docs/adr/0005-recommendations-by-travel-situation.md), [ADR 0008: 차량·화면·TTS 정책](../../docs/adr/0008-vehicle-signals-and-speech-integration.md)
-- [ADR 0011: Gleo 진입·직접 STT 미사용](../../docs/adr/0011-gleo-only-voice-entry.md), [ADR 0012: Kakao 내장형 단일 경로](../../docs/adr/0012-embedded-kakao-navigation-for-emulator.md)
+- [ADR 0005: 이동 상황별 추천](../../docs/adr/README.md#adr-0005), [ADR 0008: 차량·화면·TTS 정책](../../docs/adr/README.md#adr-0008)
+- [ADR 0011: Gleo 진입·직접 STT 미사용](../../docs/adr/README.md#adr-0011), [ADR 0012: Kakao 내장형 단일 경로](../../docs/adr/README.md#adr-0012)
 - [AndroidX A2UI 컴포넌트 카탈로그](https://developer.android.com/develop/ui/compose/agentic/manage-catalogs)

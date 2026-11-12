@@ -5,7 +5,7 @@
 
 ## 추천 실행·Agent·출력 책임 분리 — 2026-11-12
 
-[ADR 0020](../../docs/adr/0020-agent-contracts-and-output-ownership.md)에 따라 `GildongiRecommendations`를 요청 Runner와 출력 Controller의 연결로 줄였습니다. Agent의 공통 입력/결과·등록/선택·Travel/Commute 실행을 연결하고 장소·경로·모델 어댑터의 조회/선택 정책을 Agent로 옮겼습니다. UI의 구체 실행·데이터 의존을 포트로 교체했으며 추천 음성 조정도 출력 Controller로 이동했습니다.
+[ADR 0020](../../docs/adr/README.md#adr-0020)에 따라 `GildongiRecommendations`를 요청 Runner와 출력 Controller의 연결로 줄였습니다. Agent의 공통 입력/결과·등록/선택·Travel/Commute 실행을 연결하고 장소·경로·모델 어댑터의 조회/선택 정책을 Agent로 옮겼습니다. UI의 구체 실행·데이터 의존을 포트로 교체했으며 추천 음성 조정도 출력 Controller로 이동했습니다.
 
 | 검증 | 실제 결과 |
 |---|---|
@@ -20,7 +20,7 @@
 
 ## 제출용 패키지 경계 정리 — 2026-11-12
 
-[ADR 0019](../../docs/adr/0019-visible-app-package-boundaries.md)에 따라 입력·UI·Context Engine·Agent·A2UI와 실행 연결·출력·데이터 어댑터의 실제 디렉터리와 Kotlin 패키지를 맞췄습니다. 기존 Travel·Commute 유형 해석과 접근/우회 조건을 각각 정책 파일로 추출하고, A2UI 카탈로그·렌더러와 네이티브 카드·사진 조회 수명을 분리했습니다. Gleo 입력은 구체 ViewModel 대신 `GildongiJourneyInput`을 사용합니다.
+[ADR 0019](../../docs/adr/README.md#adr-0019)에 따라 입력·UI·Context Engine·Agent·A2UI와 실행 연결·출력·데이터 어댑터의 실제 디렉터리와 Kotlin 패키지를 맞췄습니다. 기존 Travel·Commute 유형 해석과 접근/우회 조건을 각각 정책 파일로 추출하고, A2UI 카탈로그·렌더러와 네이티브 카드·사진 조회 수명을 분리했습니다. Gleo 입력은 구체 ViewModel 대신 `GildongiJourneyInput`을 사용합니다.
 
 | 검증 | 실제 결과 |
 |---|---|
@@ -44,7 +44,7 @@ Debug 빌드·Lint·Spotless와 단위 테스트 26개가 통과했습니다. �
 
 ## Gleo 음성으로 현재 여정 추천 — 2026-11-10
 
-Pleos Connect v2.1.0에서 활성 여정을 **서울 전시를 보러 여행 중**으로 두고, macOS Yuna가 말한 **길동이 앱으로 추천해줘**를 에뮬레이터의 오디오 입력에 주입했습니다. Gleo가 발화를 인식해 `RECOMMEND_CURRENT_JOURNEY`를 전달했고, 앱이 검색 접수 Callback을 70ms에 보냈습니다. Gleo의 Callback 수신과 실제 TourAPI·Kakao·Jev를 거친 전시 카드 표시를 확인했습니다. 검색은 약 1.8초 걸렸습니다. [음성 추천 정책](../../docs/adr/0015-recommendation-agent.md#gleo-추천-요청)
+Pleos Connect v2.1.0에서 활성 여정을 **서울 전시를 보러 여행 중**으로 두고, macOS Yuna가 말한 **길동이 앱으로 추천해줘**를 에뮬레이터의 오디오 입력에 주입했습니다. Gleo가 발화를 인식해 `RECOMMEND_CURRENT_JOURNEY`를 전달했고, 앱이 검색 접수 Callback을 70ms에 보냈습니다. Gleo의 Callback 수신과 실제 TourAPI·Kakao·Jev를 거친 전시 카드 표시를 확인했습니다. 검색은 약 1.8초 걸렸습니다. [음성 추천 정책](../../docs/adr/README.md#adr-0015)
 
 설정 앱에서 돌아오는 경우는 동일한 Action Intent로 확인했습니다. 차량·위치·지도 준비 후 621ms에 접수했고 추천 카드가 표시됐습니다. D·0km/h에서는 Action을 거절했고, P로 바꾼 뒤에도 이전 요청의 검색이 시작되지 않았습니다. 활성 여정 없이 호출했을 때는 이전 기록을 확인 후보로 유지하고 Gleo에 이동 상황 설명을 요청했습니다. Activity를 재생성해도 이 요청의 Callback은 한 번만 보냈습니다.
 
@@ -52,7 +52,7 @@ Debug 빌드·Lint·Spotless와 단위 테스트 26개가 통과했습니다. �
 
 ## 이동 상황에 맞춘 TourAPI 추천 — 2026-11-10
 
-Pleos Connect v2.1.0에서 Gleo 접수와 같은 `OPEN_JOURNEY_CONTEXT` Intent로 이동 상황 문장을 전달하고 **이동 상황에 맞춰 추천**을 한 번 눌렀습니다. 실제 TourAPI 조회, Kakao 경로 검증, Jev 선택과 카드 표시를 확인했습니다. [추천 정책](../../docs/adr/0015-recommendation-agent.md#이동-상황에-맞춰-추천)
+Pleos Connect v2.1.0에서 Gleo 접수와 같은 `OPEN_JOURNEY_CONTEXT` Intent로 이동 상황 문장을 전달하고 **이동 상황에 맞춰 추천**을 한 번 눌렀습니다. 실제 TourAPI 조회, Kakao 경로 검증, Jev 선택과 카드 표시를 확인했습니다. [추천 정책](../../docs/adr/README.md#adr-0015)
 
 | 이동 상황 문장 | 조회 및 선택 |
 |---|---|
@@ -63,7 +63,7 @@ Pleos Connect v2.1.0에서 Gleo 접수와 같은 `OPEN_JOURNEY_CONTEXT` Intent�
 
 ## TourAPI 추천 연동 — 2026-11-10
 
-Pleos Connect v2.1.0의 사용자 10에서 실제 TourAPI·Kakao·Jev를 호출했습니다. 정차 중 화면에서 각 장소 유형을 선택해 후보 조회부터 A2UI 카드까지 확인했습니다. [TourAPI 후보 정책](../../docs/adr/0015-recommendation-agent.md#tourapi-travel-후보)
+Pleos Connect v2.1.0의 사용자 10에서 실제 TourAPI·Kakao·Jev를 호출했습니다. 정차 중 화면에서 각 장소 유형을 선택해 후보 조회부터 A2UI 카드까지 확인했습니다. [TourAPI 후보 정책](../../docs/adr/README.md#adr-0015)
 
 | 시험 | 결과 |
 |---|---|
@@ -76,7 +76,7 @@ Pleos Connect v2.1.0의 사용자 10에서 실제 TourAPI·Kakao·Jev를 호출�
 
 ## 실제 사진 URL·Coil 비동기 로딩 — 2026-11-10
 
-[사진 URL 연동 플랜](step-4-place-photo-url-plan.md)과 [ADR 0018](../../docs/adr/0018-remote-place-photos.md)에 따라 내장 장소 사진을 제거하고 TourAPI 우선·Wikimedia 보완으로 구현했습니다. 이미지는 Coil `coil-compose:3.6.3`의 `AsyncImage`로 로드하며, 앱의 Coil Fetcher는 허용 호스트·전송/원본 크기만 검사합니다. 직접 작성한 비트맵 디코딩·스케일링·LruCache는 제거했습니다.
+[사진 URL 연동 플랜](step-4-place-photo-url-plan.md)과 [ADR 0018](../../docs/adr/README.md#adr-0018)에 따라 내장 장소 사진을 제거하고 TourAPI 우선·Wikimedia 보완으로 구현했습니다. 이미지는 Coil `coil-compose:3.6.3`의 `AsyncImage`로 로드하며, 앱의 Coil Fetcher는 허용 호스트·전송/원본 크기만 검사합니다. 직접 작성한 비트맵 디코딩·스케일링·LruCache는 제거했습니다.
 
 | 시험 | 결과 |
 |---|---|
@@ -94,7 +94,7 @@ Wikimedia 카드 시험과 TourAPI 카드 시험은 실제 공급원을 조회�
 
 ## 5단계 추천 핀과 목적지 확인 — 2026-11-09
 
-Pleos Connect v2.1.0 / Android 14(API 34) / arm64-v8a / 운전자 사용자 10에서 [5단계](step-5-recommendation-map-integration-plan.md)와 [ADR 0017](../../docs/adr/0017-recommendation-map-and-destination.md)의 대표 흐름을 검증했습니다.
+Pleos Connect v2.1.0 / Android 14(API 34) / arm64-v8a / 운전자 사용자 10에서 [5단계](step-5-recommendation-map-integration-plan.md)와 [ADR 0017](../../docs/adr/README.md#adr-0017)의 대표 흐름을 검증했습니다.
 
 | 시나리오 | 확인한 동작 |
 |---|---|
@@ -152,7 +152,7 @@ CPU는 약 2초 간격으로 앱 프로세스의 CPU tick 증가량을 에뮬레
 
 ## 4단계 공통 A2UI와 장소 사진 — 2026-11-09
 
-[4단계 플랜](step-4-common-a2ui-renderer-plan.md)과 [ADR 0016](../../docs/adr/0016-parked-recommendation-output.md)의 대표 경로를 Pleos Connect v2.1.0 / Android 14 / arm64-v8a / 운전자 사용자 10에서 확인했습니다. 실제 Kakao SDK와 모델 응답을 사용했습니다.
+[4단계 플랜](step-4-common-a2ui-renderer-plan.md)과 [ADR 0016](../../docs/adr/README.md#adr-0016)의 대표 경로를 Pleos Connect v2.1.0 / Android 14 / arm64-v8a / 운전자 사용자 10에서 확인했습니다. 실제 Kakao SDK와 모델 응답을 사용했습니다.
 
 | 시나리오 | 확인한 동작 |
 |---|---|
@@ -169,7 +169,7 @@ CPU는 약 2초 간격으로 앱 프로세스의 CPU tick 증가량을 에뮬레
 
 ## 3단계 앱 내부 추천 — 2026-11-09
 
-[3단계 플랜](step-3-recommendation-agent-plan.md)과 [ADR 0015](../../docs/adr/0015-recommendation-agent.md)의 정차 중 명시 요청 경로를 Pleos Connect v2.1.0 / Android 14 / arm64-v8a / 운전자 사용자 10에서 확인했습니다. 에뮬레이터 경로 재생을 정지하고 P·0km/h와 고정 위치가 일치할 때 실행했습니다.
+[3단계 플랜](step-3-recommendation-agent-plan.md)과 [ADR 0015](../../docs/adr/README.md#adr-0015)의 정차 중 명시 요청 경로를 Pleos Connect v2.1.0 / Android 14 / arm64-v8a / 운전자 사용자 10에서 확인했습니다. 에뮬레이터 경로 재생을 정지하고 P·0km/h와 고정 위치가 일치할 때 실행했습니다.
 
 | 실제 호출 시나리오 | 결과 | 앱 요청 처리 시간 |
 |---|---|---|
@@ -185,7 +185,7 @@ debug·계측 APK 빌드, Lint, 앱 단위 테스트, Spotless가 통과했고 �
 
 ## 2단계 통합 여정 상태·감지 이벤트 초기 구현 — 2026-11-09
 
-[2단계 플랜](step-2-trip-context-event-detection-plan.md)과 [ADR 0014](../../docs/adr/0014-trip-context-and-event-detection.md)의 첫 구현을 Pleos Connect v2.1.0 / Android 14(API 34) / arm64-v8a / 운전자 사용자 10에서 확인했습니다.
+[2단계 플랜](step-2-trip-context-event-detection-plan.md)과 [ADR 0014](../../docs/adr/README.md#adr-0014)의 첫 구현을 Pleos Connect v2.1.0 / Android 14(API 34) / arm64-v8a / 운전자 사용자 10에서 확인했습니다.
 
 | 검증 | 결과 |
 |---|---|
@@ -218,7 +218,7 @@ Pleos Connect v2.1.0 / Android 14(API 34) / arm64-v8a / 사용자 10에서 일�
 
 ## 1단계 앱 실행 구조 — 2026-11-08~09
 
-[1단계 플랜](step-1-app-entry-plan.md)과 [ADR 0013](../../docs/adr/0013-app-entry-and-recent-journey.md)의 실행·최근 이동 확인·Gleo 계속하기·TTS·복귀·복원을 구현했습니다. 최종 debug APK를 Pleos Connect v2.1.0 / Android 14(API 34) / arm64-v8a / 운전자 사용자 10에 설치해 확인했습니다. 설치 APK와 로컬 APK의 SHA-256이 같습니다.
+[1단계 플랜](step-1-app-entry-plan.md)과 [ADR 0013](../../docs/adr/README.md#adr-0013)의 실행·최근 이동 확인·Gleo 계속하기·TTS·복귀·복원을 구현했습니다. 최종 debug APK를 Pleos Connect v2.1.0 / Android 14(API 34) / arm64-v8a / 운전자 사용자 10에 설치해 확인했습니다. 설치 APK와 로컬 APK의 SHA-256이 같습니다.
 
 ```text
 537511d9b83803c94c2bf9ec331b9c57d506563913a8949f278bc6159cdebbb5
@@ -254,7 +254,7 @@ Pleos Connect v2.1.0 / Android 14(API 34) / arm64-v8a / 사용자 10에서 일�
 
 ## 공통 STT 모듈 제거 — 2026-11-08
 
-공통 STT 모듈을 삭제하고 인식기·인식 상태는 STT 샘플 내부로 옮겼습니다. 샘플은 SpeechToText SDK를 직접 참조하며 공통 모듈은 일곱 개입니다. 길동이앱의 직접 STT 실행 코드·의존성·권한은 이미 제거된 상태였으며 이번에는 앱 실행 코드를 변경하지 않았습니다([ADR 0011](../../docs/adr/0011-gleo-only-voice-entry.md)).
+공통 STT 모듈을 삭제하고 인식기·인식 상태는 STT 샘플 내부로 옮겼습니다. 샘플은 SpeechToText SDK를 직접 참조하며 공통 모듈은 일곱 개입니다. 길동이앱의 직접 STT 실행 코드·의존성·권한은 이미 제거된 상태였으며 이번에는 앱 실행 코드를 변경하지 않았습니다([ADR 0011](../../docs/adr/README.md#adr-0011)).
 
 길동이앱의 `assembleDebug`, `lintDebug`, `testDebugUnitTest`, `assembleDebugAndroidTest`, `spotlessCheck`와 STT 샘플의 `assembleDebug`, `lintDebug`가 통과했습니다. 앱 단위 테스트 4개 작업은 기존 산출물을 재사용했습니다. Lint 오류는 양쪽 모두 0개이며 경고는 앱 50개·샘플 10개입니다. 앱의 debug 런타임 의존성에 STT 모듈·SDK가 없고, APK 매니페스트에 STT·녹음 권한, DEX에 직접 STT SDK·인식기·인식 상태 클래스가 없음을 확인했습니다.
 
@@ -262,7 +262,7 @@ Pleos Connect v2.1.0 / Android 14(API 34) / arm64-v8a / 사용자 10에서 Gleo 
 
 ## Kakao 내장형 단일 경로·GPX 연결 — 2026-11-08
 
-[ADR 0012](../../docs/adr/0012-embedded-kakao-navigation-for-emulator.md)에 따라 앱의 NaviHelper SDK·NAVI_ROUTE 권한·서비스 바인딩을 제거했습니다. 지도·길안내는 기존 `pleos/kakaonavi`의 Kakao 내장형 SDK를 사용하고, Pleos FusedLocation 좌표를 외부 GPS로 전달합니다. 기본 Navigation 앱을 실행하거나 경로를 동기화하지 않습니다. 목적지 선택에 군산시청을 추가하고 지도·안내 조작은 앱 소유자에서 차량 제한을 다시 검사합니다.
+[ADR 0012](../../docs/adr/README.md#adr-0012)에 따라 앱의 NaviHelper SDK·NAVI_ROUTE 권한·서비스 바인딩을 제거했습니다. 지도·길안내는 기존 `pleos/kakaonavi`의 Kakao 내장형 SDK를 사용하고, Pleos FusedLocation 좌표를 외부 GPS로 전달합니다. 기본 Navigation 앱을 실행하거나 경로를 동기화하지 않습니다. 목적지 선택에 군산시청을 추가하고 지도·안내 조작은 앱 소유자에서 차량 제한을 다시 검사합니다.
 
 환경: Pleos Connect v2.1.0 / Android 14(API 34) / arm64-v8a / 사용자 10, Kakao SDK 1.12.8-hotfix05. 앱·테스트 APK 빌드, Lint·Spotless·심사용 APK·SBOM 생성을 통과했습니다. 앱 Lint 오류 0개·경고 50개·Hint 1개이며, 앱·위치·목적지 단위 테스트 총 7개가 통과했습니다. debug 런타임 의존성·SPDX SBOM에 NaviHelper가 없고 APK에 NAVI_ROUTE 권한이 없음을 확인했습니다. 심사용 APK와 기본 debug APK는 동일합니다.
 
@@ -295,7 +295,7 @@ APK·테스트 APK 빌드, Lint, 기존 단위 테스트 작업, Spotless가 통
 
 ## 직접 STT 제거·Gleo 음성 진입 유지 — 2026-11-08
 
-환경: macOS arm64, Pleos Connect v2.1.0 / Android 14(API 34) / arm64-v8a / 사용자 10. [ADR 0011](../../docs/adr/0011-gleo-only-voice-entry.md)을 적용한 기존 검증 결과입니다.
+환경: macOS arm64, Pleos Connect v2.1.0 / Android 14(API 34) / arm64-v8a / 사용자 10. [ADR 0011](../../docs/adr/README.md#adr-0011)을 적용한 기존 검증 결과입니다.
 
 | 검증 | 결과 |
 |---|---|
@@ -332,7 +332,7 @@ Home 계측은 A2UI 미리보기의 저장·다음 선택·Activity 재생성·�
 
 길동이앱·Kakao 샘플·FusedLocation 샘플의 빌드·Lint, 앱 포맷 검사, 차량 정책 4개·위치 2개·목적지 1개의 단위 테스트를 통과했습니다. 결과는 Git 제외 `logs/gildongi-navigation/`에 있습니다.
 
-에뮬레이터 GPS 여정 재생, x86_64, 실차 측위, 백그라운드 안내는 미검증입니다. 수명·목적지 선택 정책은 [ADR 0009](../../docs/adr/0009-shared-location-and-kakao-navigation.md)를 따릅니다.
+에뮬레이터 GPS 여정 재생, x86_64, 실차 측위, 백그라운드 안내는 미검증입니다. 수명·목적지 선택 정책은 [ADR 0009](../../docs/adr/README.md#adr-0009)를 따릅니다.
 
 ## 다음 검증
 

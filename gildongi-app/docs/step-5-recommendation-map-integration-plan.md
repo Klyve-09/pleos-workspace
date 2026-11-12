@@ -4,7 +4,7 @@
 
 [3단계 추천 Agent](step-3-recommendation-agent-plan.md)의 검증된 장소와 [4단계 공통 A2UI Renderer](step-4-common-a2ui-renderer-plan.md)의 추천 카드를 좌측 Kakao 지도에 연결한다. **추천 장소 핀 표시 → 카드와 지도 선택 연동 → 사용자의 목적지 확정 → 길안내 시작**을 하나의 흐름으로 만들고, 실제 차량 상태에 따른 표출·조작 제한을 유지한다.
 
-4단계는 카드·이미지·TTS와 출력 정책을 담당한다. 5단계는 같은 장소의 지도 표현·선택 상태와 실제 목적지 선택 연결을 담당한다. 구현 결정은 [ADR 0017](../../docs/adr/0017-recommendation-map-and-destination.md)에 기록했다.
+4단계는 카드·이미지·TTS와 출력 정책을 담당한다. 5단계는 같은 장소의 지도 표현·선택 상태와 실제 목적지 선택 연결을 담당한다. 구현 결정은 [ADR 0017](../../docs/adr/README.md#adr-0017)에 기록했다.
 
 ## 초기 범위와 후속 범위
 
@@ -49,7 +49,7 @@
                             → 명시적 경로 요청 → 실제 안내 상태 반영
 ```
 
-Kakao 지도는 기존 네이티브 지도 경로를 유지한다. A2UI 안에 별도 지도 엔진을 만들거나 추천 컴포넌트가 지도 SDK를 직접 조작하지 않는다. 앱이 카드 이벤트를 지도 연계 제어로 전달하고, 공통 모듈에는 앱 전용 추천 모델 대신 일반적인 마커 값·선택 식별자를 전달한다([ADR 0006](../../docs/adr/0006-shared-pleos-modules.md), [ADR 0009](../../docs/adr/0009-shared-location-and-kakao-navigation.md), [ADR 0010](../../docs/adr/0010-pleos-a2ui-rendering.md)).
+Kakao 지도는 기존 네이티브 지도 경로를 유지한다. A2UI 안에 별도 지도 엔진을 만들거나 추천 컴포넌트가 지도 SDK를 직접 조작하지 않는다. 앱이 카드 이벤트를 지도 연계 제어로 전달하고, 공통 모듈에는 앱 전용 추천 모델 대신 일반적인 마커 값·선택 식별자를 전달한다([ADR 0006](../../docs/adr/README.md#adr-0006), [ADR 0009](../../docs/adr/README.md#adr-0009), [ADR 0010](../../docs/adr/README.md#adr-0010)).
 
 ## 장소·핀·선택 데이터 계약
 
@@ -231,6 +231,6 @@ source scripts/env.sh
 - [전체 개발 진행 순서](development.md)
 - [1단계 앱 실행 구조](step-1-app-entry-plan.md), [2단계 Trip Context Engine·Event Detection Engine](step-2-trip-context-event-detection-plan.md)
 - [3단계 추천 Agent](step-3-recommendation-agent-plan.md), [4단계 공통 A2UI Renderer](step-4-common-a2ui-renderer-plan.md)
-- [ADR 0008: 차량·화면·TTS 정책](../../docs/adr/0008-vehicle-signals-and-speech-integration.md), [ADR 0009: 위치·지도·목적지](../../docs/adr/0009-shared-location-and-kakao-navigation.md)
-- [ADR 0011: Gleo 진입·직접 STT 미사용](../../docs/adr/0011-gleo-only-voice-entry.md), [ADR 0012: Kakao 내장형 단일 경로](../../docs/adr/0012-embedded-kakao-navigation-for-emulator.md)
+- [ADR 0008: 차량·화면·TTS 정책](../../docs/adr/README.md#adr-0008), [ADR 0009: 위치·지도·목적지](../../docs/adr/README.md#adr-0009)
+- [ADR 0011: Gleo 진입·직접 STT 미사용](../../docs/adr/README.md#adr-0011), [ADR 0012: Kakao 내장형 단일 경로](../../docs/adr/README.md#adr-0012)
 - [Pleos 성능·리소스 기준](https://document.pleos.ai/docs/pleos-only/vehicle-app-planning-guide/performance-resource-mgmt), [Android 응답성 가이드](https://developer.android.com/topic/performance/anrs/keep-your-app-responsive)

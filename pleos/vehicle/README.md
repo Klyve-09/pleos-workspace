@@ -30,4 +30,4 @@ monitor.close() // destroy the owner, including its worker
 
 `android.car`는 컴파일 시 `useLibrary`로 참조하고 매니페스트에는 선택 라이브러리로 선언합니다. 검증한 Pleos Connect v2.1.0은 Car API를 boot classpath로 제공하며 `android.car` 공유 라이브러리 이름을 필수로 선언하면 설치를 거부합니다. 소비 앱의 권한 요청 후에는 모니터를 재시작합니다.
 
-길동이앱과 두 Vehicle 샘플이 같은 모듈을 사용합니다. 큰 샘플의 탐색용 리플렉션 코드는 공통 모듈로 가져오지 않습니다. 검증 절차는 [개발 환경 안내](../../docs/setup.md), 결정은 [ADR 0008](../../docs/adr/0008-vehicle-signals-and-speech-integration.md)을 봅니다.
+길동이앱과 두 Vehicle 샘플이 같은 모듈을 사용합니다. 큰 샘플의 탐색용 리플렉션 코드는 공통 모듈로 가져오지 않습니다. 검증 절차는 [개발 환경 안내](../../docs/setup.md), 결정은 [ADR 0008](../../docs/adr/README.md#adr-0008)을 봅니다.

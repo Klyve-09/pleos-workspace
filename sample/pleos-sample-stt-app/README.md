@@ -9,7 +9,7 @@ Pleos Connect 에뮬레이터에서 한국어 마이크 음성을 텍스트로 �
 
 화면을 벗어나면 인식과 마이크 사용을 중지하고 리스너·SDK 연결을 해제합니다. 다시 돌아와도 자동으로 듣지 않습니다. 인식 결과는 명령을 실행하지 않고 화면에 표시합니다.
 
-인식기와 인식 상태는 이 샘플 내부의 `dev.pleosws.sttsample.PleosSpeechRecognizer`에서 관리하고 SpeechToText SDK를 직접 참조합니다. 공통 STT 모듈은 제거했으며 길동이앱은 Gleo로 이동 상황을 받습니다([ADR 0011](../../docs/adr/0011-gleo-only-voice-entry.md)).
+인식기와 인식 상태는 이 샘플 내부의 `dev.pleosws.sttsample.PleosSpeechRecognizer`에서 관리하고 SpeechToText SDK를 직접 참조합니다. 공통 STT 모듈은 제거했으며 길동이앱은 Gleo로 이동 상황을 받습니다([ADR 0011](../../docs/adr/README.md#adr-0011)).
 
 인식기는 메인 스레드에서 사용하며 초기화는 8초, 인식 요청은 15초 제한을 둡니다. 인식 종료 이벤트 뒤에도 최종 결과를 기다리고 `COMPLETE`만 최종 결과로 소비합니다. 새 요청마다 SDK 객체를 교체해 이전 요청과 해제 후 콜백을 무시합니다.
 
