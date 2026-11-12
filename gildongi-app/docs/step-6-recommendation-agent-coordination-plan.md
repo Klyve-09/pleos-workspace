@@ -1,6 +1,6 @@
 # 6단계 추천 Agent 분리·조율·결과 조합 확장 플랜
 
-2026-11-10 작성. **Travel·Commute의 단일 Agent 등록·실행 기반은 구현했으며 다중 Agent Coordinator의 조율은 계획 단계다.** [3단계 추천 Agent](step-3-recommendation-agent-plan.md)를 바탕으로 Travel·Commute 정책을 독립된 Agent로 분리하고, 여러 Agent가 제공한 후보·조건·근거를 조율해 공통 추천 결과를 구성한다.
+2026-11-10 작성. **Travel·Commute의 단일 Agent 등록·실행 기반은 구현했으며 다중 Agent Coordinator의 조율은 계획 단계다.** [3단계 추천 Agent](../../docs/adr/README.md#adr-0015)를 바탕으로 Travel·Commute 정책을 독립된 Agent로 분리하고, 여러 Agent가 제공한 후보·조건·근거를 조율해 공통 추천 결과를 구성한다.
 
 **이 플랜은 11월 12일 1차 제출 후 착수한다.** [1차 제출 플랜](first-submission-plan.md)에 따라 11월 11일 UI·UX 개선 후 변경 APK로 데모를 검증하고, 12일 촬영 전 코드 정리·재검증과 촬영·제출을 진행한다. 7·8단계 여행·출근의 최소 데모는 기존 공통 추천 엔진으로 진행하며 Agent 분리·Coordinator를 기다리지 않는다. 제출 후 기준 빌드의 전체 회귀·성능과 입력 계약을 확인한 뒤 사전 조사·A·B를 개발하고 전체 시나리오·복합 추천을 확장한다. 3단계의 완료 범위는 유지한다.
 
@@ -34,7 +34,7 @@ Agent를 추가하기 전에 저장소의 공통 라이브러리·앱 어댑터�
 | [앱의 Kakao 장소·경로 어댑터](../app/src/main/java/dev/klyves/pleos/gildongi/data/place/KakaoRecommendationPlaces.kt) | 앱 연동: 카테고리/키워드 POI 조회, 별도 `KNTrip`의 후보 경로 평가 | 장소·식사·주차 Agent가 같은 검색·평가 기능을 공유. 장소 ID·좌표·자동차 접근·우회 근거 제공 |
 | [Gleo 공통 모듈](../../pleos/gleo/README.md)과 앱의 이동 상황 접수 | 앱 연동: `situationText`, 정규화한 Action·파라미터·Callback | 명시된 이동 상황과 요청의 근거. 선호·회사 위치·일정은 별도 확인된 입력이 있어야 사용 |
 | [TourAPI 관광 후보·상세 정보](../../docs/adr/README.md#adr-0015) | 앱 연동·대표 검증: 관광명소·행사·숙박 후보, 행사 기간, 제공된 설명·문의처·체크인/아웃. Kakao 경로 평가 사용 | Travel과 장소·식사·주차 조합의 장소 근거로 재사용. 실제 영업·예약/객실 여유 등 미확인 정보와 구분 |
-| [TourAPI·Wikimedia 사진 연동](step-4-place-photo-url-plan.md) | 앱 연동: 장소 대조 후 실제 사진 URL·공급자 ID·출처·저작자·이용 조건 | 공통 카드의 사진 보강에 재사용. 후보 선택과 별도 수명·비동기 출력 유지 |
+| [TourAPI·Wikimedia 사진 연동](../../docs/adr/README.md#adr-0018) | 앱 연동: 장소 대조 후 실제 사진 URL·공급자 ID·출처·저작자·이용 조건 | 공통 카드의 사진 보강에 재사용. 후보 선택과 별도 수명·비동기 출력 유지 |
 | [A2UI](../../pleos/a2ui/README.md)·[디자인 시스템](../../pleos/designsystem/README.md)·[TTS](../../pleos/tts/README.md) | 앱 연동: 등록 컴포넌트·차량용 표현·음성 재생 수명 | 각 Agent의 결과를 공통 UX로 전달하는 기반. 장소·일정의 사실을 제공하는 정보원과 역할을 구분 |
 | [앱의 런타임 라이브러리](../app/build.gradle.kts) | 사용 중: Coroutine/StateFlow·Lifecycle, OkHttp, 직렬화, Coil | Coordinator의 취소·비동기 상태·통신·데이터 변환·사진 로딩에 기존 기반 활용. 도메인 사실의 출처로 취급하지 않음 |
 
@@ -44,12 +44,12 @@ Agent를 추가하기 전에 저장소의 공통 라이브러리·앱 어댑터�
 
 | 참고 대상 | 검토할 내용 | 적용 조건 |
 |---|---|---|
-| [Vehicle API 카탈로그 샘플](../../sample/pleos-sample-vehicle-app/README.md) | Seat·Tire·HVAC 등 추가 차량 도메인의 공개 읽기 API와 Capability | 정보별 지원·권한·단위·실제 수신을 확인한 뒤 필요한 타입 지정 API만 공통 모듈에 추출. 카탈로그·탐색용 리플렉션·차량 쓰기 기능은 추천 경로에 포함하지 않음 |
-| [FusedLocation 샘플](../../sample/pleos-sample-fusedlocation-app/README.md) | 근접 이벤트 등록·ENTER/EXIT·해제 검증 | 모의 위치 주입은 샘플에 두고 공통 모듈의 실제 이벤트만 앱 계약에 연결 |
-| [A2UI Compose 샘플](../../sample/a2ui-compose-sample/README.md) | 공통 Agent 인터페이스, Jev 타입 검증, 취소 가능한 모델 호출 | 앱의 기존 공급자 어댑터와 비교해 실제 부족한 재사용 코드만 선별. 샘플의 화면 생성·재시도 정책은 앱 계약과 대조 |
-| [A2UI ADK/A2A Orchestrator 샘플](../../sample/A2UI-Android/samples/agent/adk/orchestrator/README.md) | 전문 Agent 등록·라우팅과 이벤트 전달 구조 | 로컬 샘플의 Python·원격 A2A·v0.8 확장과 앱의 Android·v0.9.1 계약 차이를 확인. 구조 참고부터 진행하고 프레임워크 도입은 실행 위치·지연·메모리 검증 후 판단 |
-| [Google AI Edge Gallery](../../sample/google-ai-edge-gallery/README.md) | 도구·Skill 분리와 결과 표현 방식 | 구조 참고. 온디바이스 모델은 [ADR 0004](../../docs/adr/README.md#adr-0004), 직접 STT는 [ADR 0011](../../docs/adr/README.md#adr-0011)에 따라 현재 도입 범위에서 제외 |
-| [NaviHelper 샘플](../../sample/pleos-sample-navi-app/README.md) | 제공 API·정보 계약의 비교 자료 | 앱은 [ADR 0012](../../docs/adr/README.md#adr-0012)의 내장 Kakao 단일 경로를 사용. NaviHelper의 ETA·경로를 현재 Kakao 결과와 합치거나 이를 위한 두 번째 길안내를 시작하지 않음 |
+| Vehicle API 카탈로그 샘플 (`../../sample/pleos-sample-vehicle-app/README.md`, 현재 체크아웃에 없음) | Seat·Tire·HVAC 등 추가 차량 도메인의 공개 읽기 API와 Capability | 정보별 지원·권한·단위·실제 수신을 확인한 뒤 필요한 타입 지정 API만 공통 모듈에 추출. 카탈로그·탐색용 리플렉션·차량 쓰기 기능은 추천 경로에 포함하지 않음 |
+| FusedLocation 샘플 (`../../sample/pleos-sample-fusedlocation-app/README.md`, 현재 체크아웃에 없음) | 근접 이벤트 등록·ENTER/EXIT·해제 검증 | 모의 위치 주입은 샘플에 두고 공통 모듈의 실제 이벤트만 앱 계약에 연결 |
+| A2UI Compose 샘플 (`../../sample/a2ui-compose-sample/README.md`, 현재 체크아웃에 없음) | 공통 Agent 인터페이스, Jev 타입 검증, 취소 가능한 모델 호출 | 앱의 기존 공급자 어댑터와 비교해 실제 부족한 재사용 코드만 선별. 샘플의 화면 생성·재시도 정책은 앱 계약과 대조 |
+| A2UI ADK/A2A Orchestrator 샘플 (`../../sample/A2UI-Android/samples/agent/adk/orchestrator/README.md`, 현재 체크아웃에 없음) | 전문 Agent 등록·라우팅과 이벤트 전달 구조 | 로컬 샘플의 Python·원격 A2A·v0.8 확장과 앱의 Android·v0.9.1 계약 차이를 확인. 구조 참고부터 진행하고 프레임워크 도입은 실행 위치·지연·메모리 검증 후 판단 |
+| Google AI Edge Gallery (`../../sample/google-ai-edge-gallery/README.md`, 현재 체크아웃에 없음) | 도구·Skill 분리와 결과 표현 방식 | 구조 참고. 온디바이스 모델은 [ADR 0004](../../docs/adr/README.md#adr-0004), 직접 STT는 [ADR 0011](../../docs/adr/README.md#adr-0011)에 따라 현재 도입 범위에서 제외 |
+| NaviHelper 샘플 (`../../sample/pleos-sample-navi-app/README.md`, 현재 체크아웃에 없음) | 제공 API·정보 계약의 비교 자료 | 앱은 [ADR 0012](../../docs/adr/README.md#adr-0012)의 내장 Kakao 단일 경로를 사용. NaviHelper의 ETA·경로를 현재 Kakao 결과와 합치거나 이를 위한 두 번째 길안내를 시작하지 않음 |
 
 추가 정보원마다 라이브러리/SDK·버전과 근거 파일, 제공 정보·단위·좌표계·시각, 읽기 지원·필요 권한, 실제 수신 검증 여부, 오류·미지원 상태, 수명·취소·호출량, 소비 Agent를 기록한다. 단계 A의 정책 분리 전에 이 목록에서 Agent의 필수·선택 입력을 매핑한다. 기기 미지원·권한 없음·오래된 값은 사용 불가로 전달하고, 없는 정보는 0이나 예시 데이터로 채우지 않는다.
 
@@ -124,7 +124,7 @@ Agent는 규칙·API 조회·필요한 모델 호출을 역할에 맞게 사용�
 
 ## 실행 예산과 수명
 
-첫 Agent 분리·Coordinator 연결은 [3단계 실행 상한](step-3-recommendation-agent-plan.md#추천-실행-상한)을 유지한다. 진행 추천 요청은 여정당 한 건이며 Agent 작업은 그 요청의 자식 작업으로 관리한다. 기본·Claude 보조 경로의 전체 8초·10초, 후보·경로 평가·모델 호출 상한을 요청 전체가 공유한다. Agent 수만큼 대기 시간·Jev·Claude 호출량을 늘리지 않는다. 자동 재시도는 하지 않는다.
+첫 Agent 분리·Coordinator 연결은 [3단계 실행 상한](../../docs/adr/README.md#adr-0015)을 유지한다. 진행 추천 요청은 여정당 한 건이며 Agent 작업은 그 요청의 자식 작업으로 관리한다. 기본·Claude 보조 경로의 전체 8초·10초, 후보·경로 평가·모델 호출 상한을 요청 전체가 공유한다. Agent 수만큼 대기 시간·Jev·Claude 호출량을 늘리지 않는다. 자동 재시도는 하지 않는다.
 
 복합 추천을 실제 연결하기 전에는 참여 Agent 수·동시 작업 수·의존 단계·조합 후보 수·공급자별 조회·경로 평가·메모리·전체 지연 예산을 수치로 확정한다. 기존 예산 안에서 처리 가능한 시나리오부터 시작하고, 한도 변경은 근거와 함께 플랜·ADR에 반영한다. 사진은 기존처럼 추천 텍스트 이후의 별도 작업이며 선택을 다시 실행하지 않는다.
 
@@ -160,7 +160,7 @@ Agent는 규칙·API 조회·필요한 모델 호출을 역할에 맞게 사용�
 | GPS 틱만 갱신·필수 구성 항목 만료 | 불필요한 재조회 방지, 필수 근거 만료 시 조합 무효화 |
 | 정차에서 출발·UX 제한·앱 이탈 | 최신 차량 제한, 공통 출력 수명과 취소 유지, 자동 안내·발화 없음 |
 
-고정 입력·가짜 시계·시험용 Agent로 조율을 먼저 검증하고, 공급자 실제 호출과 Pleos 에뮬레이터 시험을 구분한다. 구현 후 debug 빌드·Lint·관련 단위·계측 테스트와 포맷 검사를 수행한다. 실제 조회·카드·지도·사진·TTS를 연결한 지연·호출량·CPU·메모리는 [5단계 통합 검증](step-5-recommendation-map-integration-plan.md#5단계-구현-후-통합-검증)의 기준으로 다시 측정하고 [검증 기록](verification.md)에 실제 범위와 미검증 항목을 남긴다.
+고정 입력·가짜 시계·시험용 Agent로 조율을 먼저 검증하고, 공급자 실제 호출과 Pleos 에뮬레이터 시험을 구분한다. 구현 후 debug 빌드·Lint·관련 단위·계측 테스트와 포맷 검사를 수행한다. 실제 조회·카드·지도·사진·TTS를 연결한 지연·호출량·CPU·메모리는 [통합 검증 기준](remaining-issues.md#통합-검증-기준)으로 다시 측정하고 [검증 기록](verification.md)에 실제 범위와 미검증 항목을 남긴다.
 
 ## 기존 결정과의 관계
 

@@ -2,8 +2,6 @@
 
 2026-11-13 기준으로 앱 실행 구조와 SDK 연동의 검증 범위를 기록합니다. 이름·아이콘·레이아웃 변경 과정은 Git 이력에서 확인합니다.
 
-
-
 ## 차량 맥락 기반 행동 추천 — 2026-11-13
 
 상단 차량 패널은 수치를 반복 표시하지 않고 현재 이동 상황·차량·경로를 함께 판단한 행동을 제안합니다. 22종의 판단 분기와 최대 네 개의 우선순위 결과, 명시적 장소 찾기·읽어주기를 연결했습니다. [구현 범위](development.md#차량-agent-행동-추천), [ADR 0022](../../docs/adr/README.md#adr-0022).
@@ -23,7 +21,6 @@
 첫 차량 SDK 시험은 주행 시간 수신을 기대해 실패했고, 이어 착석 대조도 실패했습니다. 실제 지원 범위와 변환 문제를 반영한 최종 두 SDK 시험은 위와 같이 통과했습니다. 초기 UI 시험은 고정 헤더로 이동한 제안에 스크롤을 요청해 실패했고 테스트를 수정한 최종 Home 5개는 통과했습니다. 야간·글자 1.3배 조합은 앱 시작 시 Compose 루트/화면을 확인하지 못해 통과로 기록하지 않습니다. 해당 조합·전체 창/언어 조합·실차·모든 추천의 실시간 장소 조회는 추가 검증 범위입니다.
 
 최종 APK SHA-256은 `aa2b1a643f176dd79dce7e0caf2c6f3ddc375dbb54893a1e933d19b88123526e`이며 설치된 APK와 일치합니다. 차량·좌석·창문·와이퍼·잔량·거리 입력과 최근 이동 파일을 시험 전 상태로 복원했고, 위치 권한·주간 테마·기본 글자 배율을 복원했습니다. GPS는 변경하지 않았습니다. 원본 기록과 주간 결과 화면은 Git 제외 `logs/gildongi-vehicle-agent-20261113/`에 있습니다.
-
 
 ## 추천 실행·Agent·출력 책임 분리 — 2026-11-12
 
@@ -98,7 +95,7 @@ Pleos Connect v2.1.0의 사용자 10에서 실제 TourAPI·Kakao·Jev를 호출�
 
 ## 실제 사진 URL·Coil 비동기 로딩 — 2026-11-10
 
-[사진 URL 연동 플랜](step-4-place-photo-url-plan.md)과 [ADR 0018](../../docs/adr/README.md#adr-0018)에 따라 내장 장소 사진을 제거하고 TourAPI 우선·Wikimedia 보완으로 구현했습니다. 이미지는 Coil `coil-compose:3.6.3`의 `AsyncImage`로 로드하며, 앱의 Coil Fetcher는 허용 호스트·전송/원본 크기만 검사합니다. 직접 작성한 비트맵 디코딩·스케일링·LruCache는 제거했습니다.
+[사진 URL 연동 계약](../../docs/adr/README.md#adr-0018)과 [ADR 0018](../../docs/adr/README.md#adr-0018)에 따라 내장 장소 사진을 제거하고 TourAPI 우선·Wikimedia 보완으로 구현했습니다. 이미지는 Coil `coil-compose:3.6.3`의 `AsyncImage`로 로드하며, 앱의 Coil Fetcher는 허용 호스트·전송/원본 크기만 검사합니다. 직접 작성한 비트맵 디코딩·스케일링·LruCache는 제거했습니다.
 
 | 시험 | 결과 |
 |---|---|
@@ -116,7 +113,7 @@ Wikimedia 카드 시험과 TourAPI 카드 시험은 실제 공급원을 조회�
 
 ## 5단계 추천 핀과 목적지 확인 — 2026-11-09
 
-Pleos Connect v2.1.0 / Android 14(API 34) / arm64-v8a / 운전자 사용자 10에서 [5단계](step-5-recommendation-map-integration-plan.md)와 [ADR 0017](../../docs/adr/README.md#adr-0017)의 대표 흐름을 검증했습니다.
+Pleos Connect v2.1.0 / Android 14(API 34) / arm64-v8a / 운전자 사용자 10에서 [5단계](../../docs/adr/README.md#adr-0017)와 [ADR 0017](../../docs/adr/README.md#adr-0017)의 대표 흐름을 검증했습니다.
 
 | 시나리오 | 확인한 동작 |
 |---|---|
@@ -174,7 +171,7 @@ CPU는 약 2초 간격으로 앱 프로세스의 CPU tick 증가량을 에뮬레
 
 ## 4단계 공통 A2UI와 장소 사진 — 2026-11-09
 
-[4단계 플랜](step-4-common-a2ui-renderer-plan.md)과 [ADR 0016](../../docs/adr/README.md#adr-0016)의 대표 경로를 Pleos Connect v2.1.0 / Android 14 / arm64-v8a / 운전자 사용자 10에서 확인했습니다. 실제 Kakao SDK와 모델 응답을 사용했습니다.
+[출력 계약](../../docs/adr/README.md#adr-0016)과 [ADR 0016](../../docs/adr/README.md#adr-0016)의 대표 경로를 Pleos Connect v2.1.0 / Android 14 / arm64-v8a / 운전자 사용자 10에서 확인했습니다. 실제 Kakao SDK와 모델 응답을 사용했습니다.
 
 | 시나리오 | 확인한 동작 |
 |---|---|
@@ -187,11 +184,11 @@ CPU는 약 2초 간격으로 앱 프로세스의 CPU tick 증가량을 에뮬레
 
 초기 연속 계측에서 Speech Service가 재생을 마친 뒤 앱 완료 콜백이 한 번 들어오지 않았습니다. 앱의 유휴 SDK 사전 초기화를 제거하고 요청 종료 때 리스너와 포커스를 정리한 빌드에서 추천 읽어주기가 통과했습니다. 전화·미디어·실제 Gleo 호출과의 포커스 전환, 첫 음절과 사전 무음의 실차 청취, 전체 화면 크기·글자 배율 조합은 미검증입니다. 사진 세 곳 중 실제 결과와 함께 표시를 계측한 대상은 옛 군산세관입니다.
 
-캡처와 계측 원본은 Git 제외 `logs/gildongi-step4-20261109/`에 있습니다. 차량·GPS 입력과 최근 이동 기록을 계측 뒤 복원했습니다. [사진 출처와 사용 조건](previous-place-photo-credits.txt)
+캡처와 계측 원본은 Git 제외 `logs/gildongi-step4-20261109/`에 있습니다. 차량·GPS 입력과 최근 이동 기록을 계측 뒤 복원했습니다.
 
 ## 3단계 앱 내부 추천 — 2026-11-09
 
-[3단계 플랜](step-3-recommendation-agent-plan.md)과 [ADR 0015](../../docs/adr/README.md#adr-0015)의 정차 중 명시 요청 경로를 Pleos Connect v2.1.0 / Android 14 / arm64-v8a / 운전자 사용자 10에서 확인했습니다. 에뮬레이터 경로 재생을 정지하고 P·0km/h와 고정 위치가 일치할 때 실행했습니다.
+[추천 계약](../../docs/adr/README.md#adr-0015)과 [ADR 0015](../../docs/adr/README.md#adr-0015)의 정차 중 명시 요청 경로를 Pleos Connect v2.1.0 / Android 14 / arm64-v8a / 운전자 사용자 10에서 확인했습니다. 에뮬레이터 경로 재생을 정지하고 P·0km/h와 고정 위치가 일치할 때 실행했습니다.
 
 | 실제 호출 시나리오 | 결과 | 앱 요청 처리 시간 |
 |---|---|---|
@@ -203,11 +200,11 @@ CPU는 약 2초 간격으로 앱 프로세스의 CPU tick 증가량을 에뮬레
 
 debug·계측 APK 빌드, Lint, 앱 단위 테스트, Spotless가 통과했고 설치 APK와 로컬 APK의 SHA-256이 일치합니다. 위 응답 시간은 각 시나리오 1회의 측정값입니다. 정차 중 명시 요청 경로의 구현과 대표 기능 검증을 완료했습니다. 원본은 Git 제외 `logs/gildongi-step3-20261109/`에 있습니다.
 
-네트워크 지연·단절·복구, 장시간 반복 실행, P95·CPU·메모리는 [5단계 구현 후 통합 검증](step-5-recommendation-map-integration-plan.md#5단계-구현-후-통합-검증)에서 측정할 항목입니다. 사진 표시는 4단계에서 연결하고, 자동 감지 트리거는 관련 여정 시나리오에서 검증합니다.
+네트워크 지연·단절·복구, 장시간 반복 실행, P95·CPU·메모리는 [통합 검증 기준](remaining-issues.md#통합-검증-기준)에서 측정할 항목입니다. 사진 표시는 4단계에서 연결하고, 자동 감지 트리거는 관련 여정 시나리오에서 검증합니다.
 
 ## 2단계 통합 여정 상태·감지 이벤트 초기 구현 — 2026-11-09
 
-[2단계 플랜](step-2-trip-context-event-detection-plan.md)과 [ADR 0014](../../docs/adr/README.md#adr-0014)의 첫 구현을 Pleos Connect v2.1.0 / Android 14(API 34) / arm64-v8a / 운전자 사용자 10에서 확인했습니다.
+[여정 상태 계약](../../docs/adr/README.md#adr-0014)과 [ADR 0014](../../docs/adr/README.md#adr-0014)의 첫 구현을 Pleos Connect v2.1.0 / Android 14(API 34) / arm64-v8a / 운전자 사용자 10에서 확인했습니다.
 
 | 검증 | 결과 |
 |---|---|
@@ -240,7 +237,7 @@ Pleos Connect v2.1.0 / Android 14(API 34) / arm64-v8a / 사용자 10에서 일�
 
 ## 1단계 앱 실행 구조 — 2026-11-08~09
 
-[1단계 플랜](step-1-app-entry-plan.md)과 [ADR 0013](../../docs/adr/README.md#adr-0013)의 실행·최근 이동 확인·Gleo 계속하기·TTS·복귀·복원을 구현했습니다. 최종 debug APK를 Pleos Connect v2.1.0 / Android 14(API 34) / arm64-v8a / 운전자 사용자 10에 설치해 확인했습니다. 설치 APK와 로컬 APK의 SHA-256이 같습니다.
+[앱 실행 계약](../../docs/adr/README.md#adr-0013)과 [ADR 0013](../../docs/adr/README.md#adr-0013)의 실행·최근 이동 확인·Gleo 계속하기·TTS·복귀·복원을 구현했습니다. 최종 debug APK를 Pleos Connect v2.1.0 / Android 14(API 34) / arm64-v8a / 운전자 사용자 10에 설치해 확인했습니다. 설치 APK와 로컬 APK의 SHA-256이 같습니다.
 
 ```text
 537511d9b83803c94c2bf9ec331b9c57d506563913a8949f278bc6159cdebbb5
@@ -272,8 +269,6 @@ Pleos Connect v2.1.0 / Android 14(API 34) / arm64-v8a / 사용자 10에서 일�
 
 차량 콘솔 값·시험 권한·마이크 상태·주야간 설정을 복구하고 추가 디스플레이를 제거했습니다. 원본 빌드·계측·음원·실행 스크립트·콘솔 전후 값·화면과 APK 식별 값은 Git 제외 `logs/gildongi-step1-20261108/`에 있습니다. `final-validation.json`, `evidence-summary.json`, `lifecycle-results.json`, `display-results.json`과 각 시나리오 로그로 결과를 구분합니다.
 
-![Gleo로 출근 상황을 접수한 1단계 Home](screenshots/step-1-journey-entry.png)
-
 ## 공통 STT 모듈 제거 — 2026-11-08
 
 공통 STT 모듈을 삭제하고 인식기·인식 상태는 STT 샘플 내부로 옮겼습니다. 샘플은 SpeechToText SDK를 직접 참조하며 공통 모듈은 일곱 개입니다. 길동이앱의 직접 STT 실행 코드·의존성·권한은 이미 제거된 상태였으며 이번에는 앱 실행 코드를 변경하지 않았습니다([ADR 0011](../../docs/adr/README.md#adr-0011)).
@@ -297,8 +292,6 @@ GPX 시험은 GPS와 안내 연결을 확인하기 위해 Vehicle 입력을 P·0
 AAOS 사용자 10의 화면은 앱 내부 저장소에 캡처하고 debug `run-as --user`로 수집했습니다. 재생 도구는 차량 입력·조회한 초기 GPS 좌표를 복원하며, GPS 전송 오류 때도 복원을 시도하는 것을 별도 도구 점검으로 확인했습니다. 원본 계측·캡처·콘솔 전후 상태·빌드 로그는 Git 제외 `logs/gildongi-embedded-navi-20261108/`에 있습니다.
 
 전체 220.7km·2시간 56분 여정, 모든 신호 대기·도착, 배속·실차·내비 음성 안내는 이번 실행 검증 범위에 포함하지 않습니다. 앱의 차량 정보 TTS는 기존 경로를 유지합니다.
-
-![일산–군산 GPX 위치를 수신하는 Kakao 내장형 지도와 길안내](screenshots/embedded-kakao-gpx.png)
 
 ## 문서 정리 시 기반 점검 — 2026-11-08
 
@@ -334,8 +327,6 @@ Home 계측은 A2UI 미리보기의 저장·다음 선택·Activity 재생성·�
 
 원본 결과·APK 식별 값·의존성·콘솔 전후 상태는 Git 제외 `logs/gildongi-stt-removal-20261108/`에 남깁니다.
 
-![직접 STT 제거 후 정차 화면](screenshots/gleo-only-home.png)
-
 ## STT 제거 APK의 실제 Gleo 음성 진입 — 2026-11-08
 
 동일 APK에 **길동이 앱으로 안양으로 출근중**을 macOS Yuna 한국어 합성 음성으로 전달한 기존 검증입니다. 인증된 에뮬레이터 `injectAudio`에 16kHz·16bit·mono WAV를 넣었으며 듣기 세션은 `cmd voiceinteraction show`로 열었습니다.
@@ -345,8 +336,6 @@ Home 계측은 A2UI 미리보기의 저장·다음 선택·Activity 재생성·�
 호출어 감지, 사람의 물리 마이크 발화, 주행 소음·반복 인식률, 물리 스피커 청취는 검증하지 않았습니다. 호스트 마이크·차량 콘솔 값은 시험 후 복원했습니다.
 
 원본 음원·실행 스크립트·결과·APK 식별 값은 Git 제외 `logs/gildongi-gleo-voice-20261108/`에 남깁니다.
-
-![Gleo 음성으로 접수한 이동 상황](screenshots/gleo-only-live-voice-entry.png)
 
 ## 위치·지도·길안내 — 2026-11-07
 
