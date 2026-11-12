@@ -6,7 +6,7 @@
 
 ## 빌드·실행
 
-저장소 전체를 체크아웃한 뒤 Android Studio에서 이 폴더를 엽니다. 공통 모듈 `../pleos/`와 브랜드 리소스 `../branding/`가 필요합니다. SDK·JDK·에뮬레이터 설정은 [개발 환경 안내](../docs/setup.md)를 봅니다.
+저장소 전체를 체크아웃한 뒤 Android Studio에서 이 폴더를 엽니다. 공통 모듈 `../pleos/`가 필요하며 앱이 사용하는 브랜드 벡터는 `app/src/main/res/drawable/`에 포함합니다. SDK·JDK·에뮬레이터 설정은 [개발 환경 안내](../docs/setup.md)를 봅니다.
 
 저장소 루트에서 실행합니다.
 
