@@ -23,24 +23,25 @@ import androidx.compose.ui.unit.dp
 import androidx.core.text.HtmlCompat
 import coil3.compose.AsyncImage
 import dev.klyves.pleos.gildongi.R
-import dev.klyves.pleos.gildongi.recommendation.photos.PhotoSource
-import dev.klyves.pleos.gildongi.recommendation.photos.PlacePhoto
-import dev.klyves.pleos.gildongi.recommendation.photos.RecommendationImages
+import dev.klyves.pleos.gildongi.agent.contract.PhotoSource
+import dev.klyves.pleos.gildongi.agent.contract.PlacePhoto
+import dev.klyves.pleos.gildongi.ui.composition.LocalGildongiPhotoImages
 
 internal data class CardPhoto(val key: String, val photo: PlacePhoto)
 internal val LocalCardPhoto = staticCompositionLocalOf<CardPhoto?> { null }
 
 @Composable
 internal fun RecommendationPhotoImage(photo: PlacePhoto, placeName: String) {
+    val images = LocalGildongiPhotoImages.current ?: return
     key(photo) {
         val context = LocalContext.current
         var loaded by remember { mutableStateOf(false) }
         var failed by remember { mutableStateOf(false) }
-        val request = remember(context, photo) { RecommendationImages.request(context, photo) }
+        val request = remember(context, photo) { images.request(context, photo) }
         if (!failed) {
             AsyncImage(
                 model = request,
-                imageLoader = RecommendationImages.loader(context),
+                imageLoader = images.loader(context),
                 contentDescription = stringResource(
                     R.string.recommendation_photo_description,
                     placeName,

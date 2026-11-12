@@ -14,12 +14,12 @@ import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
-import dev.klyves.pleos.gildongi.data.pleos.GildongiServiceState
-import dev.klyves.pleos.gildongi.journey.JourneyEntryState
+import dev.klyves.pleos.gildongi.context.journey.JourneyEntryState
+import dev.klyves.pleos.gildongi.output.policy.VehiclePresentation
+import dev.klyves.pleos.gildongi.output.status.GildongiServiceState
 import dev.klyves.pleos.gildongi.ui.about.AboutDialog
 import dev.klyves.pleos.gildongi.ui.about.AboutPage
 import dev.klyves.pleos.gildongi.ui.home.HomeRoute
-import dev.klyves.pleos.gildongi.vehicle.VehiclePresentation
 
 @Composable
 fun MainNavigation(

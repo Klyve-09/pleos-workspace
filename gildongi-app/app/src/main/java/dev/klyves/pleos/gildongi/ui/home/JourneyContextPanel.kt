@@ -15,11 +15,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.klyves.pleos.designsystem.components.layout.PleosPanel
 import dev.klyves.pleos.designsystem.theme.PleosTheme
 import dev.klyves.pleos.gildongi.R
-import dev.klyves.pleos.gildongi.journey.JourneyEntryPhase
-import dev.klyves.pleos.gildongi.journey.JourneyEntryState
-import dev.klyves.pleos.gildongi.journey.JourneyPersistence
-import dev.klyves.pleos.gildongi.recommendation.LocalGildongiRecommendations
-import dev.klyves.pleos.gildongi.recommendation.RecommendationStatus
+import dev.klyves.pleos.gildongi.agent.contract.RecommendationStatus
+import dev.klyves.pleos.gildongi.context.journey.JourneyEntryPhase
+import dev.klyves.pleos.gildongi.context.journey.JourneyEntryState
+import dev.klyves.pleos.gildongi.context.journey.JourneyPersistence
+import dev.klyves.pleos.gildongi.ui.composition.LocalGildongiRecommendations
 
 @Composable
 internal fun JourneyContextPanel(

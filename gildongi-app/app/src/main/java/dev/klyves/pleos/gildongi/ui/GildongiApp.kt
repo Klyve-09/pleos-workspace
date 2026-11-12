@@ -5,8 +5,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import dev.klyves.pleos.gildongi.data.pleos.GildongiServiceState
-import dev.klyves.pleos.gildongi.journey.JourneyEntryState
+import dev.klyves.pleos.gildongi.context.journey.JourneyEntryState
+import dev.klyves.pleos.gildongi.output.status.GildongiServiceState
 import dev.klyves.pleos.gildongi.ui.navigation.MainNavigation
 
 @Composable

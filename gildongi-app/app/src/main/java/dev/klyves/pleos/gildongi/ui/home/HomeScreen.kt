@@ -44,8 +44,8 @@ import dev.klyves.pleos.designsystem.theme.PleosSpacing
 import dev.klyves.pleos.designsystem.theme.PleosTextStyles
 import dev.klyves.pleos.designsystem.theme.PleosTheme
 import dev.klyves.pleos.gildongi.R
-import dev.klyves.pleos.gildongi.journey.JourneyEntryPhase
-import dev.klyves.pleos.gildongi.vehicle.VehiclePresentation
+import dev.klyves.pleos.gildongi.context.journey.JourneyEntryPhase
+import dev.klyves.pleos.gildongi.output.policy.VehiclePresentation
 
 /** Figma's two-pane composition, with independently replaceable journey and recommendation UI. */
 @Composable

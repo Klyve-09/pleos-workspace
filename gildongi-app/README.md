@@ -72,14 +72,47 @@ TourAPI 카드에는 제공된 주소·설명·문의처와 행사 기간 또는
 
 소스 기준 경로는 `app/src/main/java/dev/klyves/pleos/gildongi/`입니다.
 
-| 위치 | 책임 |
-|---|---|
-| `journey/` | 실행 상태 전이·이동 문장·ID·revision·최근 기록·작업 복원 |
-| `data/pleos/` | SDK 세션·권한·서비스 상태·지도 연결 |
-| `vehicle/` | 차량 상태별 화면 정책 |
-| `recommendation/` | 추천 맥락, Travel·Commute 후보 규칙, Kakao·TourAPI·Jev·Claude 어댑터와 결과 수명 |
-| `ui/` | 화면 조립·상태 연결·앱 전용 A2UI 카드 |
-| `../pleos/` | 독립 공통 라이브러리 |
+폴더를 펼치면 입력·화면·Context Engine·Agent·A2UI를 바로 구분할 수 있도록 실제 Kotlin 패키지를 나눴습니다.
+
+```text
+gildongi/
+├── input/                 # 입력 인터페이스와 Gleo Action·Callback
+│   ├── command/
+│   └── gleo/
+├── ui/                    # 화면 배치·네이티브 카드·화면 상태 연결
+│   ├── contract/         # 화면 상태·명령·콘텐츠 포트
+│   ├── home/
+│   ├── navigation/
+│   ├── cards/
+│   └── recommendation/
+├── context/               # 통합 여정 상태와 Context Engine
+│   ├── journey/
+│   ├── model/
+│   ├── engine/
+│   ├── event/
+│   └── source/
+├── agent/                 # 추천 계약·정책 선택·공통 실행
+│   ├── contract/
+│   ├── policy/
+│   ├── routing/
+│   ├── runtime/
+│   ├── travel/
+│   └── commute/
+├── a2ui/                  # 앱 전용 A2UI
+│   ├── catalog/           # 등록 스키마·컴포넌트
+│   └── renderer/          # Surface·데이터 바인딩·이벤트 검증
+├── output/                # 카드·지도·음성 Controller와 출력 정책
+├── data/                  # 장소·모델·사진·저장·통신 어댑터
+└── app/                   # 조립(di)·요청 Runner·진입 복원·SDK 수명
+```
+
+`agent/travel/GildongiTravelAgent`와 `agent/commute/GildongiCommuteAgent`가 공통 입력·결과 계약으로 이동 상황별 입력 조건·조회 계획을 처리합니다. 라우터는 앱이 등록한 Agent 중 한 개를 선택하고, 공통 `RecommendationEngine`은 주입된 조회·모델 포트와 정책으로 실행합니다. 다중 Agent 조율·복합 추천과 Daily·Business는 [6단계 후속 범위](docs/step-6-recommendation-agent-coordination-plan.md)입니다.
+
+`app/recommendation/GildongiRecommendationRunner`는 요청 접수·실행·취소를, `output/recommendation/GildongiRecommendationOutputController`는 카드·지도 핀·목적지 확인·만료·복원을, `output/speech/GildongiRecommendationSpeechController`는 추천 음성을 소유합니다. `GildongiRecommendations`는 이 소유자들을 연결합니다. 구체 공급자의 생성·연결은 `app/di`에 모았습니다.
+
+Gleo는 `GildongiJourneyInput`, UI는 `ui/contract`의 화면 상태·명령·사진 포트를 사용합니다. Context Engine의 상태·이벤트와 여정·수집·경로 식별자는 `GildongiAgentInput`으로 전달하며 자동 추천을 시작하지 않습니다. Agent가 결정한 조회·경로 검사·선택 조건을 데이터 어댑터가 API로 변환합니다. A2UI 렌더러는 UI 호스트가 준비한 카드 표현을 표시합니다.
+
+`app:verifyPackageBoundaries`는 폴더/패키지 일치와 영역 의존성을 빌드마다 검사합니다. UI는 앱 실행·데이터 구현을 참조하지 않고, 데이터 어댑터는 구체 Agent 정책을 참조하지 않습니다. 실제 책임·실행 흐름은 [ADR 0020](../docs/adr/0020-agent-contracts-and-output-ownership.md)을 따릅니다.
 
 앱이 사용하는 공통 모듈은 `designsystem`, `a2ui`, `gleo`, `vehicle`, `tts`, `location`, `kakaonavi`입니다. STT 검토 코드는 STT 샘플 내부에서만 관리합니다. 앱은 `sample/`에 직접 의존하지 않습니다. 소유 범위는 [ADR 0006](../docs/adr/0006-shared-pleos-modules.md), A2UI 계약은 [ADR 0010](../docs/adr/0010-pleos-a2ui-rendering.md)을 따릅니다.
 

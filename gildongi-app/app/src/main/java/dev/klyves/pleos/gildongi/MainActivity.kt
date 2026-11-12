@@ -25,34 +25,35 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.CreationExtras
 import androidx.lifecycle.viewmodel.MutableCreationExtras
-import dev.klyves.pleos.gildongi.data.pleos.GildongiNavigation
-import dev.klyves.pleos.gildongi.data.pleos.GildongiServices
-import dev.klyves.pleos.gildongi.data.pleos.GildongiTripContext
-import dev.klyves.pleos.gildongi.data.pleos.LocalGildongiNavigation
-import dev.klyves.pleos.gildongi.data.pleos.LocalNavigationPermission
-import dev.klyves.pleos.gildongi.integration.gleo.JourneyGleoAction
-import dev.klyves.pleos.gildongi.journey.FileRecentJourneyStore
-import dev.klyves.pleos.gildongi.journey.JourneyContextViewModel
-import dev.klyves.pleos.gildongi.journey.JourneyEntryPhase
-import dev.klyves.pleos.gildongi.journey.JourneyEntryState
-import dev.klyves.pleos.gildongi.recommendation.GildongiRecommendations
-import dev.klyves.pleos.gildongi.recommendation.LocalGildongiRecommendations
-import dev.klyves.pleos.gildongi.recommendation.PlaceRequest
-import dev.klyves.pleos.gildongi.recommendation.RecommendationCard
-import dev.klyves.pleos.gildongi.recommendation.RecommendationCardEntry
-import dev.klyves.pleos.gildongi.recommendation.RecommendationMemory
-import dev.klyves.pleos.gildongi.recommendation.RecommendationStart
-import dev.klyves.pleos.gildongi.recommendation.RecommendationVoiceReply
-import dev.klyves.pleos.gildongi.recommendation.voiceReplyText
-import dev.klyves.pleos.gildongi.startup.AppSplashScreen
-import dev.klyves.pleos.gildongi.startup.StartupViewModel
+import dev.klyves.pleos.gildongi.agent.contract.GildongiRequestSource
+import dev.klyves.pleos.gildongi.agent.contract.PlaceRequest
+import dev.klyves.pleos.gildongi.app.di.GildongiCoilPhotoImages
+import dev.klyves.pleos.gildongi.app.di.GildongiPlaceContentAdapter
+import dev.klyves.pleos.gildongi.app.di.createGildongiRecommendations
+import dev.klyves.pleos.gildongi.app.entry.JourneyContextViewModel
+import dev.klyves.pleos.gildongi.app.recommendation.GildongiRecommendations
+import dev.klyves.pleos.gildongi.app.runtime.GildongiNavigation
+import dev.klyves.pleos.gildongi.app.runtime.GildongiServices
+import dev.klyves.pleos.gildongi.app.startup.AppSplashScreen
+import dev.klyves.pleos.gildongi.app.startup.StartupViewModel
+import dev.klyves.pleos.gildongi.context.journey.JourneyEntryPhase
+import dev.klyves.pleos.gildongi.context.journey.JourneyEntryState
+import dev.klyves.pleos.gildongi.context.source.GildongiTripContext
+import dev.klyves.pleos.gildongi.data.journey.FileRecentJourneyStore
+import dev.klyves.pleos.gildongi.input.command.RecommendationStart
+import dev.klyves.pleos.gildongi.input.gleo.JourneyGleoAction
+import dev.klyves.pleos.gildongi.output.policy.VehiclePresentation
+import dev.klyves.pleos.gildongi.output.recommendation.RecommendationMemory
+import dev.klyves.pleos.gildongi.output.speech.GildongiRecommendationSpeechController
 import dev.klyves.pleos.gildongi.ui.GildongiApp
+import dev.klyves.pleos.gildongi.ui.composition.LocalGildongiNavigation
+import dev.klyves.pleos.gildongi.ui.composition.LocalGildongiPhotoImages
+import dev.klyves.pleos.gildongi.ui.composition.LocalGildongiPlaceContent
+import dev.klyves.pleos.gildongi.ui.composition.LocalGildongiRecommendations
+import dev.klyves.pleos.gildongi.ui.composition.LocalNavigationPermission
 import dev.klyves.pleos.gildongi.ui.theme.GildongiTheme
-import dev.klyves.pleos.gildongi.vehicle.VehiclePresentation
-import dev.klyves.pleos.kakaonavi.NavigationState
 import dev.klyves.pleos.location.PleosLocationClient
 import dev.klyves.pleos.vehicle.VehicleMonitor
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -60,7 +61,6 @@ import kotlinx.coroutines.withTimeoutOrNull
 
 class MainActivity : ComponentActivity() {
     private lateinit var trip: GildongiTripContext
-    private var voiceReplyJob: Job? = null
     internal val tripState get() = trip.state
     internal val recommendationOutput get() = recommendations.state
     internal val serviceState get() = services.state
@@ -75,18 +75,31 @@ class MainActivity : ComponentActivity() {
     }
     private val recommendationMemory: RecommendationMemory by viewModels()
     private val recommendations: GildongiRecommendations by lazy {
-        GildongiRecommendations(
+        createGildongiRecommendations(
             context = applicationContext,
             scope = lifecycleScope,
             memory = recommendationMemory,
-            snapshot = { trip.state.value.snapshot },
+            tripState = { trip.state.value },
             isParked = ::isParked,
             navigation = navigation,
-            speechAllowed = ::canReadWithNavigation,
-            onRead = ::readRecommendation,
+            speechAllowed = recommendationSpeech::canReadWithNavigation,
+            onRead = recommendationSpeech::readRecommendation,
+            onVoiceReply = recommendationSpeech::readVoiceReply,
             onOutputChanged = services::checkRecommendationSpeech,
         )
     }
+    private val recommendationSpeech by lazy {
+        GildongiRecommendationSpeechController(
+            this,
+            lifecycleScope,
+            navigation.state,
+            trip.state,
+            { recommendations.state },
+            { recommendations.canContinueSpeech(it) },
+            services,
+        )
+    }
+    private val placeContent by lazy { GildongiPlaceContentAdapter(applicationContext) }
     private val locationPermissions =
         registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
             navigation.permissionsChanged()
@@ -179,6 +192,8 @@ class MainActivity : ComponentActivity() {
                         LocalGildongiNavigation provides navigation,
                         LocalGildongiRecommendations provides
                             recommendations.takeIf { BuildConfig.DEBUG },
+                        LocalGildongiPlaceContent provides placeContent,
+                        LocalGildongiPhotoImages provides GildongiCoilPhotoImages,
                         LocalNavigationPermission provides {
                             locationPermissions.launch(
                                 arrayOf(
@@ -268,7 +283,7 @@ class MainActivity : ComponentActivity() {
                         recommendations.startSearch(
                             PlaceRequest.CONTEXTUAL,
                             revision,
-                            onVoiceReply = ::readVoiceReply,
+                            source = GildongiRequestSource.GLEO,
                         )
                     }
                 }
@@ -285,64 +300,7 @@ class MainActivity : ComponentActivity() {
         return result
     }
 
-    private fun readRecommendation(entry: RecommendationCardEntry) {
-        if (!canReadWithNavigation()) return
-        val text = when (val card = entry.card) {
-            is RecommendationCard.Place -> {
-                val detour = card.place.detour
-                val facts = detour ?: card.place.road
-                getString(
-                    if (detour ==
-                        null
-                    ) {
-                        R.string.recommendation_speak_road
-                    } else {
-                        R.string.recommendation_speak_detour
-                    },
-                    card.place.place.name,
-                    facts.meters,
-                    facts.seconds,
-                )
-            }
-            is RecommendationCard.Summary -> getString(
-                R.string.recommendation_speak_summary,
-                card.destination,
-                card.remainingMeters,
-                card.remainingSeconds,
-            )
-            is RecommendationCard.Checklist -> return
-        }
-        services.speakRecommendation(text.take(260)) {
-            canReadWithNavigation() && recommendations.canContinueSpeech(entry.id)
-        }
-    }
-
-    private fun canReadWithNavigation(): Boolean = navigation.navigator.state.phase !in
-        setOf(NavigationState.Phase.ROUTING, NavigationState.Phase.GUIDING)
-
-    private fun readVoiceReply(reply: RecommendationVoiceReply) {
-        voiceReplyJob?.cancel()
-        voiceReplyJob = lifecycleScope.launch {
-            // Let an already playing navigation prompt finish, but never queue a stale reply.
-            withTimeoutOrNull(3_000L) {
-                combine(navigation.state, trip.state, recommendations.state) { _, _, _ -> Unit }
-                    .first { !reply.isCurrent() || canReadVoiceReply() }
-            } ?: return@launch
-            services.speakRecommendation(voiceReplyText(reply), fromGleo = true) {
-                reply.isCurrent() && canReadVoiceReply()
-            }
-        }
-    }
-
-    private fun canReadVoiceReply(): Boolean = navigation.navigator.state.let {
-        it.phase == NavigationState.Phase.READY ||
-            (it.phase == NavigationState.Phase.GUIDING && it.guidanceAudioPlaying == false)
-    }
-
-    private fun stopSpeech() {
-        voiceReplyJob?.cancel()
-        services.stopSpeech()
-    }
+    private fun stopSpeech() = recommendationSpeech.stop()
 
     private fun onJourneyChanged() {
         recommendations.clear()
@@ -368,7 +326,7 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onStop() {
-        voiceReplyJob?.cancel()
+        recommendationSpeech.cancelPendingReply()
         recommendations.clear(keepForRecreation = isChangingConfigurations)
         navigation.stop()
         trip.stop()

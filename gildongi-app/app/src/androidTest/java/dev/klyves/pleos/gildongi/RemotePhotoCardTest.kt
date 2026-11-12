@@ -1,6 +1,7 @@
 package dev.klyves.pleos.gildongi
 
 import android.content.Intent
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.test.assertIsDisplayed
@@ -11,18 +12,22 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
-import dev.klyves.pleos.gildongi.recommendation.CardSession
-import dev.klyves.pleos.gildongi.recommendation.PlacePoint
-import dev.klyves.pleos.gildongi.recommendation.PlaceRequest
-import dev.klyves.pleos.gildongi.recommendation.RecommendationCard
-import dev.klyves.pleos.gildongi.recommendation.RecommendationCardEntry
-import dev.klyves.pleos.gildongi.recommendation.RecommendationHttp
-import dev.klyves.pleos.gildongi.recommendation.RecommendationOutput
-import dev.klyves.pleos.gildongi.recommendation.RecommendationPlace
-import dev.klyves.pleos.gildongi.recommendation.RoadEstimate
-import dev.klyves.pleos.gildongi.recommendation.VerifiedPlace
-import dev.klyves.pleos.gildongi.recommendation.photos.PlacePhotoProvider
-import dev.klyves.pleos.gildongi.ui.cards.GildongiResultSurface
+import dev.klyves.pleos.gildongi.agent.contract.GildongiJourneySession
+import dev.klyves.pleos.gildongi.agent.contract.PlacePoint
+import dev.klyves.pleos.gildongi.agent.contract.PlaceRequest
+import dev.klyves.pleos.gildongi.agent.contract.RecommendationPlace
+import dev.klyves.pleos.gildongi.agent.contract.RoadEstimate
+import dev.klyves.pleos.gildongi.agent.contract.VerifiedPlace
+import dev.klyves.pleos.gildongi.app.di.GildongiCoilPhotoImages
+import dev.klyves.pleos.gildongi.app.di.GildongiPlaceContentAdapter
+import dev.klyves.pleos.gildongi.data.network.RecommendationHttp
+import dev.klyves.pleos.gildongi.data.photo.PlacePhotoProvider
+import dev.klyves.pleos.gildongi.data.place.tour.TourApi
+import dev.klyves.pleos.gildongi.output.recommendation.RecommendationCard
+import dev.klyves.pleos.gildongi.output.recommendation.RecommendationCardEntry
+import dev.klyves.pleos.gildongi.output.recommendation.RecommendationOutput
+import dev.klyves.pleos.gildongi.ui.composition.LocalGildongiPhotoImages
+import dev.klyves.pleos.gildongi.ui.recommendation.GildongiResultCard
 import dev.klyves.pleos.gildongi.ui.theme.GildongiTheme
 import java.io.IOException
 import java.util.concurrent.atomic.AtomicBoolean
@@ -53,7 +58,7 @@ class RemotePhotoCardTest {
     )
     private val original = RecommendationCardEntry(
         1,
-        CardSession("test", 1, 1, null),
+        GildongiJourneySession("test", 1, 1, null),
         RecommendationCard.Place(
             VerifiedPlace(place, RoadEstimate(500, 60), null, PlaceRequest.ATTRACTION),
         ),
@@ -66,7 +71,8 @@ class RemotePhotoCardTest {
         val current = mutableStateOf(original)
         withCard {
             GildongiTheme {
-                GildongiResultSurface(current.value, RecommendationOutput(), { _, _, _ -> })
+                GildongiResultCard(current.value, RecommendationOutput(), { _, _, _ ->
+                }, GildongiPlaceContentAdapter(context))
             }
         }.use {
             compose.onNodeWithTag("recommendation-title").assertTextContains(place.name)
@@ -104,8 +110,8 @@ class RemotePhotoCardTest {
         val current = mutableStateOf(original)
         withCard {
             GildongiTheme {
-                GildongiResultSurface(current.value, RecommendationOutput(), { _, _, _ ->
-                }, provider)
+                GildongiResultCard(current.value, RecommendationOutput(), { _, _, _ ->
+                }, GildongiPlaceContentAdapter(provider, TourApi()))
             }
         }.use {
             compose.waitUntil(3_000) { started.get() }
@@ -129,7 +135,15 @@ class RemotePhotoCardTest {
             Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
         )
         scenario.onActivity { activity ->
-            activity.setContentView(ComposeView(activity).apply { setContent(content = content) })
+            activity.setContentView(
+                ComposeView(activity).apply {
+                    setContent {
+                        CompositionLocalProvider(
+                            LocalGildongiPhotoImages provides GildongiCoilPhotoImages,
+                        ) { content() }
+                    }
+                },
+            )
         }
         return scenario
     }

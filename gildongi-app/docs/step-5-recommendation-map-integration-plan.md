@@ -23,7 +23,7 @@
 
 [공통 Kakao 모듈](../../pleos/kakaonavi/README.md)의 `KakaoNavigator`는 내장 지도·명시적 목적지의 경로 요청·안내·현재 위치 추적·전체 경로 보기를 제공한다. SDK는 `knsdk:1.12.8-hotfix05`를 유지하며, 이 계획을 이유로 최신 SDK나 with UI SDK로 바꾸지 않는다.
 
-[GildongiNavigation](../app/src/main/java/dev/klyves/pleos/gildongi/data/pleos/GildongiNavigation.kt)이 하나의 Pleos 위치 스트림을 지도·안내에 전달하고 앱의 조작 허용 여부를 검사한다. [JourneyNavigationPanel](../app/src/main/java/dev/klyves/pleos/gildongi/ui/home/JourneyNavigationPanel.kt)은 지도와 현재 안내 수치·목적지 입력·현재 위치·전체 경로 선택을 제공한다. 현재의 이름·좌표 입력 및 예시 장소 선택을 실제 추천 후보 선택과 구분해 연결한다.
+[GildongiNavigation](../app/src/main/java/dev/klyves/pleos/gildongi/app/runtime/GildongiNavigation.kt)이 하나의 Pleos 위치 스트림을 지도·안내에 전달하고 앱의 조작 허용 여부를 검사한다. [JourneyNavigationPanel](../app/src/main/java/dev/klyves/pleos/gildongi/ui/home/JourneyNavigationPanel.kt)은 지도와 현재 안내 수치·목적지 입력·현재 위치·전체 경로 선택을 제공한다. 현재의 이름·좌표 입력 및 예시 장소 선택을 실제 추천 후보 선택과 구분해 연결한다.
 
 공식 SDK에는 `KNMapMarker`·`KNMapView`의 마커 추가·삭제와 `KNMarkerEventListener`의 선택 이벤트가 있다. 현재 공통 모듈에는 추천용 마커 목록·선택 ID·지도 세대가 포함된 이벤트 계약을 추가해야 한다. 최신 공식 문서의 서명은 사용 중인 고정 SDK 버전과 대조하고 실제 에뮬레이터에서 확인한다. [마커](https://developers.kakaomobility.com/reference/android-ref-kotlin/class-KNMapMarker.html), [지도](https://developers.kakaomobility.com/reference/android-ref-kotlin/class-KNMapView.html), [선택 이벤트](https://developers.kakaomobility.com/reference/android-ref-kotlin/interface-KNMarkerEventListener)
 

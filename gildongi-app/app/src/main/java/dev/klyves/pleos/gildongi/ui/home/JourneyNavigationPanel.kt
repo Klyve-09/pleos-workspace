@@ -46,8 +46,11 @@ import dev.klyves.pleos.designsystem.components.actions.PleosControlSize
 import dev.klyves.pleos.designsystem.theme.PleosSpacing
 import dev.klyves.pleos.designsystem.theme.PleosTheme
 import dev.klyves.pleos.gildongi.R
-import dev.klyves.pleos.gildongi.data.pleos.LocalGildongiNavigation
-import dev.klyves.pleos.gildongi.data.pleos.LocalNavigationPermission
+import dev.klyves.pleos.gildongi.output.presentation.label
+import dev.klyves.pleos.gildongi.ui.components.HomeGlyph
+import dev.klyves.pleos.gildongi.ui.components.HomeGlyphType
+import dev.klyves.pleos.gildongi.ui.composition.LocalGildongiNavigation
+import dev.klyves.pleos.gildongi.ui.composition.LocalNavigationPermission
 import dev.klyves.pleos.kakaonavi.NavigationDestination
 import dev.klyves.pleos.kakaonavi.NavigationState
 import dev.klyves.pleos.location.LocationState
@@ -128,15 +131,15 @@ internal fun ColumnScope.JourneyNavigationPanel(
         if (canShowMap) {
             AndroidView(
                 factory = { context ->
-                    KNMapView(context).also { owner.navigator.attachMap(it, night) }
+                    KNMapView(context).also { owner.attachMap(it, night) }
                 },
                 modifier = Modifier.matchParentSize().testTag("native-navigation-map"),
                 onRelease = {
-                    owner.navigator.detachMap(it)
+                    owner.detachMap(it)
                     it.onHostActivityDestroyed()
                 },
                 update = {
-                    owner.navigator.attachMap(it, night)
+                    owner.attachMap(it, night)
                 },
             )
         } else {

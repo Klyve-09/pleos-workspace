@@ -4,8 +4,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import dev.klyves.pleos.gildongi.data.pleos.GildongiServiceState
-import dev.klyves.pleos.gildongi.journey.JourneyEntryState
+import dev.klyves.pleos.gildongi.context.journey.JourneyEntryState
+import dev.klyves.pleos.gildongi.output.status.GildongiServiceState
 
 @Composable
 fun HomeRoute(

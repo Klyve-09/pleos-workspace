@@ -22,10 +22,11 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
-import dev.klyves.pleos.gildongi.integration.gleo.JourneyGleoAction
-import dev.klyves.pleos.gildongi.journey.FileRecentJourneyStore
-import dev.klyves.pleos.gildongi.journey.JourneyContextViewModel
-import dev.klyves.pleos.gildongi.journey.RecentJourney
+import dev.klyves.pleos.gildongi.app.entry.JourneyContextViewModel
+import dev.klyves.pleos.gildongi.context.journey.RecentJourney
+import dev.klyves.pleos.gildongi.data.journey.FileRecentJourneyStore
+import dev.klyves.pleos.gildongi.input.gleo.JourneyGleoAction
+import dev.klyves.pleos.gildongi.output.presentation.label
 import dev.klyves.pleos.gleo.GleoTransport
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit

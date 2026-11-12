@@ -1,5 +1,7 @@
 # 기본 골격 이후 개발 진행 순서
 
+2026-11-12 제출용 코드 정리에서 `input`·`ui`·`context`·`agent`·`a2ui`의 실제 패키지 경계와 Travel·Commute 정책 파일을 분리했습니다([코드 구조](../README.md#코드와-공통-모듈), [ADR 0019](../../docs/adr/0019-visible-app-package-boundaries.md)). 후속으로 [ADR 0020](../../docs/adr/0020-agent-contracts-and-output-ownership.md)의 요청 Runner·출력 Controller·Agent 입력/결과와 Travel·Commute Agent를 연결했습니다. 요청별 한 Agent가 공통 엔진을 사용하며 다중 Agent Coordinator와 복합 추천은 후속 범위입니다.
+
 1차 목표는 **2026년 11월 12일까지 여행·출근 데모 영상과 코드·실행 안내를 정리해 제출하는 것**입니다. 11월 11일에 촬영 환경의 UI·UX를 개선하고 변경 APK로 두 데모를 검증합니다. 11월 12일에 촬영 전 코드 정리·재검증을 마치고 촬영·제출합니다. 날짜별 범위·완료 조건은 [1차 제출 플랜](first-submission-plan.md)이 기준입니다.
 
 현재 앱 실행·통합 여정 상태·정차 중 추천·공통 A2UI·사진/TTS·지도 핀·명시적 목적지 안내가 연결돼 있으며, 11월 10일 Gleo 음성 추천과 TourAPI 혼합 추천도 대표 검증을 마쳤습니다. 이 기반으로 두 데모를 먼저 완성하고, Agent 구조 확장과 전체 여정·광범위 검증은 1차 제출 후 진행합니다. 현재 범위와 남은 검증은 [검증 기록](verification.md)에서 구분합니다.

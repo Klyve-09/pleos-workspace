@@ -130,6 +130,77 @@ dependencies {
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
 }
 
+// Keep the responsibility boundaries visible in both the source tree and its imports.
+val packageSources = fileTree("src/main/java/dev/klyves/pleos/gildongi") {
+    include("**/*.kt")
+}
+val verifyPackageBoundaries = tasks.register("verifyPackageBoundaries") {
+    group = "verification"
+    description = "Check source-package paths and dependencies between app responsibilities."
+    inputs.files(packageSources)
+    doLast {
+        val prefix = "dev.klyves.pleos.gildongi"
+        val sourceRoot = file("src/main/java/dev/klyves/pleos/gildongi")
+        val forbidden = mapOf(
+            "input" to listOf("app", "a2ui", "ui", "data", "output"),
+            "context" to listOf("app", "input", "agent", "a2ui", "output", "ui", "data"),
+            "agent" to listOf("app", "input", "a2ui", "output", "ui", "data"),
+            "a2ui" to
+                listOf(
+                    "app",
+                    "input",
+                    "context",
+                    "data",
+                    "ui.home",
+                    "ui.recommendation",
+                    "ui.composition",
+                    "ui.navigation",
+                ),
+            "output" to listOf("app", "input", "a2ui", "ui", "data"),
+            "data" to listOf(
+                "app", "input", "a2ui", "output", "ui", "agent.travel", "agent.commute",
+                "agent.policy", "agent.runtime", "agent.routing",
+            ),
+            "ui" to listOf("app", "data"),
+            "app.recommendation" to listOf(
+                "data",
+                "ui.home",
+                "ui.recommendation",
+                "ui.composition",
+            ),
+            "output.recommendation" to listOf(
+                "agent.runtime",
+                "agent.routing",
+                "agent.travel",
+                "agent.commute",
+            ),
+        )
+        val violations = mutableListOf<String>()
+        packageSources.forEach { source ->
+            val relative = source.relativeTo(sourceRoot).invariantSeparatorsPath
+            val directory = source.parentFile.relativeTo(sourceRoot).invariantSeparatorsPath
+            val expected =
+                prefix + if (directory.isEmpty()) "" else "." + directory.replace('/', '.')
+            val lines = source.readLines()
+            if (lines.firstOrNull { it.startsWith("package ") } != "package $expected") {
+                violations += "$relative: package must match its directory ($expected)"
+            }
+            val sourcePackage = directory.replace('/', '.')
+            val excluded = forbidden.filterKeys {
+                sourcePackage == it || sourcePackage.startsWith("$it.")
+            }.values.flatten()
+            lines.forEachIndexed { index, line ->
+                if (excluded.any { line.startsWith("import $prefix.$it.") }) {
+                    violations += "$relative:${index + 1}: forbidden dependency: $line"
+                }
+            }
+        }
+        check(violations.isEmpty()) { violations.joinToString("\n") }
+        logger.lifecycle("App package paths and responsibility boundaries are consistent.")
+    }
+}
+tasks.named("preBuild").configure { dependsOn(verifyPackageBoundaries) }
+
 // AGP only publishes its dependency report for non-debuggable variants. Feed the OSS
 // extractor the resolved runtime coordinates for our debug submission and diagnostic APKs.
 androidComponents.onVariants { variant ->

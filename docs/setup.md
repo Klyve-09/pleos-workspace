@@ -60,10 +60,10 @@ adb -s emulator-5554 install -r -g gildongi-app/app/build/outputs/apk/androidTes
 adb -s emulator-5554 forward tcp:8088 tcp:8088
 ```
 
-기본 계측 전에는 Virtual Console에서 P·0km/h 입력과 활성 콘솔 세션을 유지합니다. Home·Gleo·실행 상태·저장·오픈소스 고지·실제 차량·TTS 서비스의 26개 시험을 실행합니다.
+기본 계측 전에는 Virtual Console에서 P·0km/h 입력과 활성 콘솔 세션을 유지합니다. Home·Gleo·실행 상태·저장·오픈소스 고지·실제 차량·TTS 서비스의 27개 시험을 실행합니다.
 
 ```sh
-adb -s emulator-5554 shell am instrument --user current -w -r -e class dev.klyves.pleos.gildongi.HomeScreenTest,dev.klyves.pleos.gildongi.JourneyContextIntegrationTest,dev.klyves.pleos.gildongi.journey.JourneyEntryModelTest,dev.klyves.pleos.gildongi.OpenSourceNoticesTest,dev.klyves.pleos.gildongi.SdkIntegrationTest dev.klyves.pleos.gildongi.test/androidx.test.runner.AndroidJUnitRunner
+adb -s emulator-5554 shell am instrument --user current -w -r -e class dev.klyves.pleos.gildongi.HomeScreenTest,dev.klyves.pleos.gildongi.JourneyContextIntegrationTest,dev.klyves.pleos.gildongi.app.entry.JourneyEntryModelTest,dev.klyves.pleos.gildongi.OpenSourceNoticesTest,dev.klyves.pleos.gildongi.SdkIntegrationTest dev.klyves.pleos.gildongi.test/androidx.test.runner.AndroidJUnitRunner
 ```
 
 `NavigationIntegrationTest`는 지도 키·위치 권한·유효한 GPS·정차 입력이 필요한 별도 시험입니다. 이 조건을 준비한 뒤 같은 명령의 class를 `dev.klyves.pleos.gildongi.NavigationIntegrationTest`로 지정합니다.

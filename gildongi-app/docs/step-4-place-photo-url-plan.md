@@ -38,13 +38,13 @@ TourAPI의 정확한 응답 필드(`contentid`, `title`, `addr1`, `mapx/mapy`, `
 
 | 구성 | 구현 책임 |
 |---|---|
-| `recommendation/photos/PlacePhotoProvider.kt` | 공급원 선택, 실제 사진 참조 반환, Wikimedia 문서·파일 매칭 |
-| `recommendation/photos/TourPlacePhotos.kt` | TourAPI 콘텐츠의 사진 선택과 장소 매칭·권리 유형 확인 |
-| `recommendation/tour/TourApi.kt` | TourAPI 조회와 런타임 키 사용 |
-| `recommendation/RecommendationHttp.kt` | 허용 호스트·HTTPS·리다이렉트·응답 크기·실제 Call 취소. 기존 OkHttp 사용 |
-| `recommendation/photos/RecommendationImages.kt` | Coil 3.6.3 ImageLoader·Fetcher·요청 크기·메모리 캐시·디스크 캐시 끄기 |
+| `data/photo/PlacePhotoProvider.kt` | 공급원 선택, 실제 사진 참조 반환, Wikimedia 문서·파일 매칭 |
+| `data/photo/TourPlacePhotos.kt` | TourAPI 콘텐츠의 사진 선택과 장소 매칭·권리 유형 확인 |
+| `data/place/tour/TourApi.kt` | TourAPI 조회와 런타임 키 사용 |
+| `data/network/RecommendationHttp.kt` | 허용 호스트·HTTPS·리다이렉트·응답 크기·실제 Call 취소. 기존 OkHttp 사용 |
+| `data/photo/RecommendationImages.kt` | Coil 3.6.3 ImageLoader·Fetcher·요청 크기·메모리 캐시·디스크 캐시 끄기 |
 | `ui/cards/RecommendationPhotos.kt` | Coil `AsyncImage`·원본 비율 표시·출처 링크. 내장 사진 enum과 직접 디코딩·캐시 제거 |
-| `ui/cards/GildongiResultSurface.kt` | 카드 ID·세션·장소에 묶인 사진 조회와 현재성, A2UI 사진 키와 앱의 사진 참조 연결 |
+| `ui/recommendation/GildongiResultCard.kt` | 카드 ID·세션·장소에 묶인 사진 조회와 현재성, A2UI 사진 키와 앱의 사진 참조 연결 |
 | `tools/RecommendationConfig.java` | 기존 모델 설정과 함께 `TOUR_API_KEY`를 앱 비백업 저장소에 전달 |
 
 `PlacePhoto`는 앱의 장소 키·공급원·사진 ID·실제 URL·출처·저작자·라이선스와 링크를 가진다. A2UI에는 사진 키만 넣고 Bitmap·URL·인증 정보를 JSON에 넣지 않는다. 앱의 CompositionLocal에서 현재 키와 일치하는 참조만 찾으며 A2UI 오류 시 같은 Compose 사진 표현을 사용한다.
@@ -94,7 +94,7 @@ HTTPS와 공급원별 호스트를 리다이렉트마다 검사한다. Content-L
 ```sh
 source scripts/env.sh
 ./gildongi-app/gradlew -p gildongi-app :app:assembleDebug :app:lintDebug :app:testDebugUnitTest :app:assembleDebugAndroidTest :spotlessCheck
-adb -s emulator-5554 shell am instrument --user current -w -r -e livePhotos true -e class dev.klyves.pleos.gildongi.recommendation.photos.PlacePhotoTest,dev.klyves.pleos.gildongi.RemotePhotoCardTest,dev.klyves.pleos.gildongi.PlacePhotoProviderIntegrationTest dev.klyves.pleos.gildongi.test/androidx.test.runner.AndroidJUnitRunner
+adb -s emulator-5554 shell am instrument --user current -w -r -e livePhotos true -e class dev.klyves.pleos.gildongi.data.photo.PlacePhotoTest,dev.klyves.pleos.gildongi.RemotePhotoCardTest,dev.klyves.pleos.gildongi.PlacePhotoProviderIntegrationTest dev.klyves.pleos.gildongi.test/androidx.test.runner.AndroidJUnitRunner
 ```
 
 실제 추천 시험은 [3단계 입력 준비](step-3-recommendation-agent-plan.md)와 [환경 안내](../../docs/setup.md)에 따라 차량·GPS·모델 키를 별도로 준비하고 입력을 복원한다.

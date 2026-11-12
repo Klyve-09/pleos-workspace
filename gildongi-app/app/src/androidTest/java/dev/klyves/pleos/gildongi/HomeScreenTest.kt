@@ -25,8 +25,8 @@ import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import dev.klyves.pleos.designsystem.theme.AstaSans
-import dev.klyves.pleos.gildongi.integration.gleo.JourneyGleoAction
-import dev.klyves.pleos.gildongi.journey.FileRecentJourneyStore
+import dev.klyves.pleos.gildongi.data.journey.FileRecentJourneyStore
+import dev.klyves.pleos.gildongi.input.gleo.JourneyGleoAction
 import kotlin.math.roundToInt
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse

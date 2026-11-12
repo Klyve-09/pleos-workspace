@@ -1,22 +1,26 @@
 # 6단계 추천 Agent 분리·조율·결과 조합 확장 플랜
 
-2026-11-10 작성. **계획 단계이며 아직 구현하지 않았다.** [3단계 추천 Agent](step-3-recommendation-agent-plan.md)를 바탕으로 Travel·Commute 정책을 독립된 Agent로 분리하고, 여러 Agent가 제공한 후보·조건·근거를 조율해 공통 추천 결과를 구성한다.
+2026-11-10 작성. **Travel·Commute의 단일 Agent 등록·실행 기반은 구현했으며 다중 Agent Coordinator의 조율은 계획 단계다.** [3단계 추천 Agent](step-3-recommendation-agent-plan.md)를 바탕으로 Travel·Commute 정책을 독립된 Agent로 분리하고, 여러 Agent가 제공한 후보·조건·근거를 조율해 공통 추천 결과를 구성한다.
 
 **이 플랜은 11월 12일 1차 제출 후 착수한다.** [1차 제출 플랜](first-submission-plan.md)에 따라 11월 11일 UI·UX 개선 후 변경 APK로 데모를 검증하고, 12일 촬영 전 코드 정리·재검증과 촬영·제출을 진행한다. 7·8단계 여행·출근의 최소 데모는 기존 공통 추천 엔진으로 진행하며 Agent 분리·Coordinator를 기다리지 않는다. 제출 후 기준 빌드의 전체 회귀·성능과 입력 계약을 확인한 뒤 사전 조사·A·B를 개발하고 전체 시나리오·복합 추천을 확장한다. 3단계의 완료 범위는 유지한다.
 
 6단계 기반의 진행 대상은 [남은 이슈 R-06~R-09](remaining-issues.md#구조시나리오제출의-전체-범위), 실제 복합 추천과 추가 Agent는 같은 문서의 F-01·F-02에서 추적한다. 일정은 [제출 후 작업 순서](remaining-issues.md#1차-제출-후-작업-순서)를 따르며 코드 존재와 실제 검증을 구분해 기록한다.
+
+2026-11-12: 제출 저장소의 가독성을 위해 [ADR 0019](../../docs/adr/0019-visible-app-package-boundaries.md)의 `input`·`ui`·`context`·`agent`·`a2ui` 패키지 경계를 적용했다. 기존 Travel·Commute 검색/경로 정책을 `agent/travel/GildongiTravelPolicy`와 `agent/commute/GildongiCommutePolicy`로 추출하고 공통 실행은 `agent/runtime/RecommendationEngine`에 유지한다. 이는 A의 정책 분리 일부이며, 독립 Agent 작업·Coordinator·기여 결과 조합의 구현 완료를 뜻하지 않는다.
+
+2026-11-12 후속: [ADR 0020](../../docs/adr/0020-agent-contracts-and-output-ownership.md)에 따라 요청 Runner·출력 Controller·공통 Agent 입력/결과와 실제 Travel·Commute Agent를 연결했다. 등록된 Agent 중 한 개를 선택하며 공통 엔진과 공급자 포트를 공유한다. UI·데이터의 구체 실행/정책 의존도 제거했다. 여러 Agent의 기여 결과·의존 작업 조율·복합 후보는 아직 구현하지 않았으며 단일 Agent 실행 기반과 구분한다.
 
 ## 현재 구현과 확장 목표
 
 | 구분 | 현재 | 확장 목표 |
 |---|---|---|
 | 여정 입력 | `TripContextEngine`이 통합 여정 상태와 감지 이벤트 생성 | 같은 상태를 필요한 Agent에 읽기 전용으로 전달 |
-| 이동 상황별 추천 | `RecommendationEngine`의 `PlaceRequest.commute`와 목적지 유무에 따른 정책 분기 | Travel·Commute가 각자의 입력 조건·검색 범위·후보 조건을 소유 |
-| 요청 관리 | `GildongiRecommendations`가 진행 요청 한 건과 출력 수명 관리 | Coordinator가 요청 한 건 안의 Agent 선택·실행 순서·취소·결과 통합 관리 |
+| 이동 상황별 추천 | Travel·Commute Agent가 공통 입력을 준비하고 정책·조회 조건을 공통 엔진에 전달 | Travel·Commute가 각자의 입력 조건·검색 범위·후보 조건을 소유 |
+| 요청 관리 | `GildongiRecommendationRunner`가 진행 요청 한 건, 출력 Controller가 카드·지도·음성 수명 관리 | Coordinator가 요청 한 건 안의 Agent 선택·실행 순서·취소·결과 통합 관리 |
 | 결과 | `RecommendationResult.selected`의 검증된 장소 한 건 | Agent별 기여 결과를 모아 단일 장소 또는 검증된 조합 후보 구성 |
 | 표시·선택 | 공통 A2UI 카드·지도 핀·목적지 확인·TTS | 공통 출력 경로를 사용하며 조합의 근거와 가능한 동작을 함께 전달 |
 
-현재 독립된 Agent를 선택·조율하는 라우터는 없다. `JourneyRecommendationPlan`·`CONTEXTUAL`의 버튼 기반 상황별 추천과 [Gleo 음성 추천](verification.md#gleo-음성으로-현재-여정-추천--2026-11-10)은 대표 검증을 마쳤다. 이는 공통 추천 엔진의 확장이며 Agent 분리·조율의 완료 근거로 사용하지 않는다. 제출 후 분리에서는 검증된 명시적 장소 요청·상황별/음성 추천을 유지한다. 불명확한 이동 목적의 확장과 추가 개인화 입력 계약은 별도로 확인한다. 이동 상황 접수만으로 회사 주소·일정·목적지를 확정하지 않는다.
+현재 `agent/routing/GildongiJourneyRouter`는 주입된 Agent 등록 목록에서 요청별 한 개를 선택한다. 다중 Agent 작업 조율은 없다. `JourneyRecommendationPlan`·`CONTEXTUAL`의 버튼 기반 상황별 추천과 [Gleo 음성 추천](verification.md#gleo-음성으로-현재-여정-추천--2026-11-10)은 대표 검증을 마쳤다. 이는 공통 추천 엔진의 확장이며 Agent 분리·조율의 완료 근거로 사용하지 않는다. 제출 후 분리에서는 검증된 명시적 장소 요청·상황별/음성 추천을 유지한다. 불명확한 이동 목적의 확장과 추가 개인화 입력 계약은 별도로 확인한다. 이동 상황 접수만으로 회사 주소·일정·목적지를 확정하지 않는다.
 
 ## 기존 라이브러리·SDK의 정보 활용
 
@@ -27,7 +31,7 @@ Agent를 추가하기 전에 저장소의 공통 라이브러리·앱 어댑터�
 | [Pleos Vehicle·AAOS 공통 모듈](../../pleos/vehicle/README.md) | 앱 연동: 실제 차속·기어·주행 가능 거리·EV/연료 잔량·UX 제한과 신호 상태 | 모든 Agent의 실행·표시 조건, 이동 요약과 에너지 여유의 근거. 휴식·충전·주유 추천 확장은 별도 필수 조건 검증 후 연결 |
 | [Pleos FusedLocation 공통 모듈](../../pleos/location/README.md) | 앱 연동: WGS84 위치·방향·원본/수신 시각·유효성. 공통 모듈 제공·추천 미연결: 근접 ENTER/EXIT | 주변 검색 중심과 장소 접근 판단. 근접 이벤트는 지원·수명·중복·Trip Context 연결을 확인한 뒤 사용하며 차량 정차를 대신 판단하지 않음 |
 | [Kakao 지도·길안내 공통 모듈](../../pleos/kakaonavi/README.md) | 앱 연동: 확정 목적지·경로 갱신 번호·남은 거리/시간·보정 위치. ETA는 앱에서 유효한 경로 수치로 계산 | Travel·Commute·Business의 접근 가능성·도착 기한 판단과 현재성 검사 |
-| [앱의 Kakao 장소·경로 어댑터](../app/src/main/java/dev/klyves/pleos/gildongi/recommendation/KakaoRecommendationPlaces.kt) | 앱 연동: 카테고리/키워드 POI 조회, 별도 `KNTrip`의 후보 경로 평가 | 장소·식사·주차 Agent가 같은 검색·평가 기능을 공유. 장소 ID·좌표·자동차 접근·우회 근거 제공 |
+| [앱의 Kakao 장소·경로 어댑터](../app/src/main/java/dev/klyves/pleos/gildongi/data/place/KakaoRecommendationPlaces.kt) | 앱 연동: 카테고리/키워드 POI 조회, 별도 `KNTrip`의 후보 경로 평가 | 장소·식사·주차 Agent가 같은 검색·평가 기능을 공유. 장소 ID·좌표·자동차 접근·우회 근거 제공 |
 | [Gleo 공통 모듈](../../pleos/gleo/README.md)과 앱의 이동 상황 접수 | 앱 연동: `situationText`, 정규화한 Action·파라미터·Callback | 명시된 이동 상황과 요청의 근거. 선호·회사 위치·일정은 별도 확인된 입력이 있어야 사용 |
 | [TourAPI 관광 후보·상세 정보](../../docs/adr/0015-recommendation-agent.md#tourapi-travel-후보) | 앱 연동·대표 검증: 관광명소·행사·숙박 후보, 행사 기간, 제공된 설명·문의처·체크인/아웃. Kakao 경로 평가 사용 | Travel과 장소·식사·주차 조합의 장소 근거로 재사용. 실제 영업·예약/객실 여유 등 미확인 정보와 구분 |
 | [TourAPI·Wikimedia 사진 연동](step-4-place-photo-url-plan.md) | 앱 연동: 장소 대조 후 실제 사진 URL·공급자 ID·출처·저작자·이용 조건 | 공통 카드의 사진 보강에 재사용. 후보 선택과 별도 수명·비동기 출력 유지 |
@@ -77,7 +81,7 @@ Trip Context Engine의 통합 여정 상태 + 사용자 요청
 
 Agent는 규칙·API 조회·필요한 모델 호출을 역할에 맞게 사용한다. Claude는 허용된 조회 도구 선택을 보조하고 Jev는 검증된 후보 중에서 고른다. 각 Agent가 별도로 최종 선택하거나 화면·음성·경로를 변경하지 않으며, Agent 간 협업은 Coordinator가 관리하는 구조화된 결과와 의존 관계로 표현한다.
 
-구현 위치는 `gildongi-app/app`의 `recommendation/` 아래다. 기존 엔진에서 정책을 추출하고 공급자 어댑터를 공유하며, `GildongiRecommendationCoordinator`·`GildongiTravelAgent`·`GildongiCommuteAgent` 같은 이름을 검토한다. 앱 전용 정책을 `pleos/`나 `sample/`로 옮기지 않는다. 이 문서의 Coordinator·기여 결과·조합 후보는 제안 용어이며, 구현 계약을 확정할 때 루트 `GLOSSARY.md`에 반영한다.
+구현 위치는 `gildongi-app/app`의 `agent/` 아래다. 앱의 요청·출력 연결은 `app/recommendation`, 출력 계약과 정책은 `output/`, A2UI는 `a2ui/`에 둔다. 기존 엔진에서 정책을 추출하고 공급자 어댑터를 공유하며, `GildongiRecommendationCoordinator`·`GildongiTravelAgent`·`GildongiCommuteAgent` 같은 이름을 검토한다. 앱 전용 정책을 `pleos/`나 `sample/`로 옮기지 않는다. 이 문서의 Coordinator·기여 결과·조합 후보는 제안 용어이며, 구현 계약을 확정할 때 루트 `GLOSSARY.md`에 반영한다.
 
 ## 공통 입력·기여 결과·조합 계약
 

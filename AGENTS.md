@@ -7,7 +7,7 @@
 1. **개발 기반 완료**: 기존 프로토타입·환경 설정·기술 검토를 바탕으로 진행
 2. **앱 방향**: 출근, 여행, 데이트, 등하교처럼 이동 상황에 맞는 내용을 추천하는 차량용 맞춤 추천 앱. `sample/`에서 검토한 기술·디자인·UI·기능을 선별해 적용하고 Pleos API와 조합. 검증된 재사용 코드는 `pleos/`의 독립 공통 모듈로 관리하며 길동이앱과 샘플이 함께 사용. 길동이앱은 샘플 앱·실험 코드에 직접 의존하지 않음
 3. **개발 방식**: 기능을 단계별로 추가하고, `./gildongi-app/gradlew -p gildongi-app :app:assembleDebug :app:lintDebug`와 에뮬레이터 실행으로 검증
-4. **구조 원칙**: 기능 추가·변경·제거에 유연하도록 책임과 의존 관계를 분리
+4. **구조 원칙**: 기능 추가·변경·제거에 유연하도록 책임과 의존 관계를 분리. 앱의 실제 소스 패키지는 `input`·`ui`·`context`·`agent`·`a2ui`를 중심으로 나누고 `app`·`output`·`data`가 실행 연결·출력 정책·외부 어댑터를 소유함([ADR 0019](docs/adr/0019-visible-app-package-boundaries.md)). 실제 요청 실행·Agent 계약·출력 Controller·UI 포트의 책임은 [ADR 0020](docs/adr/0020-agent-contracts-and-output-ownership.md)을 따름. 폴더와 Kotlin package를 일치시키며 `:app:verifyPackageBoundaries`로 검사
 5. **기획 상태**: 1차 범위는 여행 중과 출근 중 두 이동 상황이며, 다른 상황과 세부 기능은 개발하면서 구체화
 
 ## Pleos 공통 모듈 (`pleos/`)

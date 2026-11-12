@@ -14,7 +14,7 @@
 
 ## 재사용할 기반과 소유 범위
 
-현재 [HomeScreen](../app/src/main/java/dev/klyves/pleos/gildongi/ui/home/HomeScreen.kt)은 넓은 창에서 지도·여정과 추천 영역을 약 59:41로 나눈다. [RecommendationPanel](../app/src/main/java/dev/klyves/pleos/gildongi/ui/home/RecommendationPanel.kt)에는 로컬 해안 이미지·저장·다음 추천·순서 표시가 있고, [GildongiRecommendationSurface](../app/src/main/java/dev/klyves/pleos/gildongi/ui/cards/GildongiRecommendationSurface.kt)는 이를 앱 전용 A2UI 컴포넌트로 연결한다. 이 미리보기는 렌더링 시험에 사용하고, 실제 추천은 3단계 결과를 새 공통 카드로 조립한다.
+현재 [HomeScreen](../app/src/main/java/dev/klyves/pleos/gildongi/ui/home/HomeScreen.kt)은 넓은 창에서 지도·여정과 추천 영역을 약 59:41로 나눈다. [RecommendationPanel](../app/src/main/java/dev/klyves/pleos/gildongi/ui/home/RecommendationPanel.kt)에는 로컬 해안 이미지·저장·다음 추천·순서 표시가 있고, [GildongiRecommendationSurface](../app/src/main/java/dev/klyves/pleos/gildongi/a2ui/renderer/GildongiRecommendationSurface.kt)는 이를 앱 전용 A2UI 컴포넌트로 연결한다. 이 미리보기는 렌더링 시험에 사용하고, 실제 추천은 3단계 결과를 새 공통 카드로 조립한다.
 
 [공통 A2UI 모듈](../../pleos/a2ui/README.md)은 AndroidX `1.0.0-alpha02`·프로토콜 `v0.9.1`을 유지한다. `Image`는 호스트의 `PleosA2uiImageRenderer`가 있을 때 등록하며 URL·리소스 해석과 로딩은 호스트가 맡는다. [PleosSpeechPlayer](../../pleos/tts/src/main/java/dev/klyves/pleos/tts/PleosSpeechPlayer.kt)는 한국어 온디바이스 TTS의 재생 상태·완료·중지·오류를 제공한다. 추천 음성의 큐·오디오 포커스·재개 정책이 이미 구현되었다고 보지는 않는다.
 

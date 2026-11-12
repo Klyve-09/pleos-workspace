@@ -1,6 +1,36 @@
 # 길동이앱 검증 기준과 결과
 
-2026-11-10 기준으로 앱 실행 구조와 SDK 연동의 검증 범위를 기록합니다. 이름·아이콘·레이아웃 변경 과정은 Git 이력에서 확인합니다.
+2026-11-12 기준으로 앱 실행 구조와 SDK 연동의 검증 범위를 기록합니다. 이름·아이콘·레이아웃 변경 과정은 Git 이력에서 확인합니다.
+
+
+## 추천 실행·Agent·출력 책임 분리 — 2026-11-12
+
+[ADR 0020](../../docs/adr/0020-agent-contracts-and-output-ownership.md)에 따라 `GildongiRecommendations`를 요청 Runner와 출력 Controller의 연결로 줄였습니다. Agent의 공통 입력/결과·등록/선택·Travel/Commute 실행을 연결하고 장소·경로·모델 어댑터의 조회/선택 정책을 Agent로 옮겼습니다. UI의 구체 실행·데이터 의존을 포트로 교체했으며 추천 음성 조정도 출력 Controller로 이동했습니다.
+
+| 검증 | 실제 결과 |
+|---|---|
+| 빌드·검사 | `assembleDebug`, `lintDebug`, `testDebugUnitTest`, `assembleDebugAndroidTest`, `spotlessCheck`, 강화한 `verifyPackageBoundaries` 통과 |
+| 단위 테스트 | 37개 통과. 기존 30개에 요청 중복·취소·이전 수집 세션의 늦은 결과·Gleo 음성 재생 금지·등록 Agent의 잘못된 결과 ID·출근의 확인된 목적지 요구와 Jev 확신도/선택 조건 검증 추가 |
+| 에뮬레이터 회귀 | Pleos Connect v2.1.0 / API 34 / arm64 / 사용자 10에서 46개 모두 통과, 실패·건너뛰기 없음. 기존 Home·Gleo·여정·고지·차량/TTS·추천/사진 40개에 출력 Controller의 카드/핀 상한·차량 제한·만료·복원 4개와 Jev/Claude 어댑터 계약 2개 추가 |
+| 실제 차량 전환 | P·0km/h, D·0km/h, D·40km/h, R·0km/h의 실제 차량 콜백 4개와 각 상태의 화면 제한 4개, 총 8개 검사 통과. 카드·추천·목적지 조작의 표시/숨김 확인 |
+| APK | 설치된 APK와 빌드 산출물 SHA-256 일치: `b66a3d7463acc6f11401fa81423a39c63523990dc092b6dca68629d8b3d252ab` |
+| 복원 | 계측·차량 전환 후 차속·기어·주행 가능 거리·잔량과 최근 이동 기록을 복원하고 변경 앱을 다시 실행. GPS는 변경하지 않음 |
+
+원본 계측 로그·APK 해시·콘솔 전후 상태·차량 전환 캡처는 Git 제외 `logs/gildongi-responsibility-separation-20261112/`에 있습니다. 추천·모델·사진 공급자 계약은 고정 HTTP 응답으로 검증했으며 Jev·Claude·TourAPI·Wikimedia 실호출과 실제 Gleo 발화 인식은 이번에 재시험하지 않았습니다. 기존 실제 서비스 검증과 이번 계약/회귀 검증을 구분합니다.
+
+## 제출용 패키지 경계 정리 — 2026-11-12
+
+[ADR 0019](../../docs/adr/0019-visible-app-package-boundaries.md)에 따라 입력·UI·Context Engine·Agent·A2UI와 실행 연결·출력·데이터 어댑터의 실제 디렉터리와 Kotlin 패키지를 맞췄습니다. 기존 Travel·Commute 유형 해석과 접근/우회 조건을 각각 정책 파일로 추출하고, A2UI 카탈로그·렌더러와 네이티브 카드·사진 조회 수명을 분리했습니다. Gleo 입력은 구체 ViewModel 대신 `GildongiJourneyInput`을 사용합니다.
+
+| 검증 | 실제 결과 |
+|---|---|
+| 빌드·정적 검사 | `assembleDebug`, `lintDebug`, `testDebugUnitTest`, `assembleDebugAndroidTest`, `spotlessCheck` 통과. `preBuild`의 `verifyPackageBoundaries`와 별도 재실행에서 폴더/패키지 일치·금지 import 검사 통과 |
+| 단위 테스트 | 30개 통과. 기존 여정 상태·Context Engine·차량 제한에 더해 Travel 접근 상한, Commute 우회 상한, 출퇴근 문장 안의 명시적 관광 요청·숙박 제외 회귀 확인 |
+| Pleos 계측 | Connect v2.1.0 / API 34 / arm64 / 사용자 10에서 40개 모두 통과, 실패·건너뛰기 없음. Home 4, Gleo 진입 11, 여정 복원/저장 6, 오픈소스 고지 4, 실제 차량/TTS 2, TourAPI 고정 응답과 공통 추천 엔진 5, 사진 고정 응답/전송 제한 7, A2UI 카드 전환의 사진 조회 취소 1 |
+| APK | 에뮬레이터에 설치한 debug APK와 빌드 산출물의 SHA-256 일치: `2e3fbcbd18a3b85f4f4739f07af3e244457f19049063660116891d8f6c3ec30c` |
+| 입력 복원 | 시험 뒤 차속·주행 가능 거리·잔량과 최근 이동 기록을 복원했습니다. 콘솔의 기어 초기값이 미수신이어서 기존 검증 도구와 같이 P로 마쳤으며 GPS는 변경하지 않았습니다. 변경 APK를 다시 실행했습니다. |
+
+계측 로그와 콘솔 전후 상태는 Git 제외 `logs/gildongi-package-boundaries-20261112/`에 있습니다. 이번 추천·사진 공급자 시험은 고정 응답이며 Jev·Claude·TourAPI·Wikimedia 실호출과 실제 Gleo 발화 인식은 재시험하지 않았습니다. 독립 Agent·Coordinator와 복합 추천은 후속 범위로 유지합니다.
 
 ## Gleo 추천 결과 음성 안내 — 2026-11-10
 

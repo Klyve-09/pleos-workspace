@@ -9,13 +9,14 @@ import com.kakaomobility.knsdk.KNLanguageType
 import com.kakaomobility.knsdk.KNSDK
 import com.kakaomobility.knsdk.common.util.IntPoint
 import com.kakaomobility.knsdk.common.util.MBR
-import dev.klyves.pleos.gildongi.recommendation.KakaoRecommendationPlaces
-import dev.klyves.pleos.gildongi.recommendation.PlacePoint
-import dev.klyves.pleos.gildongi.recommendation.PlaceRequest
-import dev.klyves.pleos.gildongi.recommendation.RecommendationPlace
-import dev.klyves.pleos.gildongi.recommendation.photos.PhotoSource
-import dev.klyves.pleos.gildongi.recommendation.photos.PlacePhotoProvider
-import dev.klyves.pleos.gildongi.recommendation.photos.RecommendationImages
+import dev.klyves.pleos.gildongi.agent.contract.PhotoSource
+import dev.klyves.pleos.gildongi.agent.contract.PlacePoint
+import dev.klyves.pleos.gildongi.agent.contract.PlaceRequest
+import dev.klyves.pleos.gildongi.agent.contract.RecommendationPlace
+import dev.klyves.pleos.gildongi.agent.travel.GildongiTravelPolicy
+import dev.klyves.pleos.gildongi.data.photo.PlacePhotoProvider
+import dev.klyves.pleos.gildongi.data.photo.RecommendationImages
+import dev.klyves.pleos.gildongi.data.place.KakaoRecommendationPlaces
 import dev.klyves.pleos.kakaonavi.KakaoNavigator
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
@@ -121,7 +122,12 @@ class PlacePhotoProviderIntegrationTest {
         assertTrue("No nearby results", report.length() > 0)
         runBlocking {
             val places = KakaoRecommendationPlaces()
-                .search(PlaceRequest.ATTRACTION, PlacePoint(35.991074, 126.711234)).take(3)
+                .search(
+                    GildongiTravelPolicy.query(
+                        PlaceRequest.ATTRACTION,
+                        PlacePoint(35.991074, 126.711234),
+                    ),
+                ).take(3)
             val matches = JSONArray()
             for (place in places) {
                 val photo = PlacePhotoProvider.create(context).find(place)

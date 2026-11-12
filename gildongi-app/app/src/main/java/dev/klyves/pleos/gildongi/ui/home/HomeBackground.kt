@@ -23,6 +23,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import dev.klyves.pleos.designsystem.theme.PleosTheme
 import dev.klyves.pleos.gildongi.R
+import dev.klyves.pleos.gildongi.output.presentation.label
 
 /** A decorative klyve watermark, independent of the home content and its scroll state. */
 @Composable

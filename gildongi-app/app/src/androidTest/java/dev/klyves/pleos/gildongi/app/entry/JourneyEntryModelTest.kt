@@ -1,0 +1,243 @@
+package dev.klyves.pleos.gildongi.app.entry
+
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.os.Build
+import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.viewModelScope
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import dev.klyves.pleos.gildongi.context.journey.JourneyEntryPhase
+import dev.klyves.pleos.gildongi.context.journey.JourneyEntryState
+import dev.klyves.pleos.gildongi.context.journey.JourneyPersistence
+import dev.klyves.pleos.gildongi.context.journey.RecentJourney
+import dev.klyves.pleos.gildongi.context.journey.RecentJourneyStore
+import dev.klyves.pleos.gildongi.data.journey.FileRecentJourneyStore
+import dev.klyves.pleos.gildongi.input.command.ContinueFailure
+import dev.klyves.pleos.gildongi.input.gleo.JourneyGleoAction
+import dev.klyves.pleos.gleo.GleoTransport
+import java.io.IOException
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
+import org.json.JSONObject
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+
+@RunWith(AndroidJUnit4::class)
+class JourneyEntryModelTest {
+    private val instrumentation = InstrumentationRegistry.getInstrumentation()
+    private val models = mutableListOf<JourneyContextViewModel>()
+    private val now = 1_800_000_000_000L
+    private val previous = RecentJourney("previous", "안양으로 출근 중", now - 1000)
+
+    @After
+    fun close() = main { models.forEach { it.viewModelScope.cancel() } }
+
+    @Test
+    fun lateReadAndOldSaveFailureCannotOverwriteTheNewJourney() = runBlocking {
+        val store = ControlledStore()
+        val model = model(store)
+        main {
+            model.applySituation("군산으로 여행 중")
+            model.applySituation("안양으로 출근 중")
+        }
+        store.read.complete(previous)
+        assertEquals("군산으로 여행 중", store.writes.receive().situationText)
+        store.results.send(false)
+        assertEquals("안양으로 출근 중", store.writes.receive().situationText)
+        assertEquals(JourneyPersistence.SAVING, model.state.value.persistence)
+        store.results.send(true)
+        await(model) { it.persistence == JourneyPersistence.SAVED }
+        assertEquals("안양으로 출근 중", model.state.value.active?.situationText)
+        assertEquals(2L, model.state.value.active?.revision)
+    }
+
+    @Test
+    fun continueWaitsForDiskButNewGleoRequestSupersedesIt() = runBlocking {
+        val store = ControlledStore()
+        val model = model(store)
+        val context = instrumentation.targetContext
+        val result = CompletableDeferred<JSONObject>()
+        var navigationResets = 0
+        val receiver = object : BroadcastReceiver() {
+            override fun onReceive(context: Context, intent: Intent) {
+                val callback = JSONObject(requireNotNull(intent.getStringExtra("response")))
+                if (callback.getString("functionName") == JourneyGleoAction.CONTINUE_FUNCTION) {
+                    result.complete(callback)
+                }
+            }
+        }
+        val filter = IntentFilter(GleoTransport.RESPONSE_ACTION)
+        if (Build.VERSION.SDK_INT >= 33) {
+            context.registerReceiver(receiver, filter, Context.RECEIVER_EXPORTED)
+        } else {
+            @Suppress("UnspecifiedRegisterReceiverFlag")
+            context.registerReceiver(receiver, filter)
+        }
+        try {
+            main {
+                model.applySituation("안양으로 출근 중")
+                JourneyGleoAction.handle(
+                    context,
+                    Intent(JourneyGleoAction.CONTINUE_FUNCTION),
+                    model,
+                ) { navigationResets++ }
+                JourneyGleoAction.handle(
+                    context,
+                    Intent(JourneyGleoAction.FUNCTION)
+                        .putExtra(JourneyGleoAction.SITUATION_TEXT, "군산으로 여행 중"),
+                    model,
+                ) { navigationResets++ }
+            }
+            store.read.complete(previous)
+            assertEquals("fail", withTimeout(3000) { result.await() }.getString("status"))
+            assertEquals("군산으로 여행 중", model.state.value.active?.situationText)
+            assertEquals(
+                "A stale continue response must not clear the new route",
+                1,
+                navigationResets,
+            )
+        } finally {
+            context.unregisterReceiver(receiver)
+        }
+    }
+
+    @Test
+    fun readTimeoutReturnsAnErrorWithinTheGleoDeadline() = runBlocking {
+        val model = model(ControlledStore())
+        val result = CompletableDeferred<ContinueFailure>()
+        main {
+            model.receivedGleoRequest()
+            model.continueJourney { context, failure ->
+                assertNull(context)
+                result.complete(failure)
+            }
+        }
+        assertEquals(ContinueFailure.READ_FAILED, withTimeout(5000) { result.await() })
+        assertEquals(JourneyEntryPhase.AWAITING_NEW, model.state.value.phase)
+    }
+
+    @Test
+    fun taskSnapshotRestoresActiveContextAndPromptClaimWithoutReadingDisk() = runBlocking {
+        val preparingHandle = SavedStateHandle()
+        val preparing = model(ControlledStore(), preparingHandle)
+        main { preparing.receivedGleoRequest() }
+        val reloadingStore = ControlledStore()
+        val reloading = model(reloadingStore, snapshot(preparingHandle))
+        reloadingStore.read.complete(previous)
+        await(reloading) { it.phase == JourneyEntryPhase.CONFIRMING_PREVIOUS }
+        main { assertNull(reloading.claimStartupPrompt()) }
+        val handle = SavedStateHandle()
+        val store = ControlledStore()
+        store.read.complete(previous)
+        val model = model(store, handle)
+        await(model) { it.phase == JourneyEntryPhase.CONFIRMING_PREVIOUS }
+        main {
+            assertNotNull(model.claimStartupPrompt())
+            assertNull(model.claimStartupPrompt())
+        }
+        val confirming = model(ControlledStore(), snapshot(handle))
+        assertEquals(previous, confirming.state.value.record)
+        main { assertNull(confirming.claimStartupPrompt()) }
+        main { model.continueJourney { _, _ -> } }
+        store.writes.receive()
+        store.results.send(true)
+        await(model) { it.persistence == JourneyPersistence.SAVED }
+        val restoredStore = ControlledStore()
+        val restored = model(restoredStore, snapshot(handle))
+        assertEquals(model.state.value, restored.state.value)
+        assertEquals(0, restoredStore.readCount)
+        main { assertNull(restored.claimStartupPrompt()) }
+    }
+
+    @Test
+    fun writeFailureKeepsTheCurrentContextButDoesNotClaimItWasSaved() = runBlocking {
+        val store = ControlledStore()
+        store.read.complete(null)
+        val handle = SavedStateHandle()
+        val model = model(store, handle)
+        main { model.applySituation("군산으로 여행 중") }
+        store.writes.receive()
+        val restored = model(ControlledStore(), snapshot(handle))
+        assertEquals(JourneyPersistence.UNCONFIRMED, restored.state.value.persistence)
+        assertEquals(model.state.value.active, restored.state.value.active)
+        store.results.send(false)
+        await(model) { it.persistence == JourneyPersistence.FAILED }
+        assertEquals(JourneyEntryPhase.ACTIVE, model.state.value.phase)
+        assertEquals("군산으로 여행 중", model.state.value.active?.situationText)
+    }
+
+    @Test
+    fun fileStoreRoundTripsAndRejectsCorruptAndUnsupportedRecords() = runBlocking {
+        val context = instrumentation.targetContext
+        // Isolate repository tests from the driver's actual recent record.
+        val directory = java.io.File(context.cacheDir, "entry-store-test").apply { mkdirs() }
+        val isolated = object : android.content.ContextWrapper(context) {
+            override fun getFilesDir(): java.io.File = directory
+        }
+        val file = java.io.File(directory, FileRecentJourneyStore.FILE_NAME)
+        file.delete()
+        val store = FileRecentJourneyStore(isolated)
+        assertNull(store.read())
+        store.write(previous)
+        assertEquals(previous, store.read())
+        for (invalid in listOf(
+            "{",
+            "{\"version\":99}",
+            "x".repeat(5000),
+            "{\"version\":1,\"id\":1}",
+        )) {
+            file.writeText(invalid)
+            assertTrue(runCatching { store.read() }.isFailure)
+        }
+        store.write(previous.copy(ended = true))
+        assertTrue(requireNotNull(store.read()).ended)
+        directory.deleteRecursively()
+        Unit
+    }
+
+    private fun model(
+        store: RecentJourneyStore,
+        handle: SavedStateHandle = SavedStateHandle(),
+    ): JourneyContextViewModel {
+        lateinit var result: JourneyContextViewModel
+        main { result = JourneyContextViewModel(handle, store) { now }.also(models::add) }
+        return result
+    }
+    private fun snapshot(handle: SavedStateHandle): SavedStateHandle {
+        lateinit var snapshot: SavedStateHandle
+        main { snapshot = SavedStateHandle(handle.keys().associateWith { handle.get<Any>(it) }) }
+        return snapshot
+    }
+    private suspend fun await(
+        model: JourneyContextViewModel,
+        predicate: (JourneyEntryState) -> Boolean,
+    ) = withTimeout(5000) { model.state.first(predicate) }
+    private fun main(block: () -> Unit) = instrumentation.runOnMainSync(block)
+
+    private class ControlledStore : RecentJourneyStore {
+        val read = CompletableDeferred<RecentJourney?>()
+        val writes = Channel<RecentJourney>(Channel.UNLIMITED)
+        val results = Channel<Boolean>(Channel.UNLIMITED)
+        var readCount = 0
+        override suspend fun read(): RecentJourney? {
+            readCount++
+            return read.await()
+        }
+        override suspend fun write(record: RecentJourney) {
+            writes.send(record)
+            if (!results.receive()) throw IOException("simulated write failure")
+        }
+    }
+}

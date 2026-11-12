@@ -42,6 +42,8 @@ adb -s emulator-5554 shell am start --user current -n dev.klyves.pleos.gildongi/
 
 차량 정보는 실제 SDK 수신값입니다. 확인된 P·0km/h·플랫폼 UX 제한 없음 상태에서 카드와 지도 조작을 제공하고 주행·신호 대기·상태 미확인 때는 지도·안내를 읽기 전용으로 표시합니다. 검증 범위와 한계는 [검증 기록](gildongi-app/docs/verification.md)에 있습니다.
 
+소스는 입력(`input`)·화면(`ui`)·여정 상태(`context`)·추천(`agent`)·A2UI(`a2ui`)로 나뉩니다. 실제 폴더 구조와 Travel·Commute의 구현 범위는 [코드 구조 안내](gildongi-app/README.md#코드와-공통-모듈)에서 확인할 수 있습니다.
+
 ## APK
 
 현재는 debug APK만 사용합니다. 경로는 `gildongi-app/app/build/outputs/apk/debug/app-debug.apk`이며 Git에는 포함하지 않습니다. release APK는 팀명·키스토어 확정 후 준비합니다.

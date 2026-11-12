@@ -1,11 +1,11 @@
 package dev.klyves.pleos.gildongi.ui.home
 
-import androidx.annotation.StringRes
-import dev.klyves.pleos.gildongi.R
-import dev.klyves.pleos.gildongi.data.pleos.GildongiServiceState
-import dev.klyves.pleos.gildongi.journey.JourneyContext
-import dev.klyves.pleos.gildongi.journey.JourneyEntryState
-import dev.klyves.pleos.gildongi.recommendation.RecommendationContext
+import dev.klyves.pleos.gildongi.agent.contract.RecommendationContext
+import dev.klyves.pleos.gildongi.context.journey.JourneyContext
+import dev.klyves.pleos.gildongi.context.journey.JourneyEntryState
+import dev.klyves.pleos.gildongi.output.status.GildongiServiceState
+import dev.klyves.pleos.gildongi.ui.preview.HomePreviewCard
+import dev.klyves.pleos.gildongi.ui.preview.HomePreviewCards
 
 data class HomeUiState(
     val services: GildongiServiceState = GildongiServiceState(),
@@ -20,32 +20,3 @@ data class HomeUiState(
     val recommendationContext: RecommendationContext?
         get() = journeyContext?.let(RecommendationContext::from)
 }
-
-data class HomePreviewCard(
-    val id: String,
-    @param:StringRes val title: Int,
-    @param:StringRes val description: Int,
-    @param:StringRes val category: Int,
-)
-
-/** Deliberately bundled sample content, independent of the future SDK/LLM data sources. */
-internal val HomePreviewCards = listOf(
-    HomePreviewCard(
-        "coast-coffee",
-        R.string.home_card_coffee_title,
-        R.string.home_card_coffee_body,
-        R.string.home_category_rest,
-    ),
-    HomePreviewCard(
-        "coast-walk",
-        R.string.home_card_walk_title,
-        R.string.home_card_walk_body,
-        R.string.home_category_walk,
-    ),
-    HomePreviewCard(
-        "coast-view",
-        R.string.home_card_view_title,
-        R.string.home_card_view_body,
-        R.string.home_category_view,
-    ),
-)

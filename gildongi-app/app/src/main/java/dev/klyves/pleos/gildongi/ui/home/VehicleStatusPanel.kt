@@ -16,8 +16,11 @@ import androidx.compose.ui.unit.dp
 import dev.klyves.pleos.designsystem.components.actions.PleosButton
 import dev.klyves.pleos.designsystem.theme.PleosTheme
 import dev.klyves.pleos.gildongi.R
-import dev.klyves.pleos.gildongi.data.pleos.GildongiServiceState
-import dev.klyves.pleos.gildongi.vehicle.VehiclePresentation
+import dev.klyves.pleos.gildongi.output.policy.VehiclePresentation
+import dev.klyves.pleos.gildongi.output.presentation.label
+import dev.klyves.pleos.gildongi.output.status.GildongiServiceState
+import dev.klyves.pleos.gildongi.ui.components.HomeGlyph
+import dev.klyves.pleos.gildongi.ui.components.HomeGlyphType
 import dev.klyves.pleos.tts.PlaybackPhase
 import dev.klyves.pleos.vehicle.SignalStatus
 import dev.klyves.pleos.vehicle.VehicleGear
