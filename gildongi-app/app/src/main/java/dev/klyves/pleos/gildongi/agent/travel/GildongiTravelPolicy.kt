@@ -39,13 +39,23 @@ internal object GildongiTravelPolicy : GildongiJourneyPolicy {
                 "\\b(?:lodging|hotels?|overnight|guesthouses?|camping)\\b",
         ),
     )
+
+    // Cafés and restaurants enrich travel lookups without overriding a commute cue.
+    private val placeCues = travelCues + linkedMapOf(
+        PlaceRequest.CAFE to CategoryCue(
+            "카페|커피|찻집|\\b(?:caf[eé]s?|coffee|teahouses?)\\b",
+        ),
+        PlaceRequest.RESTAURANT to CategoryCue(
+            "식당|음식점|맛집|식사|\\b(?:restaurants?|dining|meals?)\\b",
+        ),
+    )
     private val dayTrip =
         Regex("당일\\s*(?:치기|여행|나들이)|\\bday[- ]trip\\b", RegexOption.IGNORE_CASE)
     private val travel =
         Regex("여행|나들이|데이트|\\b(?:trip|travel|vacation)\\b", RegexOption.IGNORE_CASE)
 
     fun plan(situationText: String): JourneyRecommendationPlan {
-        val allowed = travelCues.filter { (kind, cue) ->
+        val allowed = placeCues.filter { (kind, cue) ->
             !cue.exclusion.containsMatchIn(situationText) &&
                 (kind != PlaceRequest.LODGING || !dayTrip.containsMatchIn(situationText))
         }

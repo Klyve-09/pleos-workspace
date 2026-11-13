@@ -45,6 +45,7 @@ internal class RecommendationModels(
             option.daysUntilEvent?.let { state.put("daysUntilEvent", it) }
             option.category?.let { state.put("category", it) }
             option.matchesContext?.let { state.put("matchesContext", it) }
+            option.eventDayPriority?.let { state.put("eventDayPriority", it) }
             criteria.put(option.id, option.description)
             options.put(state)
         }
@@ -70,10 +71,21 @@ internal class RecommendationModels(
         val answer = response.optJSONObject("answers")?.optJSONObject("selection") ?: return null
         val confidence = answer.opt("confidence") as? Number ?: return null
         val choice = answer.opt("choice") as? String ?: return null
+        val validChoice = criteria.has(choice)
+        val probabilities = answer.optJSONObject("probabilities")
+        val distribution = JSONObject()
+        criteria.keys().forEach { id ->
+            val probability = (probabilities?.opt(id) as? Number)?.toDouble()
+            if (probability != null && probability in 0.0..1.0) {
+                distribution.put(id, probability)
+            }
+        }
         Timber.tag("GildongiRecommendation").i(
-            "jevConfidence=%.3f validChoice=%s",
+            "jevConfidence=%.3f validChoice=%s jevChoice=%s probabilities=%s",
             confidence.toDouble(),
-            criteria.has(choice),
+            validChoice,
+            choice.takeIf { validChoice } ?: "invalid",
+            distribution,
         )
         if (answer.optString("type") != "choice") return null
         return GildongiModelChoice(choice, confidence.toDouble())

@@ -23,7 +23,8 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withTimeoutOrNull
 import timber.log.Timber
 
-private const val MAX_ROUTE_CANDIDATES = 3
+private const val ROUTE_BATCH_SIZE = 3
+private const val MAX_ROUTE_CANDIDATES = ROUTE_BATCH_SIZE * 2
 
 internal class RecommendationEngine(
     private val places: RecommendationPlaces,
@@ -88,6 +89,7 @@ internal class RecommendationEngine(
 
             val verified = mutableListOf<VerifiedPlace>()
             val preferred = plan?.preferred.orEmpty()
+            var routeChecks = 0
             val finished = withTimeoutOrNull(4_500L) {
                 val direct = destination?.let {
                     places.route(
@@ -99,7 +101,10 @@ internal class RecommendationEngine(
                         }
                 }
                 for ((index, candidate) in nearby.withIndex()) {
+                    // Spend the second batch only when no first-batch route was accepted.
+                    if (index == ROUTE_BATCH_SIZE && verified.isNotEmpty()) break
                     val (place, category) = candidate
+                    routeChecks++
                     val road = places.route(
                         GildongiRouteQuery(
                             origin,
@@ -147,8 +152,9 @@ internal class RecommendationEngine(
                 true
             }
             Timber.tag("GildongiRecommendation").i(
-                "routeMs=%d verified=%d",
+                "routeMs=%d routeChecks=%d verified=%d",
                 elapsed() - lookedUpAt,
+                routeChecks,
                 verified.size,
             )
             if (verified.isEmpty()) {
@@ -159,17 +165,10 @@ internal class RecommendationEngine(
                 }
                 return@withTimeoutOrNull RecommendationResult(status)
             }
-            verified.sortWith(
-                compareBy(
-                    { !it.matchesContext },
-                    { it.place.tour?.event?.daysUntilStart ?: 0 },
-                    { it.detour?.seconds ?: it.road.seconds },
-                    { it.detour?.meters ?: it.road.meters },
-                ),
-            )
+            val ordered = GildongiSelectionPolicy.orderedCandidates(verified)
 
             val modelStart = elapsed()
-            val selection = GildongiSelectionPolicy.request(kind, verified)
+            val selection = GildongiSelectionPolicy.request(kind, ordered)
             val choice = GildongiSelectionPolicy.accepted(models.select(selection), selection)
             Timber.tag("GildongiRecommendation").i("jevMs=%d", elapsed() - modelStart)
             if (choice ==
@@ -177,7 +176,7 @@ internal class RecommendationEngine(
             ) {
                 return@withTimeoutOrNull RecommendationResult(RecommendationStatus.NO_PLACE)
             }
-            val selected = verified.indices.firstOrNull { "p$it" == choice }?.let(verified::get)
+            val selected = ordered.indices.firstOrNull { "p$it" == choice }?.let(ordered::get)
             if (selected ==
                 null
             ) {

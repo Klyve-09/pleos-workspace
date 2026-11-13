@@ -29,6 +29,8 @@ internal data class GildongiSelectionOption(
     val daysUntilEvent: Int? = null,
     val category: String? = null,
     val matchesContext: Boolean? = null,
+    // Comparison value: non-events and ongoing events are 0; future events use days until start.
+    val eventDayPriority: Int? = null,
 )
 
 internal data class GildongiSelectionRequest(

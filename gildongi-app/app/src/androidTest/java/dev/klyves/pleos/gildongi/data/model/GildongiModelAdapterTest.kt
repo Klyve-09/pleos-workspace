@@ -26,6 +26,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import timber.log.Timber
 
 // 범위: 실제 Jev·Claude 어댑터의 JSON 요청/응답 변환을 고정 HTTP 200 응답으로 검사한다.
 // 실제 인증·모델 응답·운영 클라이언트 설정은 검증하지 않는다.
@@ -107,6 +108,82 @@ class GildongiModelAdapterTest {
             ).toString()
         }
         assertEquals(GildongiModelChoice("p0", 0.9), models.select(request))
+    }
+
+    // 검증: 비행사 후보도 비교용 행사 우선순위 0을 전달하되 실제 행사 날짜를 만들어 넣지 않는다.
+    @Test
+    fun nonEventCandidatesCarryAnExplicitPriorityWithoutInventingEventDates() = runBlocking {
+        val point = PlacePoint(35.991, 126.712)
+        val place = RecommendationPlace("fixture", "fixture", "", point, point, "fixture")
+        val request = GildongiSelectionPolicy.request(
+            PlaceRequest.CONTEXTUAL,
+            listOf(
+                VerifiedPlace(place, RoadEstimate(48, 11), null, PlaceRequest.CAFE, true),
+            ),
+        )
+        val models = models { body ->
+            val candidate = body.getJSONObject("state").getJSONArray("candidates").getJSONObject(0)
+            assertEquals(0, candidate.getInt("eventDayPriority"))
+            assertFalse(candidate.has("daysUntilEvent"))
+            assertEquals("CAFE", candidate.getString("category"))
+            assertTrue(candidate.getBoolean("matchesContext"))
+            assertEquals(48, candidate.getInt("meters"))
+            assertEquals(11, candidate.getInt("seconds"))
+            JSONObject().put("model", "fixture-jev").put(
+                "answers",
+                JSONObject().put(
+                    "selection",
+                    JSONObject().put("type", "choice").put("choice", "p0").put("confidence", 0.9),
+                ),
+            ).toString()
+        }
+        assertEquals(GildongiModelChoice("p0", 0.9), models.select(request))
+    }
+
+    // 검증: 진단 로그는 허용한 임시 ID·확률만 남기며 공급자의 알 수 없는 선택 문자열·확률 키를 노출하지 않는다.
+    @Test
+    fun jevDiagnosticsOnlyLogAllowedChoiceIdsAndProbabilities() = runBlocking {
+        val messages = mutableListOf<String>()
+        val tree = object : Timber.Tree() {
+            override fun log(priority: Int, tag: String?, message: String, t: Throwable?) {
+                if (tag == "GildongiRecommendation") messages += message
+            }
+        }
+        Timber.plant(tree)
+        try {
+            for (choice in listOf("p0", "untrusted-choice-text")) {
+                val models = models {
+                    JSONObject().put("model", "fixture-jev").put(
+                        "answers",
+                        JSONObject().put(
+                            "selection",
+                            JSONObject().put("type", "choice").put("choice", choice)
+                                .put("confidence", 0.9).put(
+                                    "probabilities",
+                                    JSONObject().put("p0", 0.9).put("none", 0.1)
+                                        .put("untrusted-probability-key", 0.5),
+                                ),
+                        ),
+                    ).toString()
+                }
+                val request = GildongiSelectionRequest(
+                    PlaceRequest.CAFE,
+                    "Select a verified candidate",
+                    listOf(GildongiSelectionOption("p0", 500, 60, "verified candidate")),
+                )
+                assertEquals(GildongiModelChoice(choice, 0.9), models.select(request))
+            }
+            val decisions = messages.filter { it.startsWith("jevConfidence=") }
+            assertEquals(2, decisions.size)
+            assertTrue(decisions[0].contains("jevChoice=p0"))
+            assertTrue(decisions[1].contains("jevChoice=invalid"))
+            assertTrue(decisions.all { it.contains("\"p0\":0.9") })
+            assertTrue(decisions.all { it.contains("\"none\":0.1") })
+            assertFalse(messages.any { it.contains("untrusted-choice-text") })
+            assertFalse(messages.any { it.contains("untrusted-probability-key") })
+        } finally {
+            Timber.uproot(tree)
+        }
     }
 
     // 검증: Agent가 준 조회 문장·허용 유형 CAFE를 도구 스키마에 넣고 단일 정상 tool_use 응답을 CAFE로 해석한다.
