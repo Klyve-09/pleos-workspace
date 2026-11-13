@@ -7,6 +7,7 @@ import android.media.AudioManager
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
+import dev.klyves.pleos.gildongi.BuildConfig
 import dev.klyves.pleos.gildongi.R
 import dev.klyves.pleos.gildongi.output.policy.VehiclePresentation
 import dev.klyves.pleos.gildongi.output.policy.vehiclePresentation
@@ -41,10 +42,16 @@ internal class GildongiServices(
     private var focusGeneration = 0L
     private var lastRecommendationReadAt = -2_000L
     private var recommendationStillAllowed: (() -> Boolean)? = null
-    private val player = PleosSpeechPlayer(context) {
-        timber.log.Timber.tag("GildongiSpeech").i("phase=%s", it.phase)
-        mutableState.value = mutableState.value.copy(playback = it)
-        if (!it.isBusy) releaseFocus()
+    private var currentUtterance: String? = null
+    private val player = PleosSpeechPlayer(context) { playback ->
+        timber.log.Timber.tag("GildongiSpeech").i("phase=%s", playback.phase)
+        mutableState.value = mutableState.value.copy(
+            playback = playback,
+            speechText = currentUtterance.takeIf {
+                BuildConfig.DEBUG && playback.phase == PlaybackPhase.PLAYING
+            },
+        )
+        if (!playback.isBusy) releaseFocus()
     }
     private val vehicle = VehicleMonitor(context, true, onVehicleObservation) { snapshot ->
         val presentation = vehiclePresentation(snapshot, SystemClock.elapsedRealtime())
@@ -128,16 +135,19 @@ internal class GildongiServices(
         if (audio.requestAudioFocus(request) != AudioManager.AUDIOFOCUS_REQUEST_GRANTED) {
             mutableState.value = mutableState.value.copy(
                 playback = PlaybackState(PlaybackPhase.ERROR, "AUDIO_FOCUS_DENIED"),
+                speechText = null,
             )
             return false
         }
         focus = request
         recommendationStillAllowed = stillAllowed
+        currentUtterance = text.trim().takeIf { BuildConfig.DEBUG }
         player.speak(text, speechAttributes)
         return true
     }
 
     private fun releaseFocus() {
+        currentUtterance = null
         recommendationStillAllowed = null
         val request = focus ?: return
         focus = null

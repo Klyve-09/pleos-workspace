@@ -8,4 +8,6 @@ data class GildongiServiceState(
     val vehicle: VehicleSnapshot = VehicleSnapshot(),
     val presentation: VehiclePresentation = VehiclePresentation.UNKNOWN,
     val playback: PlaybackState = PlaybackState(),
+    /** The current app TTS utterance while PLAYING; populated only in debug builds. */
+    val speechText: String? = null,
 )

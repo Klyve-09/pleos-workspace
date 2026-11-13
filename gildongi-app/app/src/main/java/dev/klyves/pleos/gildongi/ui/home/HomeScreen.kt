@@ -180,6 +180,10 @@ fun HomeScreen(
                 }
             }
         }
+        DemoSpeechCaption(
+            text = state.services.speechText,
+            modifier = Modifier.align(Alignment.BottomCenter),
+        )
     }
 }
 

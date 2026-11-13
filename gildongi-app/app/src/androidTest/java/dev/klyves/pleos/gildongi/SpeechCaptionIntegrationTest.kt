@@ -1,0 +1,216 @@
+package dev.klyves.pleos.gildongi
+
+import android.content.Intent
+import android.graphics.Bitmap
+import android.view.ViewGroup
+import androidx.activity.compose.setContent
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.unit.Density
+import androidx.test.core.app.ActivityScenario
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import dev.klyves.pleos.gildongi.data.journey.FileRecentJourneyStore
+import dev.klyves.pleos.gildongi.input.gleo.JourneyGleoAction
+import dev.klyves.pleos.gildongi.output.policy.VehiclePresentation
+import dev.klyves.pleos.gildongi.output.status.GildongiServiceState
+import dev.klyves.pleos.gildongi.ui.home.HomeScreen
+import dev.klyves.pleos.gildongi.ui.home.HomeUiState
+import dev.klyves.pleos.gildongi.ui.theme.GildongiTheme
+import dev.klyves.pleos.tts.PlaybackPhase
+import dev.klyves.pleos.tts.PlaybackState
+import kotlin.math.roundToInt
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.BeforeClass
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+// 실제 Pleos TTS와 Home을 연결한다. 콘솔의 P/0·UX 허용은 외부 fixture로 준비한다.
+@RunWith(AndroidJUnit4::class)
+class SpeechCaptionIntegrationTest {
+    @get:Rule val compose = createEmptyComposeRule()
+    private val instrumentation get() = InstrumentationRegistry.getInstrumentation()
+    private val context get() = instrumentation.targetContext
+
+    @Test
+    fun actualSpeechCaptionClearsOnCompletionStopAndBackground() = withJourney { scenario ->
+        compose.onNodeWithTag("demo-speech-caption").assertDoesNotExist()
+        readVehicle()
+        val firstText = waitForCaption(scenario)
+        assertTrue(firstText.startsWith(context.getString(R.string.vehicle_read_intro)))
+        val subtitle = compose.onNode(
+            hasText(firstText) and hasAnyAncestor(hasTestTag("demo-speech-caption")),
+        ).assertIsDisplayed().assertTextEquals(firstText)
+        subtitle.performSemanticsAction(SemanticsActions.GetTextLayoutResult) { getLayout ->
+            val layouts = mutableListOf<TextLayoutResult>()
+            assertTrue(getLayout(layouts))
+            assertFalse(
+                "The actual narration must not be clipped",
+                layouts.single().hasVisualOverflow,
+            )
+        }
+        val caption = compose.onNodeWithTag("demo-speech-caption").getUnclippedBoundsInRoot()
+        val home = compose.onNodeWithTag("home-screen").getUnclippedBoundsInRoot()
+        assertTrue(
+            "Caption belongs at the bottom of Home",
+            caption.top > (home.top + home.bottom) / 2f,
+        )
+        assertTrue("Caption stays inside Home", caption.bottom <= home.bottom)
+        capture("demo-caption-wide.png")
+        waitForPhase(scenario, PlaybackPhase.COMPLETE)
+        assertCleared(scenario)
+
+        readVehicle()
+        waitForCaption(scenario)
+        compose.onNodeWithTag("stop-speech").performClick()
+        waitForPhase(scenario, PlaybackPhase.STOPPED)
+        assertCleared(scenario)
+
+        readVehicle()
+        waitForCaption(scenario)
+        scenario.moveToState(androidx.lifecycle.Lifecycle.State.CREATED)
+        scenario.onActivity { assertNull(it.serviceState.value.speechText) }
+        scenario.moveToState(androidx.lifecycle.Lifecycle.State.RESUMED)
+        assertCleared(scenario)
+    }
+
+    // 화면 검사만을 위한 긴 문장 fixture다. 이 테스트는 TTS 재생/음성 인식의 근거로 쓰지 않는다.
+    @Test
+    fun compactDarkCaptionKeepsFullTextAtLargeFontScale() = withJourney { scenario ->
+        val text = ("서울역 주변에서 잠깐 쉬어 갈 카페를 확인했어요. 장소와 자동차 경로를 확인한 뒤 안내를 시작해 주세요. ")
+            .repeat(5).take(260)
+        scenario.onActivity { activity ->
+            val view = activity.findViewById<ViewGroup>(android.R.id.content).getChildAt(0)
+            val density = activity.resources.displayMetrics.density
+            view.layoutParams = view.layoutParams.apply {
+                width = (628 * density).roundToInt()
+                height = (855 * density).roundToInt()
+            }
+            activity.setContent {
+                val density = LocalDensity.current
+                CompositionLocalProvider(LocalDensity provides Density(density.density, 1.3f)) {
+                    GildongiTheme(darkTheme = true) {
+                        HomeScreen(
+                            state = HomeUiState(
+                                services = GildongiServiceState(
+                                    presentation = VehiclePresentation.PARKED,
+                                    playback = PlaybackState(PlaybackPhase.PLAYING),
+                                    speechText = text,
+                                ),
+                                preview = true,
+                            ),
+                            onAboutClick = {},
+                            onNextRecommendation = {},
+                            onSaveRecommendation = {},
+                        )
+                    }
+                }
+            }
+        }
+        compose.onNode(hasText(text) and hasAnyAncestor(hasTestTag("demo-speech-caption")))
+            .assertIsDisplayed().performSemanticsAction(
+                SemanticsActions.GetTextLayoutResult,
+            ) { getLayout ->
+                val layouts = mutableListOf<TextLayoutResult>()
+                assertTrue(getLayout(layouts))
+                assertFalse("The entire long subtitle must fit", layouts.single().hasVisualOverflow)
+            }
+        capture("demo-caption-compact-dark.png")
+    }
+
+    private fun readVehicle() {
+        compose.onNodeWithTag("home-options").performClick()
+        compose.onNodeWithTag("read-vehicle").performClick()
+    }
+
+    private fun waitForCaption(scenario: ActivityScenario<MainActivity>): String {
+        var text: String? = null
+        compose.waitUntil(20_000) {
+            scenario.onActivity {
+                val state = it.serviceState.value
+                if (state.playback.phase == PlaybackPhase.PLAYING) text = state.speechText
+            }
+            !text.isNullOrBlank()
+        }
+        compose.onNodeWithTag("demo-speech-caption").assertIsDisplayed()
+        return requireNotNull(text)
+    }
+
+    private fun waitForPhase(scenario: ActivityScenario<MainActivity>, phase: PlaybackPhase) {
+        compose.waitUntil(20_000) {
+            var matches = false
+            scenario.onActivity { matches = it.serviceState.value.playback.phase == phase }
+            matches
+        }
+    }
+
+    private fun assertCleared(scenario: ActivityScenario<MainActivity>) {
+        scenario.onActivity { assertNull(it.serviceState.value.speechText) }
+        compose.onNodeWithTag("demo-speech-caption").assertDoesNotExist()
+    }
+
+    private fun withJourney(check: (ActivityScenario<MainActivity>) -> Unit) {
+        val recentFile = context.filesDir.resolve(FileRecentJourneyStore.FILE_NAME)
+        val backup = recentFile.takeIf { it.exists() }?.readBytes()
+        try {
+            val intent = Intent(context.packageName + "." + JourneyGleoAction.FUNCTION)
+                .setPackage(context.packageName)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                .putExtra("situationText", "서울역 근처로 여행 중")
+            ActivityScenario.launch<MainActivity>(intent).use { scenario ->
+                compose.waitUntil(10_000) {
+                    var parked = false
+                    scenario.onActivity {
+                        parked = it.serviceState.value.presentation == VehiclePresentation.PARKED
+                    }
+                    parked
+                }
+                check(scenario)
+            }
+        } finally {
+            if (backup == null) recentFile.delete() else recentFile.writeBytes(backup)
+        }
+    }
+
+    private fun capture(name: String) {
+        // Compose semantics can settle before the native window/splash transition is drawn.
+        compose.waitForIdle()
+        instrumentation.waitForIdleSync()
+        android.os.SystemClock.sleep(1_000)
+        val image = instrumentation.uiAutomation.takeScreenshot()
+        context.cacheDir.resolve(name).outputStream().use {
+            image.compress(Bitmap.CompressFormat.PNG, 100, it)
+        }
+        image.recycle()
+    }
+
+    companion object {
+        @JvmStatic
+        @BeforeClass
+        fun allowVehicleTestData() {
+            val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
+            val name = InstrumentationRegistry.getInstrumentation().targetContext.packageName
+            for (permission in listOf(
+                "android.car.permission.CAR_SPEED",
+                "android.car.permission.CAR_ENERGY",
+            )) {
+                automation.grantRuntimePermission(name, permission)
+            }
+        }
+    }
+}
