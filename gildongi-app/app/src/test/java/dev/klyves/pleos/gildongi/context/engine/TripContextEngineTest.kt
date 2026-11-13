@@ -28,7 +28,10 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
+// 범위: 실제 Context Engine과 감지기를 사용하되 SDK 어댑터를 건너뛰고 순차 입력·수동 시각으로 상태를 만든다.
+// 범위: 실제 500ms 타이머·메인 스레드 수집·GPS 변환·Kakao 콜백 순서와 UI/음성 출력은 이 테스트에서 실행하지 않는다.
 class TripContextEngineTest {
+    // 검증: 같은 차속의 새 관측은 신선도를 갱신하지만 같은 시각의 캐시 재전달은 갱신하지 않으며 만료·복구의 가용성 이벤트를 남긴다.
     @Test
     fun identicalSpeedMeasurementsKeepSpeedFreshButCacheDoesNot() {
         val rig = Rig()
@@ -54,6 +57,7 @@ class TripContextEngineTest {
         )
     }
 
+    // 검증: P·0에서 D·0, 양수 차속, 음수 차속, R·0으로 바꿀 때 이동 분류 변경 이벤트의 순서와 중복 생략을 확인한다.
     @Test
     fun vehicleMotionTransitionsUseSignedSpeedAndGear() {
         val rig = Rig()
@@ -72,6 +76,7 @@ class TripContextEngineTest {
         )
     }
 
+    // 검증: P·비영 차속 모순은 새 관측으로 확정하고 신호 만료·복구 때 중복 이벤트 없이 유지하다 P·0에서 해소한다.
     @Test
     fun parkConflictRequiresNewSpeedEvidenceAndSurvivesAnUnknownIntervalWithoutDuplicate() {
         val rig = Rig()
@@ -96,6 +101,7 @@ class TripContextEngineTest {
         )
     }
 
+    // 검증: 경로별 진행 정보·예상 도착 시각·거리 여유를 계산하고 과거 경로·다른 경로 진행 정보·오래된 위치는 판단에서 제외한다.
     @Test
     fun progressIsScopedToCurrentRouteAndFreshLocation() {
         val rig = Rig()
@@ -140,6 +146,7 @@ class TripContextEngineTest {
         assertEquals(120_000, rig.snapshot.navigation.progress?.remainingMeters)
     }
 
+    // 검증: 지금 받은 위치라도 원본 UTC 시각이 15초를 넘으면 STALE로 표시하고 위치만으로 정차를 추정하지 않는다.
     @Test
     fun cachedLocationWithOldUtcTimeIsStaleEvenWhenJustReceived() {
         val rig = Rig()
@@ -149,6 +156,8 @@ class TripContextEngineTest {
         assertEquals(TripMotion.UNKNOWN, rig.snapshot.motion)
     }
 
+    // 검증: 새 여정은 이전 경로를 폐기하고 수집 중지·재시작 뒤 이전 세션의 안내 입력을 무시한다.
+    // 범위: 엔진 start/stop 직접 호출이며 Activity 수명과 SDK 구독 해제의 연결은 포함하지 않는다.
     @Test
     fun journeyReplacementAndForegroundRestartDiscardPreviousRouteAndSession() {
         val rig = Rig()
@@ -171,6 +180,7 @@ class TripContextEngineTest {
         assertTrue(rig.changes.isEmpty())
     }
 
+    // 검증: 이전 이동 확인 상태에서는 맥락 활성화 이벤트가 없고 같은 계속하기 입력을 반복해도 활성화 이벤트는 한 번만 기록한다.
     @Test
     fun confirmationHasNoActivationAndContinueIsEmittedOnce() {
         val rig = Rig()
@@ -188,6 +198,7 @@ class TripContextEngineTest {
         )
     }
 
+    // 검증: 빈 상태에서 새 여정으로 시작하면 활성화 이벤트를 만들고 이미 활성인 상태를 기준으로 만든 엔진은 시작 때 반복하지 않는다.
     @Test
     fun launchEmitsNewEntryButRestoredEntryIsOnlyTheBaseline() {
         val entry = TripJourney.from(JourneyEntryState())
@@ -204,6 +215,8 @@ class TripContextEngineTest {
         assertTrue(restored.state.value.recentEvents.isEmpty())
     }
 
+    // 검증: 안내 시작·종료를 30회 순차 주입하면 최근 이벤트를 64개로 제한하고 버린 번호·남은 순서·마지막 경로 번호를 보존한다.
+    // 범위: 동시 콜백이나 StateFlow 소비자의 실제 누락 복구를 실행하는 검증은 아니다.
     @Test
     fun rapidGuidanceEventsAreOrderedAndOverflowIsVisible() {
         val rig = Rig()
@@ -236,6 +249,7 @@ class TripContextEngineTest {
         assertEquals(30L, state.recentEvents.last().routeRevision)
     }
 
+    // 검증: P·0에 이동 GPS 좌표가 계속 들어오면 정차 분류를 유지한 채 불일치를 확정하고 공백 후 일치 관측에서 해소한다.
     @Test
     fun movingGpsConfirmsConflictWithoutChangingParkedAndClearsAfterAgreement() {
         val rig = Rig()
@@ -269,6 +283,7 @@ class TripContextEngineTest {
         )
     }
 
+    // 검증: 같은 위치 캐시와 8초 지연 원본은 차량/GPS 불일치 확정에 쓰지 않고 새 정지 위치 관측만으로 주행 차량과의 불일치를 확정한다.
     @Test
     fun cachedFixesCannotConfirmStationaryGpsButNewFixesCan() {
         val rig = Rig()
@@ -301,6 +316,7 @@ class TripContextEngineTest {
         )
     }
 
+    // 검증: 정상 남은 시간 감소·UTC 시각 변경은 지연으로 보지 않고 30초 지연이 지속될 때 한 번 감지하며 새 경로는 기준을 재설정한다.
     @Test
     fun etaIgnoresCountdownAndWallClockStepThenConfirmsSustainedDelay() {
         val rig = Rig()
@@ -327,6 +343,7 @@ class TripContextEngineTest {
         assertEquals(EtaChangeStatus.MONITORING, rig.snapshot.etaChangeStatus)
     }
 
+    // 검증: 거리 여유 10km 경계의 흔들림은 무시하고 부족 지속 후 상태를 유지하다 15km 회복 근거가 지속될 때만 해소한다.
     @Test
     fun energyHysteresisSurvivesMissingRangeAndRequiresNewEvidenceToRecover() {
         val rig = Rig()

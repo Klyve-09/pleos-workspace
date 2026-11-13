@@ -31,9 +31,12 @@ import org.junit.Assume.assumeTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** Opt-in measurement of actual SDK image references, independent of model selection. */
+// 범위: livePhotos=true일 때 실제 Kakao·사진 공급원에 접속한다. 네트워크·키·외부 데이터에 의존한다.
+// 장소 선택 모델과 화면은 거치지 않으며, 인수 미지정으로 건너뛴 결과를 실서비스 검증으로 세지 않는다.
 @RunWith(AndroidJUnit4::class)
 class PlacePhotoProviderIntegrationTest {
+    // 검증: 수동 지정한 군산근대역사박물관이 TourAPI 사진과 연결되고 Coil이 960px 이내로 디코딩하는지 확인한다.
+    // 범위: 이 장소의 실제 후보 조회·경로 검증은 생략하며, 사진 내용의 장소 일치는 사람의 시각 검토가 필요하다.
     @Test
     fun tourApiReturnsARealImageForTheVerifiedMuseum() = runBlocking {
         assumeTrue(InstrumentationRegistry.getArguments().getString("livePhotos") == "true")
@@ -66,6 +69,8 @@ class PlacePhotoProviderIntegrationTest {
         )
     }
 
+    // 검증: 실제 Kakao 주변 조회의 성공과 전체 결과 한 건 이상을 확인하고 사진 필드·매칭 결과를 파일에 기록한다.
+    // 검토: 각 유형의 결과, imageUrl 존재, 후속 사진 매칭 성공에는 assertion이 없어 사진 미연결이어도 통과한다.
     @Test
     fun measureImagesReturnedByNearbyPlaceSearch() {
         assumeTrue(InstrumentationRegistry.getArguments().getString("livePhotos") == "true")

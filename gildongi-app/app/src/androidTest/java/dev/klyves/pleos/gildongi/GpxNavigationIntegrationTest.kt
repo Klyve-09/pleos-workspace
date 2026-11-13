@@ -4,7 +4,6 @@ import android.content.Intent
 import android.location.Location
 import android.os.Bundle
 import android.os.SystemClock
-import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.isDisplayed
@@ -22,6 +21,7 @@ import dev.klyves.pleos.gildongi.context.model.GuidanceEnd
 import dev.klyves.pleos.gildongi.context.model.TripFix
 import dev.klyves.pleos.gildongi.context.model.TripMotion
 import dev.klyves.pleos.gildongi.context.model.TripSignal
+import dev.klyves.pleos.gildongi.context.model.TripSnapshot
 import dev.klyves.pleos.vehicle.SignalStatus
 import kotlin.math.abs
 import kotlinx.coroutines.flow.StateFlow
@@ -34,13 +34,24 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** Real emulator GPS -> Pleos FusedLocation -> embedded Kakao guidance; no mock SDK data. */
+// 범위: 외부 GPX → 에뮬레이터 GPS → Pleos 위치 → Kakao 안내 연결을 확인하는 선택 실행 계측이다.
+// gpxReplay=true와 별도 재생 도구가 필요하며 차량 P·0을 유지한다. 실제 주행·전체 경로·도착 검증은 아니다.
 @RunWith(AndroidJUnit4::class)
 class GpxNavigationIntegrationTest {
     @get:Rule val compose = createEmptyComposeRule()
 
+    // 검증: 일반 GPX 모드는 GPS 이동 후 새 진행값의 거리·시간 갱신과 경로 번호 일치·수동 종료를 확인한다.
+    // OSRM 원본과 Kakao 경로는 달라 재탐색 때 남은 수치가 증가할 수 있다. 단조 감소나 경로 정확성은 보장하지 않는다.
+    // 범위: tripTraceSeconds 모드는 상태 기록·이벤트 버퍼 유실 검사다. gpxValidation 값으로 두 모드의 결과를 구분한다.
+    // 호스트 재생 도구의 단일 계측 결과 계약을 유지한다. 기록 모드 통과는 일반 모드의 이동 검증 통과를 뜻하지 않는다.
     @Test
-    fun gpxMovementUpdatesEmbeddedGuidance() {
+    fun configuredGpxReplayVerifiesMovementOrRecordsIntegratedTrace() {
+        val seconds = InstrumentationRegistry.getArguments().getString("tripTraceSeconds")?.toLong()
+        if (seconds != null) assertTrue("Trace duration must be positive", seconds > 0)
+        verifyGuidance(seconds)
+    }
+
+    private fun verifyGuidance(traceSeconds: Long?) {
         assumeTrue(
             "Use scripts/replay-gildongi-route.py --verify-navigation to provide GPS and Park inputs.",
             InstrumentationRegistry.getArguments().getString("gpxReplay") == "true",
@@ -68,29 +79,65 @@ class GpxNavigationIntegrationTest {
             compose.onNodeWithTag("confirm-destination").assertIsEnabled().performClick()
             waitFor("navigation-metrics")
             compose.onNodeWithTag("navigation-destination").assertTextContains("군산시청")
-            compose.waitUntil(15_000) {
-                trip.value.snapshot.location.wgs84 != null &&
-                    trip.value.recentEvents.any { it.change == TripChange.GuidanceStarted }
+            // 안내 시작 이벤트와 화면 수치는 첫 유효 경로 진행값보다 먼저 도착할 수 있다.
+            // 조건을 만족한 동일 스냅샷을 보관해 비동기 콜백 사이의 다른 상태를 기준값으로 읽지 않는다.
+            var initialSnapshot: TripSnapshot? = null
+            compose.waitUntil("First valid route progress after guidance starts", 15_000) {
+                val state = trip.value
+                initialSnapshot = state.snapshot.takeIf {
+                    it.location.wgs84 != null &&
+                        it.routeProgress != null &&
+                        state.recentEvents.any { event ->
+                            event.change == TripChange.GuidanceStarted
+                        }
+                }
+                initialSnapshot != null
             }
-            val beforeFix = requireNotNull(trip.value.snapshot.location.wgs84)
+            val baseline = requireNotNull(initialSnapshot)
+            val beforeFix = requireNotNull(baseline.location.wgs84)
             assertTrue("GPS fixture must start at Ilsan Station", nearIlsanStation(beforeFix))
-            val before = remainingKilometers()
-            assertTrue("A real long-distance route must have been calculated", before > 100)
-            val traceSeconds = InstrumentationRegistry.getArguments().getString("tripTraceSeconds")
-                ?.toLong()
+            val before = requireNotNull(baseline.routeProgress)
+            assertTrue(
+                "A real long-distance route must have been calculated",
+                before.remainingMeters > 100_000,
+            )
             if (traceSeconds != null) {
                 traceTrip(trip, traceSeconds)
+                instrumentation.sendStatus(
+                    0,
+                    Bundle().apply {
+                        putString("gpxValidation", "trace_only")
+                    },
+                )
                 return@use
             }
-            instrumentation.sendStatus(0, Bundle().apply { putString("gpxPhase", "guiding") })
+            instrumentation.sendStatus(
+                0,
+                Bundle().apply {
+                    putString("gpxPhase", "guiding")
+                    putInt("remainingMetersAtStart", before.remainingMeters)
+                    putInt("remainingSecondsAtStart", before.remainingSeconds)
+                    putLong("routeRevisionAtStart", before.routeRevision)
+                },
+            )
+            var updatedSnapshot: TripSnapshot? = null
             compose.waitUntil(120_000) {
-                val after = trip.value.snapshot.location.wgs84
-                after != null &&
+                val candidate = trip.value.snapshot
+                val after = candidate.location.wgs84
+                val progress = candidate.routeProgress
+                val updated = after != null &&
                     distanceFrom(beforeFix, after) > 100 &&
-                    trip.value.snapshot.routeProgress != null &&
-                    abs(remainingKilometers() - before) >= 0.09
+                    progress != null &&
+                    progress.receivedAtElapsedMillis > before.receivedAtElapsedMillis &&
+                    progress.remainingMeters > 0 &&
+                    progress.remainingSeconds > 0 &&
+                    abs(progress.remainingMeters - before.remainingMeters) >= 90 &&
+                    progress.remainingSeconds != before.remainingSeconds
+                if (updated) updatedSnapshot = candidate
+                updated
             }
-            val snapshot = trip.value.snapshot
+            // 갱신을 확인한 동일 상태로 위치·경로·수치를 대조한다. 다음 재탐색 콜백의 중간 상태와 섞지 않는다.
+            val snapshot = requireNotNull(updatedSnapshot)
             val afterFix = requireNotNull(snapshot.location.wgs84)
             assertEquals(TripMotion.PARKED, snapshot.motion)
             assertEquals(
@@ -101,13 +148,31 @@ class GpxNavigationIntegrationTest {
             instrumentation.sendStatus(
                 0,
                 Bundle().apply {
+                    putString("gpxValidation", "movement_and_progress_update")
                     putString("gpxPhase", "movement_verified")
+                    putInt(
+                        "remainingSecondsAfter",
+                        requireNotNull(snapshot.routeProgress).remainingSeconds,
+                    )
+                    putLong(
+                        "routeRevisionAfter",
+                        requireNotNull(snapshot.routeProgress).routeRevision,
+                    )
                     putString(
                         "gpsDisplacementMeters",
                         distanceFrom(beforeFix, afterFix).toString(),
                     )
-                    putString("remainingKilometersBefore", before.toString())
-                    putString("remainingKilometersAfter", remainingKilometers().toString())
+                    putString(
+                        "remainingKilometersBefore",
+                        (before.remainingMeters / 1_000.0).toString(),
+                    )
+                    putString(
+                        "remainingKilometersAfter",
+                        (
+                            requireNotNull(snapshot.routeProgress).remainingMeters /
+                                1_000.0
+                            ).toString(),
+                    )
                 },
             )
             val bitmap = requireNotNull(instrumentation.uiAutomation.takeScreenshot())
@@ -204,14 +269,6 @@ class GpxNavigationIntegrationTest {
             Thread.sleep(250)
         }
         instrumentation.sendStatus(0, Bundle().apply { putString("gpxPhase", "trip_recorded") })
-    }
-
-    private fun remainingKilometers(): Double {
-        val nodes = compose.onAllNodesWithTag("navigation-metrics").fetchSemanticsNodes()
-        if (nodes.isEmpty()) return Double.NaN
-        val text = nodes.single().config[SemanticsProperties.Text].joinToString { it.text }
-        return Regex("[0-9]+[.,][0-9]+").find(text)?.value
-            ?.replace(',', '.')?.toDouble() ?: Double.NaN
     }
 
     private fun distanceFrom(a: TripFix, b: TripFix): Float = FloatArray(1).also {

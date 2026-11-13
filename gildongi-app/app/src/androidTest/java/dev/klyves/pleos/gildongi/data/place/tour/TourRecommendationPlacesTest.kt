@@ -44,11 +44,14 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
+// 범위: 실제 TourAPI 파싱·Travel 정책·공통 추천 엔진을 조합한다.
+// HTTP·Kakao 조회/경로·모델 선택은 고정 응답이므로 실서비스 품질·접근 가능성을 보장하지 않는다.
 @RunWith(AndroidJUnit4::class)
 class TourRecommendationPlacesTest {
     private val origin = PlacePoint(35.991, 126.712)
     private val today = LocalDate.of(2026, 11, 10)
 
+    // 검증: 관광명소·행사·숙박을 함께 조회해 총 세 후보의 경로를 평가하고, 행사 선호를 반영한 후보 목록에서 모델 선택을 한 번 수행한다.
     @Test
     fun contextualRequestChecksAllThreeCategoriesBeforeMakingOneSelection() = runBlocking {
         val queried = ConcurrentHashMap.newKeySet<String>()
@@ -117,6 +120,8 @@ class TourRecommendationPlacesTest {
         assertEquals(1, choices)
     }
 
+    // 검증: 행사 API가 오류를 반환해도 성공한 숙박 후보를 남겨 공통 엔진이 선택할 수 있다.
+    // 범위: 응답 코드 22를 즉시 반환한다. 실제 통신 지연·시간 초과·전체 유형 실패는 재현하지 않는다.
     @Test
     fun aTourCategoryFailureLeavesTheOtherContextualCandidatesAvailable() = runBlocking {
         val api = api { url ->
@@ -148,6 +153,8 @@ class TourRecommendationPlacesTest {
         assertEquals("tour:7", result.selected?.place?.providerId)
     }
 
+    // 검증: 고정 날짜 2026-11-10부터 7일 뒤까지 겹치는 가까운 행사만 경로 검증·선택으로 전달하고, 종료/범위 밖/잘못된 날짜/먼 장소는 제외한다.
+    // 범위: 주입한 날짜의 요청 인자를 검사한다. 한국 시각 자정 전환이나 기본 시스템 시계는 확인하지 않는다.
     @Test
     fun onlyNearbyEventsInTheDateWindowReachRouteVerificationAndSelection() = runBlocking {
         val active = event(1, 35.994, "20261101", "20261112")
@@ -213,6 +220,8 @@ class TourRecommendationPlacesTest {
         assertEquals(0, selected.place.tour?.event?.daysUntilStart)
     }
 
+    // 검증: 숙박 콘텐츠의 설명·입퇴실 시각을 읽고, 이미 연결된 대표 사진을 추가 키워드 조회 없이 HTTPS URL로 반환한다.
+    // 범위: 사진 URL·메타데이터까지만 확인하며 이미지 다운로드·표시와 실제 숙박 이용 가능성은 확인하지 않는다.
     @Test
     fun lodgingCarriesTheMatchedDetailsAndPhotoWithoutAnotherKeywordSearch() = runBlocking {
         val api = api { url ->
@@ -255,6 +264,8 @@ class TourRecommendationPlacesTest {
         assertEquals("https://tong.visitkorea.or.kr/lodging.jpg", photo.url)
     }
 
+    // 검증: 같은 장소의 TourAPI 정보를 결합할 때 Kakao ID·접근 좌표를 유지하고, TourAPI 키가 없으면 관광명소는 Kakao 후보를 쓰되 행사는 401로
+    // 실패한다.
     @Test
     fun attractionKeepsTheKakaoApproachAndWorksWithMissingTourCredentials() = runBlocking {
         val guide = PlacePoint(35.9911, 126.7121)
@@ -289,6 +300,7 @@ class TourRecommendationPlacesTest {
         assertEquals(401, failure?.code)
     }
 
+    // 범위: 경로 질의의 목적지에 고정 거리/시간을 반환한다. Kakao 접근 좌표 탐색·도로 응답 파싱은 우회한다.
     private class KakaoFixture(
         private val local: List<RecommendationPlace> = emptyList(),
         private val drive: (PlacePoint) -> RoadEstimate? = { null },
@@ -298,6 +310,7 @@ class TourRecommendationPlacesTest {
         override suspend fun route(query: GildongiRouteQuery) = drive(query.destination)
     }
 
+    // 범위: 활성 여정만 만든 뒤 준비 완료 입력을 엔진에 직접 전달하므로 Agent의 정차·위치 준비 검사는 우회한다.
     private fun input(kind: PlaceRequest) = GildongiAgentInput(
         1,
         GildongiJourneySession("fixture", 1, 1, null),
@@ -309,6 +322,7 @@ class TourRecommendationPlacesTest {
         TripTime(1, 1),
     )
 
+    // 범위: 선택 ID와 확신도 1.0을 직접 반환한다. Jev 통신 실패·낮은 확신도·판단 보류는 재현하지 않는다.
     private fun models(choose: (GildongiSelectionRequest) -> String?) =
         object : GildongiRecommendationModelProvider {
             override suspend fun load() = object : GildongiRecommendationModelSession {

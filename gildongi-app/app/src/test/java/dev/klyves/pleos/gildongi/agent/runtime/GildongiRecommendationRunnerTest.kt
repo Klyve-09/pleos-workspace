@@ -41,7 +41,9 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
+// 범위: 실제 Runner·Router·Agent에 수동 스냅샷과 대기 가능한 가짜 실행기를 연결한다. HTTP·SDK·카드·실제 TTS는 실행하지 않는다.
 class GildongiRecommendationRunnerTest {
+    // 검증: 진행 중 중복 요청은 BUSY로 반환하고, 위치 품질이 사라지면 작업을 취소하여 뒤늦은 결과를 전달하지 않는다.
     @Test
     fun oneFlightSharesTheContextAndCancelsWhenLocationEvidenceIsLost() {
         val fixture = Fixture()
@@ -62,6 +64,7 @@ class GildongiRecommendationRunnerTest {
         }
     }
 
+    // 검증: 상태 갱신 콜백 없이 수집 세션만 바뀌어도 완료 시 다시 검사하여 이전 세션의 결과를 버린다.
     @Test
     fun aLateResultCannotCrossACollectionSessionEvenWithoutAnUpdateCallback() {
         val fixture = Fixture()
@@ -77,6 +80,8 @@ class GildongiRecommendationRunnerTest {
         }
     }
 
+    // 검증: Gleo 요청 중 정차를 벗어났다 돌아오면 완료 결과의 voiceAllowed를 false로 유지한다.
+    // 범위: 음성 허용 플래그만 확인하며 실제 Gleo Callback·TTS 중단이나 재생 여부는 검사하지 않는다.
     @Test
     fun brieflyLeavingParkDoesNotReplayAGleoReplyAfterParkingAgain() {
         val fixture = Fixture()
@@ -102,6 +107,7 @@ class GildongiRecommendationRunnerTest {
         }
     }
 
+    // 검증: 우선순위가 높은 등록 Agent가 다른 요청 ID로 반환한 결과를 거절하고 상태를 IDLE로 돌린다.
     @Test
     fun agentRegistrationDoesNotRequireChangingTheRunnerAndForeignResultsAreRejected() {
         val fixture = Fixture(foreignResult = true)
@@ -115,6 +121,8 @@ class GildongiRecommendationRunnerTest {
         }
     }
 
+    // 검증: 출근 요청은 안내 목적지가 없으면 거절하고, 주입한 안내 목적지 좌표를 준비된 추천 입력에 전달한다.
+    // 범위: 목적지 명시 확인 UI와 Kakao 안내 시작 콜백은 통과하지 않고 완료된 안내 상태를 직접 구성한다.
     @Test
     fun commuteNeedsAConfirmedRouteAndUsesItsDestination() {
         val fixture = Fixture()
@@ -148,6 +156,8 @@ class GildongiRecommendationRunnerTest {
         }
     }
 
+    // 범위: Unconfined와 수동 완료로 실행 순서를 고정하므로 Android 메인 스레드의 예약·경합은 재현하지 않는다.
+    // 범위: 품질·정차·SDK 준비 값을 직접 설정하며 실제 차량 신호에서 이 값들을 만드는 경로는 우회한다.
     private class Fixture(foreignResult: Boolean = false) {
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
         val gate = CompletableDeferred<RecommendationResult>()

@@ -29,12 +29,15 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** Runs against real Pleos fixes and Kakao routes; the emulator fixture owns GPS and Park inputs. */
+// 범위: 실제 MainActivity·Pleos 위치·Kakao 지도/경로를 사용한다. 외부에서 P·0, GPS, 권한·키를 준비해야 한다.
+// 전용 실행 인수로 보호되지 않으므로 준비 없이 전체 계측에 포함하면 환경 의존 실패가 발생할 수 있다.
 @RunWith(AndroidJUnit4::class)
 class NavigationIntegrationTest {
     @get:Rule val compose = createEmptyComposeRule()
     private val context get() = InstrumentationRegistry.getInstrumentation().targetContext
 
+    // 검증: 서울역 명시 확인 뒤 안내·카메라 전환, 새 이동 상황의 경로 제거, 재생성 뒤 맥락 유지를 확인한다.
+    // 범위: Gleo 형식의 Intent를 직접 전송하며 실제 발화 인식이나 추천 카드의 목적지 선택 경로는 검사하지 않는다.
     @Test
     fun confirmedDestinationStartsGuidanceAndNewGleoContextClearsOnlyTheRoute() {
         ActivityScenario.launch<MainActivity>(
@@ -108,8 +111,8 @@ class NavigationIntegrationTest {
             compose.onNodeWithTag("recommendation-result").assertDoesNotExist()
             compose.onNodeWithTag("navigation-metrics").assertDoesNotExist()
             assertMapCamera(scenario, tilt = 0f, zoom = 0.5f)
-            // Keep the same Intent filter so ActivityScenario tracks real lifecycle events
-            // after singleTop Gleo delivery; extras do not participate in filter matching.
+            // 같은 Intent 필터를 유지해 singleTop 전달 뒤에도 ActivityScenario가 수명을 추적하게 한다.
+            // extras는 필터 비교에 포함되지 않는다. 안내를 먼저 지우므로 안내 중 재생성은 검증하지 않는다.
             scenario.recreate()
             waitFor("native-navigation-map")
             compose.onNodeWithTag("navigation-metrics").assertDoesNotExist()

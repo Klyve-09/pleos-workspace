@@ -1,6 +1,7 @@
 package dev.klyves.pleos.gildongi
 
 import android.content.Intent
+import android.os.SystemClock
 import android.view.KeyEvent
 import android.view.ViewGroup
 import androidx.compose.ui.semantics.SemanticsActions
@@ -27,6 +28,12 @@ import androidx.test.platform.app.InstrumentationRegistry
 import dev.klyves.pleos.designsystem.theme.AstaSans
 import dev.klyves.pleos.gildongi.data.journey.FileRecentJourneyStore
 import dev.klyves.pleos.gildongi.input.gleo.JourneyGleoAction
+import dev.klyves.pleos.gildongi.output.policy.VehiclePresentation
+import dev.klyves.pleos.gildongi.output.policy.vehiclePresentation
+import dev.klyves.pleos.vehicle.SignalStatus
+import dev.klyves.pleos.vehicle.VEHICLE_ADVICE_MAX_AGE_MILLIS
+import dev.klyves.pleos.vehicle.VehicleFluidLevel
+import dev.klyves.pleos.vehicle.VehicleSignal
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import org.junit.Assert.assertEquals
@@ -37,7 +44,9 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** Uses the real home, a Gleo journey Intent, and the emulator's Park/0 inputs. */
+// 범위: 실제 MainActivity와 SDK 공급자를 사용하되 Gleo 발화 대신 Intent를 직접 전달하는 UI 계측이다.
+// 범위: 차량 P·차속 0·플랫폼 UX 제한 없음이 외부에서 준비되어야 한다. 아래 권한 부여는 차량값을 설정하지 않는다.
+// 검토: 넓은 창과 제한한 한 크기의 배치만 확인한다. 실제 창 크기 변경·글자 배율·주야간·주행 전환 조합은 별도 검증이 필요하다.
 @RunWith(AndroidJUnit4::class)
 class HomeScreenTest {
     @get:Rule val compose = createEmptyComposeRule()
@@ -47,6 +56,7 @@ class HomeScreenTest {
     private val titleInHeader = hasTestTag("journey-title") and
         hasAnyAncestor(hasTestTag("home-header"))
 
+    // 검증: 정차한 실제 Home에서 제목·상태 줄 순서, 글꼴, 지도/추천 4:6 및 차량/장소 3:7 배치와 추천 요청 표시를 확인한다.
     @Test
     fun parkedHomeEmphasizesRecommendationsWithTallerMap() = withActiveJourney {
         val title = compose.onNode(titleInHeader)
@@ -112,11 +122,12 @@ class HomeScreenTest {
         capture("home-recommendation-layout-wide.png")
     }
 
+    // 검증: Compose 뷰를 628×855dp로 제한해 차량 제안→장소 추천→지도 순서와 스크롤 후 카페 선택 칩 접근을 확인한다.
     @Test
     fun compactActiveJourneyStacksStatusAndKeepsRecommendationOptionsReachable() =
         withActiveJourney { scenario ->
             scenario.onActivity { activity ->
-                // Constrain the existing Compose view and keep the real app providers and state.
+                // 범위: 실제 공급자와 상태는 유지하고 뷰 크기만 제한한다. 시스템 창/Configuration 변경을 재현하지는 않는다.
                 val content = activity.findViewById<ViewGroup>(android.R.id.content).getChildAt(0)
                 val density = activity.resources.displayMetrics.density
                 content.layoutParams = content.layoutParams.apply {
@@ -155,8 +166,12 @@ class HomeScreenTest {
             ).performScrollTo().assertIsDisplayed()
         }
 
+    // 검증: 목적지가 없는 출근 맥락에서 명시 요청 후 목적지 확인 제안이 표시되고 Activity 재생성 시 제안이 폐기되는지 확인한다.
     @Test
     fun vehicleAgentUsesCommuteContext() = withActiveJourney("군산으로 출근 중") { scenario ->
+        // 전제: 이 항목은 낮은 잔량이나 유지보수 문제가 없는 기본 콘솔 fixture에서 출근 맥락을 검증한다.
+        // 현재 제안으로 기대값을 바꾸지 않고, 실제 신호가 명시한 fixture와 다르면 원인을 표시해 실패한다.
+        assertCommuteFixture(scenario)
         compose.waitUntil(10_000) {
             compose.onAllNodesWithTag("vehicle-agent-request").fetchSemanticsNodes().isNotEmpty()
         }
@@ -179,13 +194,15 @@ class HomeScreenTest {
         compose.onNodeWithTag("vehicle-agent-action").assertDoesNotExist()
     }
 
+    // 검증: 앱 소개에서 시스템 뒤로 가기를 누르면 기존 이동 상황 제목의 Home으로 돌아오는지 확인한다.
     @Test
-    fun systemBackFromAboutReturnsToTheActiveJourney() = withActiveJourney {
+    fun systemBackFromAboutReturnsToTheActiveJourney() = withActiveJourney { scenario ->
         openAbout()
         instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
-        waitForParkedHome()
+        waitForParkedHome(scenario)
     }
 
+    // 검증: 앱 소개를 연 채 Activity를 재생성하면 팝업이 유지되고 닫은 뒤 기존 이동 상황이 표시되는지 확인한다.
     @Test
     fun aboutAndActiveJourneySurviveActivityRecreation() = withActiveJourney { scenario ->
         openAbout()
@@ -194,7 +211,7 @@ class HomeScreenTest {
         waitForAbout()
         compose.onNodeWithText(context.getString(R.string.close_notice))
             .assertIsDisplayed().performClick()
-        waitForParkedHome()
+        waitForParkedHome(scenario)
     }
 
     private fun withActiveJourney(
@@ -209,7 +226,7 @@ class HomeScreenTest {
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 .putExtra("situationText", text)
             ActivityScenario.launch<MainActivity>(intent).use { scenario ->
-                waitForParkedHome(text)
+                waitForParkedHome(scenario, text)
                 check(scenario)
             }
         } finally {
@@ -217,15 +234,107 @@ class HomeScreenTest {
         }
     }
 
-    private fun waitForParkedHome(text: String = journeyText) {
+    // 실제 수집 신호로 정차 조건을 확인한 뒤 제목·메뉴·팝업의 표시 상태를 검사한다.
+    private fun waitForParkedHome(
+        scenario: ActivityScenario<MainActivity>,
+        text: String = journeyText,
+    ) {
         compose.waitUntil(timeoutMillis = 10_000) {
-            compose.onAllNodesWithTag("home-options").fetchSemanticsNodes().isNotEmpty() &&
+            var parked = false
+            scenario.onActivity {
+                parked = vehiclePresentation(
+                    it.tripState.value.snapshot.vehicle,
+                    SystemClock.elapsedRealtime(),
+                ) == VehiclePresentation.PARKED
+            }
+            parked &&
+                compose.onAllNodesWithTag("home-options").fetchSemanticsNodes().isNotEmpty() &&
                 compose.onAllNodes(titleInHeader).fetchSemanticsNodes().isNotEmpty() &&
                 compose.onAllNodes(isDialog()).fetchSemanticsNodes().isEmpty()
         }
         compose.onNode(titleInHeader).assertIsDisplayed().assertTextEquals(text)
     }
 
+    // SDK 조회가 끝나기 전에는 뒤늦게 도착한 우선 제안과 경쟁할 수 있으므로 모든 선택 신호의 초기 조회를 기다린다.
+    private fun assertCommuteFixture(scenario: ActivityScenario<MainActivity>) {
+        compose.waitUntil(timeoutMillis = 15_000) {
+            var resolved = false
+            scenario.onActivity {
+                val vehicle = it.tripState.value.snapshot.vehicle
+                resolved = (vehicle.advice.signals + vehicle.batteryPercent + vehicle.fuelPercent)
+                    .none { signal -> signal.status == SignalStatus.WAITING }
+            }
+            resolved
+        }
+        scenario.onActivity {
+            val trip = it.tripState.value.snapshot
+            val vehicle = trip.vehicle
+            val advice = vehicle.advice
+            val now = SystemClock.elapsedRealtime()
+            fun <T> expectFixture(name: String, signal: VehicleSignal<T>, matches: (T) -> Boolean) {
+                // 미지원·조회 불가는 현재 앱도 근거로 쓰지 않는다. 사용 가능한 값은 정상 fixture와 신선도를 모두 검사한다.
+                if (signal.status in
+                    setOf(
+                        SignalStatus.UNSUPPORTED,
+                        SignalStatus.UNAVAILABLE,
+                        SignalStatus.ERROR,
+                        SignalStatus.PERMISSION_REQUIRED,
+                    )
+                ) {
+                    return
+                }
+                assertEquals(
+                    "Commute fixture requires a resolved $name signal",
+                    SignalStatus.AVAILABLE,
+                    signal.status,
+                )
+                assertTrue(
+                    "Commute fixture requires a fresh $name signal",
+                    now - signal.updatedAtMillis in 0..VEHICLE_ADVICE_MAX_AGE_MILLIS,
+                )
+                val value = signal.value
+                assertTrue(
+                    "Unexpected $name in the commute fixture: $value",
+                    value != null && matches(value),
+                )
+            }
+            assertFalse("Commute fixture must have no active guidance", trip.navigation.guiding)
+            assertEquals(
+                "Commute fixture must have no confirmed destination",
+                null,
+                trip.navigation.destination,
+            )
+            assertTrue(
+                "Commute fixture must have less than 120 observed driving minutes",
+                trip.observedDrivingMillis < 120 * 60_000L,
+            )
+            expectFixture("battery above 20%", vehicle.batteryPercent) { value -> value in 21..100 }
+            expectFixture("fuel above 20%", vehicle.fuelPercent) { value -> value in 21..100 }
+            expectFixture("driving time below 120 minutes", advice.drivingMinutes) { value ->
+                value in
+                    0..119
+            }
+            expectFixture("normal washer fluid", advice.washerFluidLow) { value -> !value }
+            expectFixture("normal engine oil", advice.engineOil) { value ->
+                value ==
+                    VehicleFluidLevel.NORMAL
+            }
+            expectFixture("normal brake fluid", advice.brakeFluid) { value ->
+                value ==
+                    VehicleFluidLevel.NORMAL
+            }
+            expectFixture("closed doors", advice.doorsOpen) { value -> !value }
+            expectFixture("closed windows", advice.windowsOpen) { value -> !value }
+            expectFixture("inactive wipers", advice.wipersActive) { value -> !value }
+            expectFixture("cabin temperature between 10 and 30 C", advice.cabinCelsius) { value ->
+                value >
+                    10f &&
+                    value < 30f
+            }
+        }
+    }
+
+    // 범위: 선택적으로 화면을 저장할 뿐 기준 이미지와 비교하거나 시각적 결함을 자동 판정하지 않는다.
     private fun capture(name: String) {
         if (InstrumentationRegistry.getArguments().getString("layoutScreenshots") != "true") return
         val screen = instrumentation.uiAutomation.takeScreenshot()
