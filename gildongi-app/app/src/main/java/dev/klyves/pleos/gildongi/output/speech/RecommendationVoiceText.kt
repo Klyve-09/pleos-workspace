@@ -2,9 +2,8 @@ package dev.klyves.pleos.gildongi.output.speech
 
 import android.content.Context
 import dev.klyves.pleos.gildongi.R
-import dev.klyves.pleos.gildongi.agent.contract.PlaceRequest
 import dev.klyves.pleos.gildongi.agent.contract.RecommendationStatus
-import dev.klyves.pleos.gildongi.output.presentation.label
+import dev.klyves.pleos.gildongi.agent.contract.VerifiedPlace
 
 /** Read the selected place and one short reason from the same facts used to build its card. */
 internal fun Context.voiceReplyText(reply: RecommendationVoiceReply): String {
@@ -15,6 +14,11 @@ internal fun Context.voiceReplyText(reply: RecommendationVoiceReply): String {
             else -> R.string.recommendation_unavailable
         },
     )
+    return placeVoiceText(place)
+}
+
+/** Gleo replies and explicit card reading share the same brief, verified facts. */
+internal fun Context.placeVoiceText(place: VerifiedPlace): String {
     val name = place.place.name
     val detour = place.detour
     if (detour != null) {
@@ -24,10 +28,9 @@ internal fun Context.voiceReplyText(reply: RecommendationVoiceReply): String {
             getString(R.string.recommendation_voice_detour, name, voiceDuration(detour.seconds))
         }
     }
-    val duration = voiceDuration(place.road.seconds)
     val event = place.place.tour?.event
     return when {
-        event?.daysUntilStart == 0 -> getString(R.string.recommendation_voice_today, name, duration)
+        event?.daysUntilStart == 0 -> getString(R.string.recommendation_voice_today, name)
         event != null -> getString(
             R.string.recommendation_voice_upcoming,
             name,
@@ -36,25 +39,16 @@ internal fun Context.voiceReplyText(reply: RecommendationVoiceReply): String {
                 event.daysUntilStart,
                 event.daysUntilStart,
             ),
-            duration,
         )
-        place.matchesContext -> getString(
-            R.string.recommendation_voice_context,
+        else -> getString(
+            R.string.recommendation_voice_nearby,
             name,
-            getString(
-                if (place.category == PlaceRequest.LODGING) {
-                    R.string.recommendation_voice_lodging
-                } else {
-                    place.place.tour?.type?.label ?: place.category.label
-                },
-            ),
-            duration,
+            voiceDuration(place.road.seconds),
         )
-        else -> getString(R.string.recommendation_voice_nearby, name, duration)
     }
 }
 
-private fun Context.voiceDuration(seconds: Int): String = if (seconds < 60) {
+internal fun Context.voiceDuration(seconds: Int): String = if (seconds < 60) {
     val count = seconds.coerceAtLeast(1)
     resources.getQuantityString(R.plurals.recommendation_voice_seconds, count, count)
 } else {

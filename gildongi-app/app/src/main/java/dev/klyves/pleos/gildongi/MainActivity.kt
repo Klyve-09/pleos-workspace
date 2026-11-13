@@ -46,8 +46,7 @@ import dev.klyves.pleos.gildongi.data.journey.FileRecentJourneyStore
 import dev.klyves.pleos.gildongi.input.command.RecommendationStart
 import dev.klyves.pleos.gildongi.input.gleo.JourneyGleoAction
 import dev.klyves.pleos.gildongi.output.policy.VehiclePresentation
-import dev.klyves.pleos.gildongi.output.presentation.body
-import dev.klyves.pleos.gildongi.output.presentation.title
+import dev.klyves.pleos.gildongi.output.presentation.speech
 import dev.klyves.pleos.gildongi.output.recommendation.RecommendationMemory
 import dev.klyves.pleos.gildongi.output.speech.GildongiRecommendationSpeechController
 import dev.klyves.pleos.gildongi.ui.GildongiApp
@@ -85,7 +84,7 @@ class MainActivity : ComponentActivity() {
             speak = { output, current ->
                 output.proposal?.kind?.let { kind ->
                     services.speakRecommendation(
-                        getString(kind.title) + ". " + getString(kind.body),
+                        getString(kind.speech),
                         false,
                         current,
                     )

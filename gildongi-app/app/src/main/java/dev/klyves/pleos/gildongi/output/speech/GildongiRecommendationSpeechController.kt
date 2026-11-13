@@ -35,27 +35,11 @@ internal class GildongiRecommendationSpeechController(
     fun readRecommendation(entry: RecommendationCardEntry) {
         if (!canReadWithNavigation()) return
         val text = when (val card = entry.card) {
-            is RecommendationCard.Place -> {
-                val detour = card.place.detour
-                val facts = detour ?: card.place.road
-                context.getString(
-                    if (detour ==
-                        null
-                    ) {
-                        R.string.recommendation_speak_road
-                    } else {
-                        R.string.recommendation_speak_detour
-                    },
-                    card.place.place.name,
-                    facts.meters,
-                    facts.seconds,
-                )
-            }
+            is RecommendationCard.Place -> context.placeVoiceText(card.place)
             is RecommendationCard.Summary -> context.getString(
                 R.string.recommendation_speak_summary,
                 card.destination,
-                card.remainingMeters,
-                card.remainingSeconds,
+                context.voiceDuration(card.remainingSeconds),
             )
             is RecommendationCard.Checklist -> return
         }

@@ -54,4 +54,27 @@
     <string name="vehicle_advice_overnight_stay_body">Your trip includes an overnight stay and arrival is close. Check lodging near your current location.</string>
     <string name="vehicle_advice_group_break_title">Find a place to take a break together</string>
     <string name="vehicle_advice_group_break_body">You are travelling with company. Consider a café break together before the next activity.</string>
+
+    <string name="vehicle_advice_brake_inspection_speech">Check the brake fluid warning and seek inspection help.</string>
+    <string name="vehicle_advice_oil_inspection_speech">Check the engine oil warning and arrange an inspection.</string>
+    <string name="vehicle_advice_close_doors_speech">Check and close the open doors before leaving.</string>
+    <string name="vehicle_advice_washer_before_wiping_speech">Washer fluid is low. Prepare a refill and check visibility.</string>
+    <string name="vehicle_advice_washer_before_travel_speech">Prepare a washer fluid refill before continuing.</string>
+    <string name="vehicle_advice_washer_before_commute_speech">Prepare a washer fluid refill before resuming your commute.</string>
+    <string name="vehicle_advice_energy_route_shortfall_speech">Range is shorter than the remaining route. Check charging or refuelling.</string>
+    <string name="vehicle_advice_energy_before_detour_speech">Check charging or refuelling before adding a detour.</string>
+    <string name="vehicle_advice_energy_before_commute_speech">Check charging or refuelling before another commute stop.</string>
+    <string name="vehicle_advice_energy_before_travel_speech">Check charging or refuelling before continuing.</string>
+    <string name="vehicle_advice_rest_after_arrival_speech">Arrival is close. Take a short break when you arrive.</string>
+    <string name="vehicle_advice_rest_before_continuing_speech">You have been driving for a while. Consider a short break.</string>
+    <string name="vehicle_advice_plan_long_trip_break_speech">The remaining route is long. Check a rest stop before leaving.</string>
+    <string name="vehicle_advice_night_rest_speech">Consider nearby lodging before more night driving.</string>
+    <string name="vehicle_advice_close_windows_speech">The wipers are operating. Check the open windows.</string>
+    <string name="vehicle_advice_cool_cabin_speech">The cabin is warm. Check cooling before leaving.</string>
+    <string name="vehicle_advice_warm_cabin_speech">The cabin is cold. Check heating before leaving.</string>
+    <string name="vehicle_advice_indoor_break_speech">Consider a short café break before outdoor activities.</string>
+    <string name="vehicle_advice_commute_destination_speech">The destination or remaining time is unavailable. Check map guidance.</string>
+    <string name="vehicle_advice_arrival_parking_speech">Check parking near your destination before arrival.</string>
+    <string name="vehicle_advice_overnight_stay_speech">Consider lodging nearby.</string>
+    <string name="vehicle_advice_group_break_speech">Find a café for a break together before the next activity?</string>
 </resources>

@@ -65,3 +65,39 @@ internal val VehicleAdviceKind.body: Int
         VehicleAdviceKind.OVERNIGHT_STAY -> R.string.vehicle_advice_overnight_stay_body
         VehicleAdviceKind.GROUP_BREAK -> R.string.vehicle_advice_group_break_body
     }
+
+@get:StringRes
+internal val VehicleAdviceKind.speech: Int
+    get() = when (this) {
+        VehicleAdviceKind.BRAKE_INSPECTION -> R.string.vehicle_advice_brake_inspection_speech
+        VehicleAdviceKind.OIL_INSPECTION -> R.string.vehicle_advice_oil_inspection_speech
+        VehicleAdviceKind.CLOSE_DOORS -> R.string.vehicle_advice_close_doors_speech
+        VehicleAdviceKind.WASHER_BEFORE_WIPING ->
+            R.string.vehicle_advice_washer_before_wiping_speech
+        VehicleAdviceKind.WASHER_BEFORE_TRAVEL ->
+            R.string.vehicle_advice_washer_before_travel_speech
+        VehicleAdviceKind.WASHER_BEFORE_COMMUTE ->
+            R.string.vehicle_advice_washer_before_commute_speech
+        VehicleAdviceKind.ENERGY_ROUTE_SHORTFALL ->
+            R.string.vehicle_advice_energy_route_shortfall_speech
+        VehicleAdviceKind.ENERGY_BEFORE_DETOUR ->
+            R.string.vehicle_advice_energy_before_detour_speech
+        VehicleAdviceKind.ENERGY_BEFORE_COMMUTE ->
+            R.string.vehicle_advice_energy_before_commute_speech
+        VehicleAdviceKind.ENERGY_BEFORE_TRAVEL ->
+            R.string.vehicle_advice_energy_before_travel_speech
+        VehicleAdviceKind.REST_AFTER_ARRIVAL -> R.string.vehicle_advice_rest_after_arrival_speech
+        VehicleAdviceKind.REST_BEFORE_CONTINUING ->
+            R.string.vehicle_advice_rest_before_continuing_speech
+        VehicleAdviceKind.PLAN_LONG_TRIP_BREAK ->
+            R.string.vehicle_advice_plan_long_trip_break_speech
+        VehicleAdviceKind.NIGHT_REST -> R.string.vehicle_advice_night_rest_speech
+        VehicleAdviceKind.CLOSE_WINDOWS -> R.string.vehicle_advice_close_windows_speech
+        VehicleAdviceKind.COOL_CABIN -> R.string.vehicle_advice_cool_cabin_speech
+        VehicleAdviceKind.WARM_CABIN -> R.string.vehicle_advice_warm_cabin_speech
+        VehicleAdviceKind.INDOOR_BREAK -> R.string.vehicle_advice_indoor_break_speech
+        VehicleAdviceKind.COMMUTE_DESTINATION -> R.string.vehicle_advice_commute_destination_speech
+        VehicleAdviceKind.ARRIVAL_PARKING -> R.string.vehicle_advice_arrival_parking_speech
+        VehicleAdviceKind.OVERNIGHT_STAY -> R.string.vehicle_advice_overnight_stay_speech
+        VehicleAdviceKind.GROUP_BREAK -> R.string.vehicle_advice_group_break_speech
+    }

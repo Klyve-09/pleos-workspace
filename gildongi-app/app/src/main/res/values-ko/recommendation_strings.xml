@@ -55,16 +55,12 @@
     <string name="recommendation_summary_source">경로 · Kakao / 주행 가능 거리 · 차량</string>
     <string name="recommendation_remaining">남은 경로 %1$,d m · %2$,d초</string>
     <string name="recommendation_range">주행 가능 거리 %1$.1f km</string>
-    <string name="recommendation_speak_road">%1$s까지 자동차로 약 %2$d미터, %3$d초 걸려요.</string>
-    <string name="recommendation_speak_detour">%1$s에 들르면 약 %2$d미터, %3$d초가 더 걸려요.</string>
-    <string name="recommendation_speak_summary">%1$s까지 %2$d미터 남았고, 약 %3$d초 걸려요.</string>
-    <string name="recommendation_voice_context">%1$s 추천해요. 지금 이동에 맞는 %2$s이고 차로 약 %3$s 걸려요.</string>
-    <string name="recommendation_voice_lodging">숙박 시설</string>
-    <string name="recommendation_voice_nearby">%1$s 추천해요. 차로 약 %2$s 거리라 가까워요.</string>
-    <string name="recommendation_voice_today">%1$s 추천해요. 오늘 열리고 차로 약 %2$s 걸려요.</string>
-    <string name="recommendation_voice_upcoming">%1$s 추천해요. %2$s 뒤에 시작하는 가까운 행사로, 차로 약 %3$s 걸려요.</string>
-    <string name="recommendation_voice_detour">%1$s 추천해요. 가는 길에 들러도 약 %2$s만 더 걸려요.</string>
-    <string name="recommendation_voice_no_extra_time">%1$s 추천해요. 가는 길에 들러도 예상 주행 시간이 거의 늘지 않아요.</string>
+    <string name="recommendation_speak_summary">%1$s까지 약 %2$s 남았어요.</string>
+    <string name="recommendation_voice_nearby">%1$s 추천해요. 차로 약 %2$s 걸려요.</string>
+    <string name="recommendation_voice_today">오늘 열리는 %1$s 추천해요.</string>
+    <string name="recommendation_voice_upcoming">%2$s 뒤 시작하는 %1$s 추천해요.</string>
+    <string name="recommendation_voice_detour">%1$s 추천해요. 들르면 약 %2$s 더 걸려요.</string>
+    <string name="recommendation_voice_no_extra_time">%1$s 추천해요. 예상 추가 시간은 거의 없어요.</string>
     <plurals name="recommendation_voice_seconds">
         <item quantity="other">%d초</item>
     </plurals>

@@ -22,9 +22,13 @@ import androidx.compose.ui.unit.Density
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import dev.klyves.pleos.gildongi.agent.contract.VehicleAdviceKind
 import dev.klyves.pleos.gildongi.data.journey.FileRecentJourneyStore
 import dev.klyves.pleos.gildongi.input.gleo.JourneyGleoAction
 import dev.klyves.pleos.gildongi.output.policy.VehiclePresentation
+import dev.klyves.pleos.gildongi.output.presentation.body
+import dev.klyves.pleos.gildongi.output.presentation.speech
+import dev.klyves.pleos.gildongi.output.presentation.title
 import dev.klyves.pleos.gildongi.output.status.GildongiServiceState
 import dev.klyves.pleos.gildongi.ui.home.HomeScreen
 import dev.klyves.pleos.gildongi.ui.home.HomeUiState
@@ -46,6 +50,27 @@ class SpeechCaptionIntegrationTest {
     @get:Rule val compose = createEmptyComposeRule()
     private val instrumentation get() = InstrumentationRegistry.getInstrumentation()
     private val context get() = instrumentation.targetContext
+
+    // 실제 Home의 차량 제안 읽기가 화면 제목·본문 대신 음성 요약을 SDK로 전달해 완료하는지 확인한다.
+    @Test
+    fun vehicleAdviceReadsItsBriefSpeechInsteadOfTheScreenBody() = withJourney(
+        "서울역 근처로 함께 여행 중",
+    ) { scenario ->
+        var kind: VehicleAdviceKind? = null
+        compose.waitUntil(15_000) {
+            scenario.onActivity { kind = it.vehicleRecommendationOutput.value.proposal?.kind }
+            kind != null
+        }
+        val advice = requireNotNull(kind)
+        compose.onNodeWithTag("vehicle-agent-read").performClick()
+        val text = waitForCaption(scenario)
+        assertTrue(text == context.getString(advice.speech))
+        assertTrue(
+            text.length < (context.getString(advice.title) + context.getString(advice.body)).length,
+        )
+        waitForPhase(scenario, PlaybackPhase.COMPLETE)
+        assertCleared(scenario)
+    }
 
     @Test
     fun actualSpeechCaptionClearsOnCompletionStopAndBackground() = withJourney { scenario ->
@@ -164,14 +189,17 @@ class SpeechCaptionIntegrationTest {
         compose.onNodeWithTag("demo-speech-caption").assertDoesNotExist()
     }
 
-    private fun withJourney(check: (ActivityScenario<MainActivity>) -> Unit) {
+    private fun withJourney(
+        situationText: String = "서울역 근처로 여행 중",
+        check: (ActivityScenario<MainActivity>) -> Unit,
+    ) {
         val recentFile = context.filesDir.resolve(FileRecentJourneyStore.FILE_NAME)
         val backup = recentFile.takeIf { it.exists() }?.readBytes()
         try {
             val intent = Intent(context.packageName + "." + JourneyGleoAction.FUNCTION)
                 .setPackage(context.packageName)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                .putExtra("situationText", "서울역 근처로 여행 중")
+                .putExtra("situationText", situationText)
             ActivityScenario.launch<MainActivity>(intent).use { scenario ->
                 compose.waitUntil(10_000) {
                     var parked = false
