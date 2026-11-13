@@ -39,7 +39,8 @@ import kotlin.Unit;
 public final class KakaoNavigator implements AutoCloseable {
     public interface Listener { void onState(NavigationState state); }
     public interface MarkerListener { void onMarkerSelected(String id, int mapGeneration); }
-    private static final float DEFAULT_FOLLOW_ZOOM = 3f;
+    // Kakao zoom values are inverse scale: halving 3f zooms in by one step.
+    private static final float DEFAULT_FOLLOW_ZOOM = 1.5f;
     private static boolean installed;
     private static String authenticatedKey = "";
     private final Context context;
@@ -63,6 +64,8 @@ public final class KakaoNavigator implements AutoCloseable {
     private KNMapView map;
     private KNGuidance guidance;
     private KNRoute route;
+    private KNRoute renderedRoute;
+    private KNMapView renderedRouteMap;
     private GuideSession guideSession;
     private KNSoundPlayerDelegate soundObserver;
     private boolean guidanceAudioPlaying;
@@ -179,6 +182,8 @@ public final class KakaoNavigator implements AutoCloseable {
         mapMarkers.detach();
         ++mapRequest;
         map = view;
+        renderedRouteMap = null;
+        renderedRoute = null;
         this.night = night;
         mapReady = false;
         mapBinding = false;
@@ -192,6 +197,8 @@ public final class KakaoNavigator implements AutoCloseable {
         mapMarkers.detach();
         ++mapRequest;
         map = null;
+        renderedRouteMap = null;
+        renderedRoute = null;
         mapReady = false;
         mapBinding = false;
         cancelPendingRoute();
@@ -214,7 +221,7 @@ public final class KakaoNavigator implements AutoCloseable {
                             mapMarkers.attach(view, request);
                             renderMarkers();
                             setGesturesEnabled(gestures);
-                            if (route != null) view.setRoute(route);
+                            renderRoute();
                             drawFix();
                             publish();
                         });
@@ -247,6 +254,16 @@ public final class KakaoNavigator implements AutoCloseable {
             float tilt = guidanceStarted ? guidanceTilt : 0f;
             map.moveCamera(new KNMapCameraUpdate().targetTo(point).zoomTo(zoom).tiltTo(tilt), false, false);
         }
+    }
+
+    private void renderRoute() {
+        if (!mapReady || map == null) return;
+        if (renderedRouteMap == map && renderedRoute == route) return;
+        // A new route must not inherit the previous route's passed-section clipping state.
+        map.removeRoutesAll();
+        if (route != null) map.setRoute(route);
+        renderedRouteMap = map;
+        renderedRoute = route;
     }
 
     /** A confirmed destination is required; no default or inferred route is ever started. */
@@ -472,6 +489,8 @@ public final class KakaoNavigator implements AutoCloseable {
                 map.moveCamera(new KNMapCameraUpdate().tiltTo(0f), false, false);
             }
         }
+        renderedRoute = null;
+        renderedRouteMap = null;
         destination = null;
         route = null;
         progress = null;
@@ -550,7 +569,7 @@ public final class KakaoNavigator implements AutoCloseable {
                 seconds = route.getTotalTime();
                 following = true;
                 drawFix();
-                map.setRoute(route);
+                renderRoute();
                 publish();
             });
         }
@@ -578,7 +597,7 @@ public final class KakaoNavigator implements AutoCloseable {
                 direction = directionNames = road = "";
                 meters = newRoute == null ? -1 : newRoute.getTotalDist();
                 seconds = newRoute == null ? -1 : newRoute.getTotalTime();
-                if (mapReady && map != null && route != null) map.setRoute(route);
+                renderRoute();
             });
         }
         @Override public void guidanceGuideEnded(KNGuidance value) {
@@ -594,7 +613,7 @@ public final class KakaoNavigator implements AutoCloseable {
                     if (routeUpdatedAt == 0) markRouteUpdated();
                     else if (route != routes.get(0)) progress = null;
                     route = routes.get(0);
-                    if (mapReady && map != null) map.setRoute(route);
+                    renderRoute();
                 }
             });
         }

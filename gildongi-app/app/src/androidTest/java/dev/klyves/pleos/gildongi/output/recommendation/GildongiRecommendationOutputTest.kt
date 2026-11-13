@@ -17,10 +17,13 @@ import dev.klyves.pleos.gildongi.agent.contract.VerifiedPlace
 import dev.klyves.pleos.gildongi.agent.travel.GildongiTravelPolicy
 import dev.klyves.pleos.gildongi.context.journey.JourneyContext
 import dev.klyves.pleos.gildongi.context.journey.JourneyEntryPhase
+import dev.klyves.pleos.gildongi.context.model.TripDestination
 import dev.klyves.pleos.gildongi.context.model.TripFix
 import dev.klyves.pleos.gildongi.context.model.TripJourney
 import dev.klyves.pleos.gildongi.context.model.TripLocation
 import dev.klyves.pleos.gildongi.context.model.TripMotion
+import dev.klyves.pleos.gildongi.context.model.TripNavigation
+import dev.klyves.pleos.gildongi.context.model.TripRouteProgress
 import dev.klyves.pleos.gildongi.context.model.TripSignal
 import dev.klyves.pleos.gildongi.context.model.TripSnapshot
 import dev.klyves.pleos.gildongi.context.model.TripTime
@@ -50,6 +53,36 @@ import org.junit.runner.RunWith
 // 여정·정차 여부·시계·추천 결과·지도 포트를 직접 주입하며 SDK 수집·Runner·화면·TTS 연결은 검증하지 않는다.
 @RunWith(AndroidJUnit4::class)
 class GildongiRecommendationOutputTest {
+    // 검증: ETA 갱신 공백만으로 검증된 카드를 지우지 않으며, 목적지 변경·안내 종료는 무효화한다.
+    @Test
+    fun commuteCardSurvivesAnEtaGapButNotAChangedOrStoppedDestination() = withFixture { fixture ->
+        val goal = TripDestination("confirmed", 37.1, 127.1)
+        fixture.trip = fixture.trip.copy(
+            navigation = TripNavigation(
+                status = SignalStatus.AVAILABLE,
+                routeRevision = 1,
+                destination = goal,
+                guiding = true,
+                progress = TripRouteProgress(1, 1_000, 300, 10_000, 10_000),
+            ),
+        )
+        val entry = fixture.addPlace(destination = PlacePoint(goal.latitude, goal.longitude))
+        fixture.trip = fixture.trip.copy(navigation = fixture.trip.navigation.copy(progress = null))
+        fixture.output.onTripUpdated(fixture.trip)
+        assertEquals(entry.id, fixture.output.state.value.current?.id)
+        fixture.trip = fixture.trip.copy(
+            navigation = fixture.trip.navigation.copy(destination = goal.copy(latitude = 37.2)),
+        )
+        fixture.output.onTripUpdated(fixture.trip)
+        assertNull(fixture.output.state.value.current)
+        fixture.trip =
+            fixture.trip.copy(navigation = fixture.trip.navigation.copy(destination = goal))
+        fixture.addPlace(destination = PlacePoint(goal.latitude, goal.longitude))
+        fixture.trip = fixture.trip.copy(navigation = fixture.trip.navigation.copy(guiding = false))
+        fixture.output.onTripUpdated(fixture.trip)
+        assertNull(fixture.output.state.value.current)
+    }
+
     // 검증: 다섯 장소 중 첫 카드·핀만 제거되고 남은 네 카드와 핀의 장소 ID·카드 번호가 일치한다.
     // 현재 카드 저장 시 같은 장소가 저장 메모리에 들어가고 저장 표시가 갱신된다.
     @Test
@@ -232,7 +265,10 @@ class GildongiRecommendationOutputTest {
         )
 
         // 범위: 장소 조회·경로 검증·모델 선택 없이 이미 검증된 장소 결과를 만들어 출력에 전달한다.
-        fun addPlace(placeId: String? = null): RecommendationCardEntry {
+        fun addPlace(
+            placeId: String? = null,
+            destination: PlacePoint? = null,
+        ): RecommendationCardEntry {
             val id = memory.nextId()
             val identity = placeId ?: "fixture:$id"
             val origin = PlacePoint(37.0, 127.0)
@@ -256,7 +292,7 @@ class GildongiRecommendationOutputTest {
                 GildongiAgentResult(
                     input,
                     "fixture",
-                    GildongiPreparedRecommendation(origin, null, GildongiTravelPolicy),
+                    GildongiPreparedRecommendation(origin, destination, GildongiTravelPolicy),
                     RecommendationResult(
                         RecommendationStatus.SELECTED,
                         VerifiedPlace(place, RoadEstimate(500, 60), null, PlaceRequest.CAFE),

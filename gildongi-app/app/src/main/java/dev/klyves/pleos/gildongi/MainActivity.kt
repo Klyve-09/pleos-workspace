@@ -57,6 +57,7 @@ import dev.klyves.pleos.gildongi.ui.composition.LocalGildongiPlaceContent
 import dev.klyves.pleos.gildongi.ui.composition.LocalGildongiRecommendations
 import dev.klyves.pleos.gildongi.ui.composition.LocalGildongiVehicleRecommendations
 import dev.klyves.pleos.gildongi.ui.composition.LocalNavigationPermission
+import dev.klyves.pleos.gildongi.ui.contract.GildongiRecommendationUi
 import dev.klyves.pleos.gildongi.ui.theme.GildongiTheme
 import dev.klyves.pleos.location.PleosLocationClient
 import dev.klyves.pleos.vehicle.VehicleMonitor
@@ -69,6 +70,7 @@ class MainActivity : ComponentActivity() {
     private lateinit var trip: GildongiTripContext
     internal val tripState get() = trip.state
     internal val recommendationOutput get() = recommendations.state
+    internal val recommendationUi: GildongiRecommendationUi get() = recommendations
     internal val serviceState get() = services.state
     internal val vehicleRecommendationOutput get() = vehicleRecommendations.state
     private val vehicleRecommendations by lazy {

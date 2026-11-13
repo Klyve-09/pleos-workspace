@@ -68,14 +68,49 @@ def load_samples(scenario):
     return samples
 
 
-def describe(scenario, samples):
+def playback_schedule(scenario, samples, *, recording=False, start=0, duration=None):
+    end = min(scenario["duration_seconds"], start + (duration or scenario["duration_seconds"]))
+    excerpts = scenario["recording_excerpts"] if recording else [(start, end)]
+    selected = [sample for first, last in excerpts for sample in samples[first:last]]
+    selected.append(samples[excerpts[-1][1]])
+    return excerpts, list(enumerate(selected))
+
+
+def feed_request_offsets(schedule, interval):
+    """Wait for fresh parked inputs after every cut; space requests by recording wall time."""
+    previous = None
+    parked_since = None
+    requested_at = None
+    offsets = set()
+    for offset, sample in schedule:
+        if not sample.feed:
+            parked_since = None
+        elif previous is None or not previous.feed or sample.elapsed != previous.elapsed + 1:
+            parked_since = offset
+        if (parked_since is not None and offset >= parked_since + 5 and
+                (requested_at is None or offset - requested_at >= interval)):
+            offsets.add(offset)
+            requested_at = offset
+        previous = sample
+    return offsets
+
+
+def describe(scenario, samples, interval=60):
     distance = sum(distance_m((a.fix.longitude, a.fix.latitude), (b.fix.longitude, b.fix.latitude))
                    for a, b in zip(samples, samples[1:]))
+    _, schedule = playback_schedule(scenario, samples, recording=True)
+    requests = feed_request_offsets(schedule, interval)
     return {"name": scenario["name"], "samples": len(samples), "duration_seconds": samples[-1].elapsed,
             "distance_km": round(distance / 1000, 3), "max_speed_kph": max(s.speed for s in samples),
             "feed_windows": [{"id": p["id"], "start_seconds": p["start_seconds"],
                               "end_seconds": p["end_seconds"], "gear": p["gear"]}
                              for p in scenario["phases"] if p["feed_window"]],
+            "recording": {"duration_seconds": schedule[-1][0], "feed_interval_seconds": interval,
+                          "requests": [{"recording_seconds": offset, "elapsed_s": sample.elapsed,
+                                        "phase": sample.phase}
+                                       for offset, sample in schedule if offset in requests],
+                          "max_request_gap_seconds": max(
+                              (b - a for a, b in zip(sorted(requests), sorted(requests)[1:])), default=0)},
             "checks": "1 Hz GPX/CSV timestamps, displacement/speed, gear and feed windows agree"}
 
 
@@ -234,19 +269,14 @@ class DemoReplay(route_replay.Replay):
                 if not args.no_wait:
                     self.wait_for_enter("P/0·GPS 유지 중. 차량/위치 권한과 서울역 안내를 준비한 뒤 Enter로 1X 재생합니다.")
                 started = time.monotonic()
-                end = min(3000, args.start_seconds + (args.duration or 3000))
-                excerpts = self.scenario["recording_excerpts"] if args.recording else [(args.start_seconds, end)]
-                schedule = []
-                wall_offset = 0
-                for start, finish in excerpts:
-                    for index in range(start, finish):
-                        schedule.append((wall_offset, self.samples[index]))
-                        wall_offset += 1
-                schedule.append((wall_offset, self.samples[excerpts[-1][1]]))
+                excerpts, schedule = playback_schedule(
+                    self.scenario, self.samples, recording=args.recording,
+                    start=args.start_seconds, duration=args.duration)
+                request_offsets = feed_request_offsets(schedule, args.feed_interval)
                 result["excerpts"] = excerpts
-                result["playback_seconds"] = wall_offset
+                result["playback_seconds"] = schedule[-1][0]
+                result["feed_interval_seconds"] = args.feed_interval
                 previous_phase = None
-                requested_at = {}
                 previous_elapsed = None
                 for offset, sample in schedule:
                     target = started + offset
@@ -269,13 +299,11 @@ class DemoReplay(route_replay.Replay):
                                 print(f"  {context}: {phase[context]}", flush=True)
                         result["phases"].append({"id": sample.phase, "elapsed_s": sample.elapsed})
                         previous_phase = sample.phase
-                    if args.request_feeds and sample.feed and (
-                        sample.elapsed >= max(args.start_seconds, phase["start_seconds"]) + 5
-                    ) and sample.elapsed - requested_at.get(sample.phase, -args.feed_interval) >= args.feed_interval:
+                    if args.request_feeds and offset in request_offsets:
                         # This is a host test request, not an app event-triggered recommendation or a voice test.
                         self.app_action(user, "RECOMMEND_CURRENT_JOURNEY")
-                        requested_at[sample.phase] = sample.elapsed
-                        result["feed_requests"].append({"phase": sample.phase, "elapsed_s": sample.elapsed})
+                        result["feed_requests"].append({"phase": sample.phase, "elapsed_s": sample.elapsed,
+                                                        "recording_seconds": offset})
                         print("  정차 중 장소 추천 Intent 요청 (결과·보류는 앱에서 확인)", flush=True)
                 # Let the publisher apply the final sample before optional arrival review and cleanup.
                 self.stop.wait(0.7)
@@ -358,8 +386,8 @@ def main():
     parser.add_argument("--inspect", action="store_true", help="Validate GPX/CSV without changing an emulator")
     parser.add_argument("--context", choices=("travel", "commute"), help="Send a debug context Intent; restore recent journey on exit")
     parser.add_argument("--request-feeds", action="store_true", help="Request places repeatedly in parked feed windows (first after 5 seconds)")
-    parser.add_argument("--feed-interval", type=int, default=45, help="Seconds between parked place requests (minimum 30, default 45)")
-    parser.add_argument("--recording", action="store_true", help="Play five 1X excerpts from this route in six minutes; skip the intervening driving")
+    parser.add_argument("--feed-interval", type=int, default=60, help="Real seconds between parked place requests (minimum 30, default 60)")
+    parser.add_argument("--recording", action="store_true", help="Play six one-minute 1X excerpts, each starting with at least 45 seconds parked")
     parser.add_argument("--prepare", action="store_true", help="Hold the selected GPS position with P/0, without advancing time")
     parser.add_argument("--start-seconds", type=int, default=0, help="Start a 1X excerpt at this fixture second")
     parser.add_argument("--duration", type=int, help="Limit playback/prepare to this many real seconds")
@@ -389,7 +417,7 @@ def main():
     scenario = read_scenario()
     samples = load_samples(scenario)
     if args.inspect:
-        print(json.dumps(describe(scenario, samples), ensure_ascii=False, indent=2))
+        print(json.dumps(describe(scenario, samples, args.feed_interval), ensure_ascii=False, indent=2))
         return 0
     replay = DemoReplay(args, scenario, samples)
     signal.signal(signal.SIGTERM, lambda *_: replay.stop.set())

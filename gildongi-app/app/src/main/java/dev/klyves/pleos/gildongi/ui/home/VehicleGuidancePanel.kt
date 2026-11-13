@@ -48,33 +48,13 @@ internal fun VehicleGuidancePanel(modifier: Modifier = Modifier, expanded: Boole
             Modifier.padding(PleosSpacing.paragraph),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(PleosSpacing.paragraph),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Text(
-                    stringResource(proposal?.kind?.title ?: R.string.vehicle_agent_title),
-                    style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.semantics { heading() }.testTag(
-                        if (proposal == null) "vehicle-agent-heading" else "vehicle-agent-action",
-                    ),
-                )
-                PleosButton(
-                    text = stringResource(
-                        if (output.phase ==
-                            VehicleAdvicePhase.IDLE
-                        ) {
-                            R.string.vehicle_agent_request
-                        } else {
-                            R.string.vehicle_agent_refresh
-                        },
-                    ),
-                    onClick = { owner?.request() },
-                    size = PleosControlSize.Small,
-                    enabled = owner != null,
-                    modifier = Modifier.testTag("vehicle-agent-request"),
-                )
-            }
+            Text(
+                stringResource(proposal?.kind?.title ?: R.string.vehicle_agent_title),
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.semantics { heading() }.testTag(
+                    if (proposal == null) "vehicle-agent-heading" else "vehicle-agent-action",
+                ),
+            )
             if (proposal != null) {
                 Column(
                     Modifier.then(
@@ -139,7 +119,6 @@ internal fun VehicleGuidancePanel(modifier: Modifier = Modifier, expanded: Boole
                             VehicleAdvicePhase.NEEDS_CONTEXT -> R.string.vehicle_agent_context
                             VehicleAdvicePhase.UNAVAILABLE -> R.string.vehicle_agent_unavailable
                             VehicleAdvicePhase.NO_PROPOSAL -> R.string.vehicle_agent_no_proposal
-                            VehicleAdvicePhase.CHANGED -> R.string.vehicle_agent_changed
                             else -> R.string.vehicle_agent_intro
                         },
                     ),

@@ -10,22 +10,26 @@
   "recording_excerpts": [
     [
       0,
-      85
+      60
     ],
     [
-      470,
-      500
+      480,
+      540
     ],
     [
-      1635,
-      1740
+      1905,
+      1965
     ],
     [
-      2505,
-      2600
+      2250,
+      2310
     ],
     [
-      2955,
+      2595,
+      2655
+    ],
+    [
+      2940,
       3000
     ]
   ],
@@ -37,18 +41,18 @@
     {
       "id": "departure",
       "start_seconds": 0,
-      "end_seconds": 60,
+      "end_seconds": 45,
       "gear": "Park",
       "distance_fraction": 0,
       "label": "출발 전 · 피드 확인",
       "feed_window": true,
-      "travel": "차량 추천 확인 → 함께 쉬어 갈 카페 제안. 추천 받기 → 현재 위치 주변 여행 후보.",
-      "commute": "안내 전 차량 추천 확인 → 목적지 확인 요청. 서울역 안내 후 추천 받기 → 목적지 주변 주차장·편의점."
+      "travel": "차량 제안 자동 표시 → 함께 쉬어 갈 카페. Gleo/재생기 요청 → 현재 위치 주변 여행 후보.",
+      "commute": "안내 전 차량 제안 자동 표시 → 안내 정보 확인. 서울역 안내 후 Gleo/재생기 요청 → 목적지 주변 주차장·편의점."
     },
     {
       "id": "depart_wait",
-      "start_seconds": 60,
-      "end_seconds": 75,
+      "start_seconds": 45,
+      "end_seconds": 50,
       "gear": "Drive",
       "distance_fraction": 0,
       "label": "출발 대기 · D/0",
@@ -56,7 +60,7 @@
     },
     {
       "id": "urban_drive",
-      "start_seconds": 75,
+      "start_seconds": 50,
       "end_seconds": 480,
       "gear": "Drive",
       "distance_fraction": 0.18,
@@ -64,8 +68,19 @@
       "feed_window": false
     },
     {
-      "id": "traffic_queue_1",
+      "id": "urban_stop",
       "start_seconds": 480,
+      "end_seconds": 525,
+      "gear": "Park",
+      "distance_fraction": 0,
+      "label": "시내 별도 정차 45초 · 피드 확인",
+      "feed_window": true,
+      "travel": "현재 위치 주변 여행 후보를 요청. 카페 직접 요청은 별도로 선택.",
+      "commute": "서울역 안내·유효 ETA를 유지한 상태에서 목적지 주변 주차장·편의점 요청."
+    },
+    {
+      "id": "traffic_queue_1",
+      "start_seconds": 525,
       "end_seconds": 540,
       "gear": "Drive",
       "distance_fraction": 0,
@@ -89,7 +104,7 @@
       "distance_fraction": 0,
       "label": "커피 휴식 5분 · 피드 확인",
       "feed_window": true,
-      "travel": "차량 추천 확인 → 동행과 쉬어 갈 카페 제안. 카페 찾기 / 추천 받기로 현재 위치 주변 후보 확인.",
+      "travel": "차량 제안 자동 표시 → 동행과 쉬어 갈 카페. 카페 찾기 선택 또는 Gleo/재생기 요청으로 현재 위치 주변 후보 확인.",
       "commute": "서울역 안내·유효 ETA 확인 → 추천 받기로 목적지 주변 주차장·편의점 확인. 출근 맥락과 여행 맥락의 조회 범위 비교."
     },
     {
@@ -111,12 +126,23 @@
       "feed_window": false
     },
     {
-      "id": "traffic_queue_2",
+      "id": "seoul_stop",
       "start_seconds": 2250,
+      "end_seconds": 2295,
+      "gear": "Park",
+      "distance_fraction": 0,
+      "label": "서울 진입 전 별도 정차 45초 · 피드 확인",
+      "feed_window": true,
+      "travel": "현재 위치 주변 관광·행사 후보를 요청하고 출처·자동차 접근 확인.",
+      "commute": "같은 서울역 목적지 주변 주차장·편의점 후보와 우회 수치 확인."
+    },
+    {
+      "id": "traffic_queue_2",
+      "start_seconds": 2295,
       "end_seconds": 2340,
       "gear": "Drive",
       "distance_fraction": 0,
-      "label": "차량 정체 가정 90초 · D/0 · 추천 제한",
+      "label": "차량 정체 가정 45초 · D/0 · 추천 제한",
       "feed_window": false
     },
     {
@@ -142,7 +168,7 @@
     {
       "id": "last_mile",
       "start_seconds": 2640,
-      "end_seconds": 2970,
+      "end_seconds": 2940,
       "gear": "Drive",
       "distance_fraction": 0.04,
       "label": "서울역 주변 서행",
@@ -150,7 +176,7 @@
     },
     {
       "id": "arrival",
-      "start_seconds": 2970,
+      "start_seconds": 2940,
       "end_seconds": 3000,
       "gear": "Park",
       "distance_fraction": 0,

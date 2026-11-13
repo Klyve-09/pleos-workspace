@@ -93,9 +93,13 @@ internal class RecommendationEngine(
                     places.route(
                         GildongiRouteQuery(origin, it, validation = policy.routeValidation),
                     )
-                        ?: return@withTimeoutOrNull false
+                        ?: run {
+                            Timber.tag("GildongiRecommendation").i("directRoute=unavailable")
+                            return@withTimeoutOrNull false
+                        }
                 }
-                for ((place, category) in nearby) {
+                for ((index, candidate) in nearby.withIndex()) {
+                    val (place, category) = candidate
                     val road = places.route(
                         GildongiRouteQuery(
                             origin,
@@ -109,7 +113,15 @@ internal class RecommendationEngine(
                             },
                             policy.routeValidation,
                         ),
-                    ) ?: continue
+                    )
+                    if (road == null) {
+                        Timber.tag("GildongiRecommendation").i(
+                            "candidate=%d category=%s route=unavailable",
+                            index,
+                            category,
+                        )
+                        continue
+                    }
                     val detour = direct?.let {
                         RoadEstimate(
                             (road.meters - it.meters).coerceAtLeast(0),
@@ -117,6 +129,15 @@ internal class RecommendationEngine(
                         )
                     }
                     val allowed = policy.accepts(detour ?: road)
+                    Timber.tag("GildongiRecommendation").i(
+                        "candidate=%d category=%s meters=%d seconds=%d detour=%s allowed=%s",
+                        index,
+                        category,
+                        (detour ?: road).meters,
+                        (detour ?: road).seconds,
+                        detour != null,
+                        allowed,
+                    )
                     if (allowed) {
                         verified.add(
                             VerifiedPlace(place, road, detour, category, category in preferred),

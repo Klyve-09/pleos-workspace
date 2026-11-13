@@ -6,7 +6,6 @@ import android.view.KeyEvent
 import android.view.ViewGroup
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertCountEquals
-import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
@@ -15,13 +14,12 @@ import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.text.TextLayoutResult
-import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -56,7 +54,7 @@ class HomeScreenTest {
     private val titleInHeader = hasTestTag("journey-title") and
         hasAnyAncestor(hasTestTag("home-header"))
 
-    // 검증: 정차한 실제 Home에서 제목·상태 줄 순서, 글꼴, 지도/추천 4:6 및 차량/장소 3:7 배치와 추천 요청 표시를 확인한다.
+    // 검증: 정차한 실제 Home의 제목·상태·지도/추천 배치를 확인하고 제거한 새 추천 버튼이 없는지 검사한다.
     @Test
     fun parkedHomeEmphasizesRecommendationsWithTallerMap() = withActiveJourney {
         val title = compose.onNode(titleInHeader)
@@ -115,71 +113,84 @@ class HomeScreenTest {
         )
         assertEquals(recommendations.top.value, vehicle.top.value, 1f)
         assertEquals(recommendations.bottom.value, places.bottom.value, 1f)
-        compose.onNodeWithTag("recommendation-search-CONTEXTUAL")
-            .assertIsDisplayed().assertHeightIsAtLeast(100.dp)
+        compose.onNodeWithTag("recommendation-search-CONTEXTUAL").assertDoesNotExist()
+        compose.onNodeWithTag("recommendation-options").assertDoesNotExist()
         compose.onNodeWithTag("recommendation-search-CAFE").assertDoesNotExist()
         compose.onNodeWithTag("read-vehicle").assertDoesNotExist()
         capture("home-recommendation-layout-wide.png")
     }
 
-    // 검증: Compose 뷰를 628×855dp로 제한해 차량 제안→장소 추천→지도 순서와 스크롤 후 카페 선택 칩 접근을 확인한다.
+    // 검증: 긴 이동 상황도 한 줄 제목으로 표시하고 의미 텍스트·통합 여정 상태·더보기에는 원문을 유지한다.
     @Test
-    fun compactActiveJourneyStacksStatusAndKeepsRecommendationOptionsReachable() =
-        withActiveJourney { scenario ->
-            scenario.onActivity { activity ->
-                // 범위: 실제 공급자와 상태는 유지하고 뷰 크기만 제한한다. 시스템 창/Configuration 변경을 재현하지는 않는다.
-                val content = activity.findViewById<ViewGroup>(android.R.id.content).getChildAt(0)
-                val density = activity.resources.displayMetrics.density
-                content.layoutParams = content.layoutParams.apply {
-                    width = (628 * density).roundToInt()
-                    height = (855 * density).roundToInt()
-                }
+    fun longJourneyTitleUsesOneLineAndMorePreservesTheFullSituation() {
+        val text = "서울역 근처로 출근 중. 중간에 커피를 마시고 도착하면 주차할 곳을 확인하고 싶어요."
+        withActiveJourney(text) { scenario ->
+            val title = compose.onNode(titleInHeader).assertIsDisplayed().assertTextEquals(text)
+            title.performSemanticsAction(SemanticsActions.GetTextLayoutResult) { getLayout ->
+                val layouts = mutableListOf<TextLayoutResult>()
+                assertTrue(getLayout(layouts))
+                val layout = layouts.single()
+                assertEquals("The long journey title must stay on one line", 1, layout.lineCount)
+                assertTrue("The long title must use an ellipsis", layout.isLineEllipsized(0))
             }
-            val header = compose.onNodeWithTag("home-header").getUnclippedBoundsInRoot()
-            val status = compose.onNodeWithTag(
-                "vehicle-status",
-            ).assertIsDisplayed().getUnclippedBoundsInRoot()
-            assertTrue("The status must sit below the compact header", status.top >= header.bottom)
-            compose.onNode(titleInHeader).assertIsDisplayed()
-            val vehicle = compose.onNodeWithTag("vehicle-guidance-panel")
-                .assertIsDisplayed().getUnclippedBoundsInRoot()
-            val journey = compose.onNodeWithTag("journey-context-panel")
-                .getUnclippedBoundsInRoot()
-            val recommendations = compose.onNodeWithTag(
-                "recommendation-panel",
-            ).getUnclippedBoundsInRoot()
-            assertTrue(
-                "Compact home must keep vehicle guidance and Agent recommendations before the map",
-                vehicle.bottom < recommendations.top && recommendations.bottom < journey.top,
-            )
-            compose.onNodeWithTag(
-                "recommendation-search-CONTEXTUAL",
-            ).performScrollTo().assertIsDisplayed()
-            compose.onNodeWithTag("recommendation-search-CAFE").assertDoesNotExist()
-            capture("home-recommendation-layout-compact.png")
-            compose.onNodeWithTag(
-                "recommendation-options",
-            ).performScrollTo().assertIsDisplayed().performClick()
-            compose.onNode(
-                hasTestTag("recommendation-search-CAFE") and
-                    hasAnyAncestor(hasTestTag("recommendation-options-dialog")),
-            ).performScrollTo().assertIsDisplayed()
+            scenario.onActivity {
+                assertEquals(text, it.tripState.value.snapshot.journey.context?.situationText)
+            }
+            capture("home-long-title-one-line.png")
+            compose.onNodeWithTag("home-options").performClick()
+            compose.onNodeWithTag("journey-situation-details")
+                .assertIsDisplayed().assertTextEquals(text)
+            capture("home-full-situation-in-more.png")
+            compose.onNodeWithText(context.getString(R.string.close_notice)).performClick()
+            waitForParkedHome(scenario, text)
         }
+    }
 
-    // 검증: 목적지가 없는 출근 맥락에서 명시 요청 후 목적지 확인 제안이 표시되고 Activity 재생성 시 제안이 폐기되는지 확인한다.
+    // 검증: Compose 뷰를 628×855dp로 제한해 차량 제안→장소 추천→지도 순서와 제거한 새 추천 버튼의 부재를 확인한다.
+    @Test
+    fun compactActiveJourneyStacksStatusWithoutSearchControls() = withActiveJourney { scenario ->
+        scenario.onActivity { activity ->
+            // 범위: 실제 공급자와 상태는 유지하고 뷰 크기만 제한한다. 시스템 창/Configuration 변경을 재현하지는 않는다.
+            val content = activity.findViewById<ViewGroup>(android.R.id.content).getChildAt(0)
+            val density = activity.resources.displayMetrics.density
+            content.layoutParams = content.layoutParams.apply {
+                width = (628 * density).roundToInt()
+                height = (855 * density).roundToInt()
+            }
+        }
+        val header = compose.onNodeWithTag("home-header").getUnclippedBoundsInRoot()
+        val status = compose.onNodeWithTag(
+            "vehicle-status",
+        ).assertIsDisplayed().getUnclippedBoundsInRoot()
+        assertTrue("The status must sit below the compact header", status.top >= header.bottom)
+        compose.onNode(titleInHeader).assertIsDisplayed()
+        val vehicle = compose.onNodeWithTag("vehicle-guidance-panel")
+            .assertIsDisplayed().getUnclippedBoundsInRoot()
+        val journey = compose.onNodeWithTag("journey-context-panel")
+            .getUnclippedBoundsInRoot()
+        val recommendations = compose.onNodeWithTag(
+            "recommendation-panel",
+        ).getUnclippedBoundsInRoot()
+        assertTrue(
+            "Compact home must keep vehicle guidance and Agent recommendations before the map",
+            vehicle.bottom < recommendations.top && recommendations.bottom < journey.top,
+        )
+        compose.onNodeWithTag("recommendation-search-CONTEXTUAL").assertDoesNotExist()
+        compose.onNodeWithTag("recommendation-options").assertDoesNotExist()
+        compose.onNodeWithTag("recommendation-search-CAFE").assertDoesNotExist()
+        capture("home-recommendation-layout-compact.png")
+    }
+
+    // 검증: 정차 중 출근 제안이 버튼 없이 표시되고 Activity 재생성 뒤 새 관측으로 자동 복구된다.
     @Test
     fun vehicleAgentUsesCommuteContext() = withActiveJourney("군산으로 출근 중") { scenario ->
         // 전제: 이 항목은 낮은 잔량이나 유지보수 문제가 없는 기본 콘솔 fixture에서 출근 맥락을 검증한다.
         // 현재 제안으로 기대값을 바꾸지 않고, 실제 신호가 명시한 fixture와 다르면 원인을 표시해 실패한다.
         assertCommuteFixture(scenario)
         compose.waitUntil(10_000) {
-            compose.onAllNodesWithTag("vehicle-agent-request").fetchSemanticsNodes().isNotEmpty()
-        }
-        compose.onNodeWithTag("vehicle-agent-action").assertDoesNotExist()
-        compose.onNodeWithTag("vehicle-agent-request").performClick()
-        compose.waitUntil(10_000) {
             compose.onAllNodesWithTag("vehicle-agent-action").fetchSemanticsNodes().isNotEmpty()
         }
+        compose.onNodeWithTag("vehicle-agent-request").assertDoesNotExist()
         compose.onNodeWithTag("vehicle-agent-action")
             .assertIsDisplayed().assertTextEquals(
                 context.getString(R.string.vehicle_advice_commute_destination_title),
@@ -188,10 +199,30 @@ class HomeScreenTest {
             .assertTextEquals(context.getString(R.string.vehicle_advice_commute_destination_body))
         capture("vehicle-agent-commute.png")
         scenario.recreate()
+        waitForParkedHome(scenario, "군산으로 출근 중")
+        assertCommuteFixture(scenario)
         compose.waitUntil(10_000) {
-            compose.onAllNodesWithTag("vehicle-agent-request").fetchSemanticsNodes().isNotEmpty()
+            compose.onAllNodesWithTag("vehicle-agent-action").fetchSemanticsNodes().isNotEmpty()
         }
+        compose.onNodeWithTag("vehicle-agent-action").assertTextEquals(
+            context.getString(R.string.vehicle_advice_commute_destination_title),
+        )
+        compose.onNodeWithTag("vehicle-agent-request").assertDoesNotExist()
+    }
+
+    // 검증: 정상 차량·일반 여행에서는 버튼 조작 없이 추가 제안 없음이 표시된다.
+    @Test
+    fun healthyTravelAutomaticallyShowsNoProposal() = withActiveJourney("군산으로 여행 중") { scenario ->
+        assertCommuteFixture(scenario)
+        compose.waitUntil(10_000) {
+            compose.onAllNodesWithText(context.getString(R.string.vehicle_agent_no_proposal))
+                .fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onNodeWithTag("vehicle-guidance-message")
+            .assertTextEquals(context.getString(R.string.vehicle_agent_no_proposal))
+        compose.onNodeWithTag("vehicle-agent-request").assertDoesNotExist()
         compose.onNodeWithTag("vehicle-agent-action").assertDoesNotExist()
+        capture("vehicle-agent-auto-no-proposal.png")
     }
 
     // 검증: 앱 소개에서 시스템 뒤로 가기를 누르면 기존 이동 상황 제목의 Home으로 돌아오는지 확인한다.

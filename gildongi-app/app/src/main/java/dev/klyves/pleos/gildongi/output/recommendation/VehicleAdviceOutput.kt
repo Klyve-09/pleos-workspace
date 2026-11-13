@@ -8,7 +8,6 @@ internal enum class VehicleAdvicePhase {
     UNAVAILABLE,
     NO_PROPOSAL,
     READY,
-    CHANGED,
 }
 
 internal data class VehicleAdviceOutput(

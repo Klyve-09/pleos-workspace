@@ -535,7 +535,9 @@ class JourneyContextIntegrationTest {
             compose.onAllNodes(title and hasText(text)).fetchSemanticsNodes().isNotEmpty()
         }
         compose.onNode(title).assertTextEquals(text)
-        compose.onNodeWithTag("recommendation-search-CONTEXTUAL").assertExists()
+        compose.onNodeWithTag("recommendation-panel").assertIsDisplayed()
+        compose.onNodeWithTag("recommendation-search-CONTEXTUAL").assertDoesNotExist()
+        compose.onNodeWithTag("recommendation-options").assertDoesNotExist()
         awaitRecord { it?.situationText == text }
         scenario!!.onActivity {
             assertEquals(

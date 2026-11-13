@@ -33,7 +33,7 @@
 
 ## 차량 Agent 행동 추천
 
-2026-11-13에 상단 차량 패널을 맥락 기반 행동 추천으로 확장했습니다. 차량 상태와 이동 상황을 해석하는 `agent/vehicle/GildongiVehicleAgent`, 명시적 요청과 수명만 소유하는 `app/recommendation/GildongiVehicleRecommendations`, `output` 문구·음성, `ui/contract` 포트로 분리합니다. 별도의 SDK 연결이나 장소 Coordinator를 만들지 않습니다.
+2026-11-13에 상단 차량 패널을 맥락 기반 행동 추천으로 확장했고, 11월 14일 정차 중 자동 표시로 바꿨습니다. 차량 상태와 이동 상황을 해석하는 `agent/vehicle/GildongiVehicleAgent`, 정차 중 재평가·결과 수명을 소유하는 `app/recommendation/GildongiVehicleRecommendations`, `output` 문구·음성, `ui/contract` 포트로 분리합니다. 차량 추천 확인·다시 추천 버튼은 제거했습니다. 같은 제안은 선택 항목을 유지하고, 관측·수명·세션이 바뀌면 새 상태를 표시합니다. 별도의 SDK 연결이나 장소 Coordinator를 만들지 않습니다.
 
 | 맥락·근거 | 행동 제안 |
 |---|---|

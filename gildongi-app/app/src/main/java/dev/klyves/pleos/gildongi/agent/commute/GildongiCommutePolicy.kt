@@ -24,7 +24,7 @@ internal object GildongiCommutePolicy : GildongiJourneyPolicy {
 
     fun plan(): JourneyRecommendationPlan = JourneyRecommendationPlan(
         listOf(PlaceRequest.PARKING, PlaceRequest.CONVENIENCE),
-        emptySet(),
+        setOf(PlaceRequest.PARKING, PlaceRequest.CONVENIENCE),
     )
 
     private val commute =

@@ -47,6 +47,7 @@ class NavigationIntegrationTest {
                 .putExtra("situationText", "여행 중"),
         ).use { scenario ->
             waitFor("native-navigation-map")
+            waitFor("choose-destination")
             val choose = compose.onNode(
                 hasTestTag("choose-destination") and hasAnyAncestor(hasTestTag("journey-map")),
             )
@@ -68,7 +69,7 @@ class NavigationIntegrationTest {
                 hasTestTag("navigation-metrics") and
                     hasAnyAncestor(hasTestTag("map-info-overlay")),
             ).assertIsDisplayed()
-            assertMapCamera(scenario, tilt = 25f, zoom = 3f)
+            assertMapCamera(scenario, tilt = 25f, zoom = 1.5f)
             val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
             automation.takeScreenshot()?.let { bitmap ->
                 val imageFile = context.getExternalFilesDir(null)?.resolve("navigation-guiding.png")
@@ -90,7 +91,7 @@ class NavigationIntegrationTest {
             val follow = compose.onNodeWithTag("navigation-follow")
             if (!follow.isDisplayed()) follow.performScrollTo()
             follow.performClick()
-            assertMapCamera(scenario, tilt = 25f, zoom = 3f)
+            assertMapCamera(scenario, tilt = 25f, zoom = 1.5f)
 
             options.performClick()
             val stop = compose.onNodeWithTag("stop-navigation")

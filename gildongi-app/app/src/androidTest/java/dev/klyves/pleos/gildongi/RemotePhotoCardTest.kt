@@ -7,13 +7,18 @@ import android.os.Bundle
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextContains
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -50,6 +55,7 @@ import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.atomic.AtomicBoolean
 import okhttp3.OkHttpClient
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
@@ -229,6 +235,64 @@ class RemotePhotoCardTest {
                 listOf(Triple(RecommendationAction.SAVE, original.id, output.actionRevision)),
                 actions.toList(),
             )
+        }
+    }
+
+    // 검증: 긴 실제 형식의 장소명·주소는 한 줄, 공급자 소개는 두 줄로 표시하고 원문 의미 텍스트·경로·출처를 유지한다.
+    // 범위: 장소와 소개는 고정값이며 실제 추천·사진 조회 대신 A2UI의 표시 한도와 필수 사실 노출을 검사한다.
+    @Test
+    fun longPlaceContentKeepsTheCardCompactAndPreservesFacts() {
+        val address = "전북특별자치도 군산시 해망로 240 상세 건물과 층 안내 ".repeat(5).trim()
+        val overview = "군산의 역사와 문화를 소개하는 전시 공간입니다. ".repeat(12).trim()
+        val tour = TourPlace("compact-fixture", TourContentType.ATTRACTION, null, null, null)
+        val longPlace = place.copy(
+            name = "군산근대역사박물관과 주변 역사문화 전시 공간 ".repeat(5).trim(),
+            address = address,
+            tour = tour,
+        )
+        val content = object : GildongiPlaceContent {
+            override suspend fun photo(place: RecommendationPlace): PlacePhoto? = null
+            override suspend fun details(tour: TourPlace) = TourPlaceDetails(overview, null, null)
+        }
+        withCard {
+            GildongiTheme {
+                GildongiResultCard(entry(longPlace, 1), RecommendationOutput(), { _, _, _ ->
+                }, content)
+            }
+        }.use {
+            compose.waitUntil(3_000) {
+                compose.onAllNodesWithTag(
+                    "recommendation-overview",
+                ).fetchSemanticsNodes().isNotEmpty()
+            }
+            compose.onNodeWithTag("recommendation-title").assertTextEquals(longPlace.name)
+                .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { getLayout ->
+                    val layouts = mutableListOf<TextLayoutResult>()
+                    assertTrue(getLayout(layouts))
+                    assertEquals(1, layouts.single().lineCount)
+                    assertTrue(layouts.single().isLineEllipsized(0))
+                }
+            // 이 fixture에는 공급자 장소 ID가 없어 주소·경로 외에 지도 연결 불가 안내도 유지해야 한다.
+            assertFalse(longPlace.isMappable)
+            compose.onAllNodesWithTag("recommendation-detail-line").assertCountEquals(3)
+            compose.onNodeWithText(context.getString(R.string.recommendation_unmapped))
+                .assertIsDisplayed()
+            compose.onNodeWithText(address).assertTextEquals(address)
+                .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { getLayout ->
+                    val layouts = mutableListOf<TextLayoutResult>()
+                    assertTrue(getLayout(layouts))
+                    assertEquals(1, layouts.single().lineCount)
+                }
+            compose.onNodeWithTag("recommendation-overview").assertTextEquals(overview)
+                .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { getLayout ->
+                    val layouts = mutableListOf<TextLayoutResult>()
+                    assertTrue(getLayout(layouts))
+                    assertEquals(2, layouts.single().lineCount)
+                    assertTrue(layouts.single().isLineEllipsized(1))
+                }
+            compose.onNodeWithText(context.getString(R.string.recommendation_road, 500, 60))
+                .assertIsDisplayed()
+            assertPlaceSource(longPlace)
         }
     }
 

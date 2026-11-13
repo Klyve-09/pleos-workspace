@@ -23,10 +23,10 @@
     <string name="recommendation_needs_route">목적지·도착 시간 필요</string>
     <string name="recommendation_needs_map">지도 준비 중</string>
     <string name="recommendation_needs_key">추천 설정 확인</string>
-    <string name="recommendation_no_place">추천할 장소가 없어요.</string>
+    <string name="recommendation_no_place">추천 조건에 맞는 장소가 없어요.</string>
     <string name="recommendation_deferred">추천 정보가 부족해요.</string>
     <string name="recommendation_unavailable">잠시 추천할 수 없어요.</string>
-    <string name="recommendation_road">자동차 경로 %1$d m · %2$d초</string>
+    <string name="recommendation_road">차로 %1$d m · %2$d초</string>
     <string name="recommendation_detour">예상 우회 +%1$d m · +%2$d초</string>
     <string name="recommendation_read">추천 읽어주기</string>
     <string name="recommendation_stop">경유지 제안</string>
@@ -35,7 +35,7 @@
     <string name="recommendation_checklist">장소 체크리스트</string>
     <string name="recommendation_saved_places">저장한 장소</string>
     <string name="recommendation_select">목적지 선택</string>
-    <string name="recommendation_selected">지도에서 선택된 장소</string>
+    <string name="recommendation_selected">지도에서 선택됨</string>
     <string name="recommendation_show_on_map">지도에서 보기</string>
     <string name="recommendation_unmapped">이 장소는 지도와 길안내에 연결할 수 없어요.</string>
     <string name="recommendation_confirm_destination">목적지 확인</string>
@@ -44,8 +44,9 @@
     <string name="recommendation_photo_credit">사진 · %1$s · 위키미디어 공용</string>
     <string name="recommendation_photo_tour_credit">사진 · %1$s · TourAPI</string>
     <string name="recommendation_photo_source">사진 출처</string>
-    <string name="recommendation_kakao_source">장소와 경로 추정 · Kakao</string>
-    <string name="recommendation_tour_source">장소 정보 · 한국관광공사 TourAPI / 경로 추정 · Kakao</string>
+    <string name="recommendation_kakao_source">장소·경로 추정 · Kakao</string>
+    <string name="recommendation_tour_source">TourAPI 장소 · Kakao 경로 추정</string>
+    <string name="recommendation_commute_kind">목적지 주변 %1$s</string>
     <string name="recommendation_event_dates">행사 기간 %1$s ~ %2$s</string>
     <string name="recommendation_event_upcoming">예정 행사 %1$s ~ %2$s</string>
     <string name="recommendation_place_phone">문의 %1$s</string>

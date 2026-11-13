@@ -58,6 +58,8 @@ internal fun RecommendationCardBody(
                 text.title,
                 style = MaterialTheme.typography.titleMedium,
                 modifier = Modifier.testTag("recommendation-title"),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
             val photo = LocalCardPhoto.current?.takeIf { it.key == text.photo }
             BoxWithConstraints(Modifier.fillMaxWidth()) {
@@ -86,6 +88,7 @@ internal fun RecommendationCardBody(
                 Text(
                     stringResource(R.string.recommendation_selected),
                     Modifier.testTag("recommendation-selected"),
+                    style = MaterialTheme.typography.labelSmall,
                 )
             }
             if (actions.isNotEmpty()) {
@@ -123,13 +126,22 @@ internal fun RecommendationCardBody(
 @Composable
 private fun RecommendationDescription(text: CardText, modifier: Modifier = Modifier) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(text.body, style = MaterialTheme.typography.bodyMedium)
+        text.body.lineSequence().filter(String::isNotBlank).forEach { line ->
+            Text(
+                line,
+                style = MaterialTheme.typography.bodyMedium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.testTag("recommendation-detail-line"),
+            )
+        }
         if (text.overview.isNotBlank()) {
             Text(
                 text.overview,
                 style = MaterialTheme.typography.bodyMedium,
-                maxLines = 4,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.testTag("recommendation-overview"),
             )
         }
         if (text.source.isNotBlank()) {

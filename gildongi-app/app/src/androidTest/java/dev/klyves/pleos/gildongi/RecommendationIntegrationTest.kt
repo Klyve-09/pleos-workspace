@@ -42,6 +42,7 @@ import dev.klyves.pleos.gildongi.input.gleo.JourneyGleoAction
 import dev.klyves.pleos.gildongi.output.recommendation.RecommendationCard
 import dev.klyves.pleos.gildongi.output.recommendation.RecommendationOutput
 import dev.klyves.pleos.gildongi.output.status.GildongiServiceState
+import dev.klyves.pleos.gildongi.ui.contract.GildongiRecommendationUi
 import dev.klyves.pleos.tts.PlaybackPhase
 import dev.klyves.pleos.vehicle.SignalStatus
 import java.io.IOException
@@ -69,10 +70,12 @@ import org.junit.runner.RunWith
 // 범위: MainActivity에서 실제 Kakao·TourAPI·모델·TTS를 연결하는 선택 실행 계측이다.
 // liveRecommendation=true, fixtureLatitude/Longitude, P·0, 정지 GPS, 권한·키가 필요하다.
 // 미지정은 건너뛰기이며 실서비스 데이터·날짜·응답 시간에 의존한다. Gleo 명령은 발화 대신 Intent로 전달한다.
+// 유형별 조회·요약·체크리스트는 공개 화면에서 제거되어 기존 UI 포트를 직접 호출한다. 이 경로는 새 추천 화면 조작 검증이 아니다.
 @RunWith(AndroidJUnit4::class)
 class RecommendationIntegrationTest {
     @get:Rule val compose = createEmptyComposeRule()
     private val context get() = InstrumentationRegistry.getInstrumentation().targetContext
+    private var activeScenario: ActivityScenario<MainActivity>? = null
 
     // 검증: 카페 검색 결과는 자동 낭독하지 않고 읽기를 눌렀을 때 완료하며, 새 이동 상황에서 결과가 사라지는지 확인한다.
     // 범위: 카페 유형과 TTS 상태를 검사하며 추천 적합성·물리 청취 품질은 별도 검증이다.
@@ -140,7 +143,7 @@ class RecommendationIntegrationTest {
         screen.recycle()
         click("recommendation-save")
         waitFor("recommendation-saved")
-        clickOption("recommendation-show-checklist")
+        requestInternalOperation("recommendation-show-checklist")
         compose.waitUntil(10_000) {
             taggedText("recommendation-title") ==
                 context.getString(R.string.recommendation_saved_places)
@@ -180,9 +183,9 @@ class RecommendationIntegrationTest {
         )
     }
 
-    // 검증: 여행 중 기본 추천이 출근용 유형이 아니며 현재 선택 장소 이름을 화면에 표시하는지 확인한다.
+    // 검증: 여행 중 Gleo 기본 추천이 출근용 유형이 아니며 현재 선택 장소 이름을 화면에 표시하는지 확인한다.
     @Test
-    fun parkedTravelHomeButtonShowsAPlace() = withJourney("군산으로 여행 중") { _, scenario ->
+    fun parkedTravelGleoRequestShowsAPlace() = withJourney("군산으로 여행 중") { _, scenario ->
         search("CONTEXTUAL")
         val result = selectedRecommendation(scenario)
         assertFalse(result.category.commute)
@@ -316,7 +319,7 @@ class RecommendationIntegrationTest {
             assertNull("Start with no result card", output.value.current)
             val statuses = CopyOnWriteArrayList<RecommendationStatus>()
             observationScope.launch { output.collect { statuses += it.status } }
-            clickOption("recommendation-search-$kind")
+            requestInternalOperation("recommendation-search-$kind")
             assertEquals(RecommendationStatus.SEARCHING, output.value.status)
             Log.i("GildongiMapCheck", "disconnect-search")
             awaitProviderTransport(connected = false)
@@ -404,7 +407,7 @@ class RecommendationIntegrationTest {
         checkMarker(scenario, restaurant, selected = true)
         click("recommendation-show-on-map")
         click("recommendation-save")
-        clickOption("recommendation-show-checklist")
+        requestInternalOperation("recommendation-show-checklist")
         compose.waitUntil(5_000) {
             taggedText("recommendation-title") ==
                 context.getString(R.string.recommendation_saved_places)
@@ -486,7 +489,7 @@ class RecommendationIntegrationTest {
         compose.onNodeWithTag("navigation-destination").assertTextContains("안양시청")
         compose.onNodeWithTag("recommendation-read").assertDoesNotExist()
         if (outcome != RecommendationStatus.SELECTED) {
-            clickOption("recommendation-show-summary")
+            requestInternalOperation("recommendation-show-summary")
             compose.waitUntil(10_000) { taggedText("recommendation-title") == "안양시청" }
             assertTrue(trip.value.snapshot.navigation.guiding)
             assertEquals(revision, trip.value.snapshot.navigation.routeRevision)
@@ -495,7 +498,7 @@ class RecommendationIntegrationTest {
         click("recommendation-select")
         click("cancel-recommended-destination")
         assertEquals(revision, trip.value.snapshot.navigation.routeRevision)
-        clickOption("recommendation-show-summary")
+        requestInternalOperation("recommendation-show-summary")
         compose.waitUntil(10_000) { taggedText("recommendation-title") == "안양시청" }
         click("recommendation-next")
         waitFor("recommendation-select")
@@ -593,19 +596,24 @@ class RecommendationIntegrationTest {
             requireNotNull(arguments.getString("fixtureLongitude")).toDouble(),
         )
         ActivityScenario.launch<MainActivity>(journeyIntent(text)).use { scenario ->
-            lateinit var trip: StateFlow<TripContextEngine.State>
-            scenario.onActivity { trip = it.tripState }
-            waitFor("native-navigation-map")
-            compose.waitUntil(30_000) {
-                val state = trip.value.snapshot
-                state.motion == TripMotion.PARKED &&
-                    state.quality[TripSignal.LOCATION] == SignalStatus.AVAILABLE &&
-                    state.vehicleGps.status == TripConflict.CLEAR &&
-                    state.location.wgs84?.let {
-                        PlacePoint(it.latitude, it.longitude).distanceTo(expected) <= 30f
-                    } == true
+            activeScenario = scenario
+            try {
+                lateinit var trip: StateFlow<TripContextEngine.State>
+                scenario.onActivity { trip = it.tripState }
+                waitFor("native-navigation-map")
+                compose.waitUntil(30_000) {
+                    val state = trip.value.snapshot
+                    state.motion == TripMotion.PARKED &&
+                        state.quality[TripSignal.LOCATION] == SignalStatus.AVAILABLE &&
+                        state.vehicleGps.status == TripConflict.CLEAR &&
+                        state.location.wgs84?.let {
+                            PlacePoint(it.latitude, it.longitude).distanceTo(expected) <= 30f
+                        } == true
+                }
+                block(trip, scenario)
+            } finally {
+                activeScenario = null
             }
-            block(trip, scenario)
         }
     }
 
@@ -616,8 +624,7 @@ class RecommendationIntegrationTest {
 
     private fun search(kind: String) {
         // 범위: 공통 성공 조건은 결과 카드 존재다. 공급자 호출 순서·후보 선택의 품질은 개별 assertion이 필요하다.
-        val tag = "recommendation-search-$kind"
-        if (kind == "CONTEXTUAL") click(tag) else clickOption(tag)
+        requestRecommendation(kind)
         val searching = context.getString(R.string.recommendation_searching)
         compose.waitUntil(15_000) {
             hasResult() ||
@@ -627,6 +634,7 @@ class RecommendationIntegrationTest {
             "Recommendation ended with status ${taggedText("recommendation-status")}",
             hasResult(),
         )
+        assertNoSearchControls()
     }
 
     private fun assertOptionalPhotoContract(scenario: ActivityScenario<MainActivity>) {
@@ -678,8 +686,7 @@ class RecommendationIntegrationTest {
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
         try {
             scope.launch { output.collect { statuses += it.status } }
-            val tag = "recommendation-search-$kind"
-            if (kind == "CONTEXTUAL") click(tag) else clickOption(tag)
+            requestRecommendation(kind)
             compose.waitUntil("Request must start and reach a terminal result", 15_000) {
                 RecommendationStatus.SEARCHING in statuses &&
                     output.value.status !in setOf(
@@ -688,6 +695,7 @@ class RecommendationIntegrationTest {
                     )
             }
             val completed = output.value
+            assertNoSearchControls()
             val status = completed.status
             InstrumentationRegistry.getInstrumentation().sendStatus(
                 0,
@@ -729,9 +737,64 @@ class RecommendationIntegrationTest {
         }
     }
 
-    private fun clickOption(tag: String) {
-        click("recommendation-options")
-        click(tag)
+    private fun requestInternalOperation(tag: String) {
+        if (tag.startsWith("recommendation-search-")) {
+            requestRecommendation(tag.removePrefix("recommendation-search-"))
+            return
+        }
+        withRecommendationPort { port, revision ->
+            when (tag) {
+                "recommendation-show-summary" -> port.showSummary(revision)
+                "recommendation-show-checklist" -> port.showChecklist(revision)
+                else -> error("Unsupported internal recommendation operation: $tag")
+            }
+        }
+    }
+
+    private fun requestRecommendation(kind: String) {
+        if (kind != "CONTEXTUAL") {
+            withRecommendationPort { port, revision ->
+                port.search(PlaceRequest.valueOf(kind), revision)
+            }
+            return
+        }
+        val scenario = requireNotNull(activeScenario)
+        lateinit var launchIntent: Intent
+        scenario.onActivity { launchIntent = it.intent }
+        val dispatch = SystemClock.elapsedRealtimeNanos()
+        try {
+            context.startActivity(
+                Intent(JourneyGleoAction.RECOMMEND_FUNCTION).setPackage(context.packageName)
+                    .addFlags(
+                        Intent.FLAG_ACTIVITY_NEW_TASK,
+                    ).putExtra("integrationDispatch", dispatch),
+            )
+            compose.waitUntil(10_000) {
+                var delivered = false
+                scenario.onActivity {
+                    delivered = it.intent.getLongExtra("integrationDispatch", -1) == dispatch
+                }
+                delivered
+            }
+        } finally {
+            // ActivityScenario는 원래 시작 Intent로 수명 이벤트를 추적한다.
+            scenario.onActivity { it.intent = launchIntent }
+        }
+    }
+
+    private fun withRecommendationPort(action: (GildongiRecommendationUi, Long) -> Unit) {
+        requireNotNull(activeScenario).onActivity { activity ->
+            val revision = requireNotNull(
+                activity.tripState.value.snapshot.journey.context,
+            ).revision
+            action(activity.recommendationUi, revision)
+        }
+    }
+
+    private fun assertNoSearchControls() {
+        compose.onNodeWithTag("recommendation-search-CONTEXTUAL").assertDoesNotExist()
+        compose.onNodeWithTag("recommendation-options").assertDoesNotExist()
+        compose.onNodeWithTag("recommendation-options-dialog").assertDoesNotExist()
     }
 
     private fun selectedPlace(scenario: ActivityScenario<MainActivity>): RecommendationPlace =

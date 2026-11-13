@@ -14,7 +14,7 @@ import dev.klyves.pleos.gildongi.ui.contract.GildongiVehicleRecommendationUi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
-/** Executes explicit requests and invalidates output; context interpretation belongs to the Agent. */
+/** Refreshes parked vehicle advice without starting speech or a place lookup. */
 internal class GildongiVehicleRecommendations(
     private val agent: GildongiVehicleAgent,
     private val snapshot: () -> TripSnapshot,
@@ -27,30 +27,42 @@ internal class GildongiVehicleRecommendations(
     private val mutableState = MutableStateFlow(VehicleAdviceOutput())
     override val state = mutableState.asStateFlow()
 
-    override fun request() {
-        if (!parked()) return
+    fun onTripUpdated() {
         val trip = snapshot()
+        if (!trip.collecting || !parked()) {
+            clear()
+            return
+        }
         val session = GildongiJourneySession.from(trip)
         if (session == null || trip.journey.phase != JourneyEntryPhase.ACTIVE) {
             mutableState.value = VehicleAdviceOutput(VehicleAdvicePhase.NEEDS_CONTEXT)
             return
         }
-        val result = agent.recommend(GildongiVehicleAgentInput(session, trip, now()))
+        val time = now()
+        val result = agent.recommend(GildongiVehicleAgentInput(session, trip, time))
         val phase = when {
             result.proposals.isNotEmpty() -> VehicleAdvicePhase.READY
             result.availableEvidence.isEmpty() -> VehicleAdvicePhase.UNAVAILABLE
             else -> VehicleAdvicePhase.NO_PROPOSAL
         }
-        mutableState.value = VehicleAdviceOutput(phase, result, canRead = speechAllowed())
-    }
-
-    fun onTripUpdated() {
-        val result = state.value.result ?: return
-        if (!isCurrent(result)) {
-            mutableState.value = VehicleAdviceOutput(VehicleAdvicePhase.CHANGED)
-        } else if (state.value.canRead != speechAllowed()) {
-            mutableState.value = state.value.copy(canRead = speechAllowed())
+        val previous = state.value
+        val last = previous.result
+        val sameSession = last?.input?.session == session
+        val unchanged = sameSession &&
+            previous.phase == phase &&
+            last != null &&
+            time.elapsedMillis - last.input.observedAt.elapsedMillis in 0..30_000 &&
+            last.proposals == result.proposals &&
+            last.availableEvidence == result.availableEvidence
+        val selectedKind = previous.proposal?.kind.takeIf {
+            sameSession && last?.proposals == result.proposals
         }
+        mutableState.value = VehicleAdviceOutput(
+            phase,
+            if (unchanged) last else result,
+            index = result.proposals.indexOfFirst { it.kind == selectedKind }.coerceAtLeast(0),
+            canRead = phase == VehicleAdvicePhase.READY && speechAllowed(),
+        )
     }
 
     override fun next() {

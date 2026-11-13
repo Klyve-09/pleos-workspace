@@ -5,7 +5,6 @@ import kotlinx.coroutines.flow.StateFlow
 
 internal interface GildongiVehicleRecommendationUi {
     val state: StateFlow<VehicleAdviceOutput>
-    fun request()
     fun next()
     fun read()
     fun findPlace()

@@ -384,7 +384,7 @@ internal class GildongiRecommendationOutputController(
         }
         return when (entry.card) {
             is RecommendationCard.Place -> isCurrentPlace(entry, trip) &&
-                (entry.destination == null || trip.commuteDestination() == entry.destination)
+                (entry.destination == null || trip.confirmedDestination() == entry.destination)
             is RecommendationCard.Summary -> trip.summary()?.let { fresh ->
                 entry.card.rangeMeters == null || fresh.rangeMeters != null
             } == true
@@ -409,8 +409,12 @@ internal class GildongiRecommendationOutputController(
     private fun TripSnapshot.origin(): PlacePoint? =
         GildongiRecommendationContextPolicy.origin(this, clock.now())
 
-    private fun TripSnapshot.commuteDestination(): PlacePoint? =
-        GildongiRecommendationContextPolicy.commuteDestination(this)
+    // A brief ETA refresh gap does not change the destination used for a verified card.
+    // New requests still require current ETA through the Agent's preparation policy.
+    private fun TripSnapshot.confirmedDestination(): PlacePoint? =
+        navigation.destination?.takeIf { navigation.guiding }?.let {
+            PlacePoint(it.latitude, it.longitude).takeIf { point -> point.isValid }
+        }
 
     private fun TripSnapshot.summary(): RecommendationCard.Summary? {
         val progress = routeProgress ?: return null

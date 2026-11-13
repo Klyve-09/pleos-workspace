@@ -55,6 +55,7 @@ class JourneyRecommendationPlanTest {
         val commute = plan("안양으로 출근 중")
         assertTrue(commute.commute)
         assertEquals(listOf(PlaceRequest.PARKING, PlaceRequest.CONVENIENCE), commute.categories)
+        assertEquals(commute.categories.toSet(), commute.preferred)
         val trip = plan("퇴근하고 군산으로 여행 중")
         assertFalse(trip.commute)
         assertEquals(setOf(PlaceRequest.ATTRACTION, PlaceRequest.EVENT), trip.preferred)

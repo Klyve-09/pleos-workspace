@@ -1,6 +1,7 @@
 package dev.klyves.pleos.gildongi.agent.vehicle
 
 import dev.klyves.pleos.gildongi.agent.contract.PlaceRequest
+import dev.klyves.pleos.gildongi.agent.contract.VehicleAdviceKind
 import dev.klyves.pleos.gildongi.app.recommendation.GildongiVehicleRecommendations
 import dev.klyves.pleos.gildongi.context.journey.JourneyContext
 import dev.klyves.pleos.gildongi.context.journey.JourneyEntryPhase
@@ -13,56 +14,73 @@ import dev.klyves.pleos.vehicle.VehicleAdviceSnapshot
 import dev.klyves.pleos.vehicle.VehicleSignal
 import dev.klyves.pleos.vehicle.VehicleSnapshot
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-// 범위: 실제 차량 추천 실행 객체에 직접 만든 여정·신호와 정차/음성 허용 함수를 주입한다. SDK·장소 Runner·음성 재생은 호출 기록으로 대체한다.
+// 범위: 실제 실행 객체와 Agent에 고정 여정·차량 관측을 넣는다. SDK·장소 Runner·TTS는 호출 기록으로 대체한다.
 class GildongiVehicleRecommendationsTest {
-    // 검증: 상태 갱신만으로 추천하지 않고 명시 요청 후에도 장소를 조회하지 않다가 findPlace에서 카페 조회를 한 번 전달한다.
+    // 검증: 정차 관측만으로 행동을 표시하되 장소 조회·낭독은 사용자의 후속 선택에서만 실행한다.
     @Test
-    fun observationsNeverStartARecommendationOrLookup() {
+    fun parkedObservationsAutomaticallyShowAdviceWithoutSpeechOrLookup() {
         val f = Fixture()
         f.owner.onTripUpdated()
-        assertEquals(VehicleAdvicePhase.IDLE, f.owner.state.value.phase)
-        assertTrue(f.lookups.isEmpty())
-        f.owner.request()
         assertEquals(VehicleAdvicePhase.READY, f.owner.state.value.phase)
         assertTrue(f.lookups.isEmpty())
+        assertEquals(0, f.reads)
         f.owner.findPlace()
         assertEquals(listOf(PlaceRequest.CAFE), f.lookups)
     }
 
-    // 검증: 정차 허용값을 false로 바꾸었다 복구하면 기존 결과는 CHANGED로 남고 낭독·장소 조회를 다시 실행하지 않는다.
+    // 검증: 정차 해제 시 행동을 지우고, 다시 정차하면 현재 상태를 재평가하되 음성·장소 요청은 자동 재개하지 않는다.
     @Test
-    fun leavingParkInvalidatesTheActionAndDoesNotReplayItOnReturn() {
+    fun leavingParkClearsAdviceAndReturningReevaluatesWithoutReplayingActions() {
         val f = Fixture()
-        f.owner.request()
+        f.owner.onTripUpdated()
         f.parked = false
         f.owner.onTripUpdated()
-        f.parked = true
-        f.owner.onTripUpdated()
+        assertEquals(VehicleAdvicePhase.IDLE, f.owner.state.value.phase)
+        assertNull(f.owner.state.value.result)
         f.owner.read()
         f.owner.findPlace()
-        assertEquals(VehicleAdvicePhase.CHANGED, f.owner.state.value.phase)
+        f.parked = true
+        f.owner.onTripUpdated()
+        assertEquals(VehicleAdvicePhase.READY, f.owner.state.value.phase)
         assertTrue(f.lookups.isEmpty())
         assertEquals(0, f.reads)
     }
 
-    // 검증: 결과의 차량 근거를 제거하면 갱신 콜백 이전의 장소 조회도 거절하고 이후 상태를 CHANGED로 바꾼다.
+    // 검증: 수집을 중단한 화면에서는 정차 허용 캐시가 남아도 결과를 다시 만들지 않는다.
     @Test
-    fun changedEvidenceBlocksAnOldActionEvenBeforeTheUpdateCallback() {
+    fun stoppedCollectionCannotRepublishAdviceEvenIfTheParkedPredicateIsStillTrue() {
         val f = Fixture()
-        f.owner.request()
+        f.owner.onTripUpdated()
+        f.owner.clear()
+        f.trip = f.trip.copy(collecting = false)
+        f.owner.onTripUpdated()
+        assertEquals(VehicleAdvicePhase.IDLE, f.owner.state.value.phase)
+        assertNull(f.owner.state.value.proposal)
+        assertTrue(f.lookups.isEmpty())
+        assertEquals(0, f.reads)
+    }
+
+    // 검증: 근거 소실은 이전 동작을 즉시 거절하고, 다음 관측에서 정보 없음 상태로 자동 전환한다.
+    @Test
+    fun missingEvidenceBlocksAnOldActionAndAutomaticallyShowsUnavailable() {
+        val f = Fixture()
+        f.owner.onTripUpdated()
         f.trip = f.trip.copy(vehicle = VehicleSnapshot())
         f.owner.findPlace()
         assertTrue(f.lookups.isEmpty())
         f.owner.onTripUpdated()
-        assertEquals(VehicleAdvicePhase.CHANGED, f.owner.state.value.phase)
+        assertEquals(VehicleAdvicePhase.UNAVAILABLE, f.owner.state.value.phase)
+        assertNull(f.owner.state.value.proposal)
     }
 
-    // 검증: 수집 세션·여정 ID·갱신 번호·경로 번호 변경 각각에 대해 기존 결과의 낭독과 장소 조회를 거절한다.
+    // 검증: 여정·수집·접수·경로 변경 뒤 이전 동작은 거절하고, 새 관측은 새 세션의 행동으로 갱신한다.
     @Test
-    fun journeyCollectionAndRouteAreCheckedAgainForSpeechAndLookup() {
+    fun newSessionsRejectOldActionsAndReassessWithoutStartingSpeechOrLookup() {
         for (change in listOf<(Fixture) -> Unit>(
             { it.trip = it.trip.copy(session = 2) },
             { it.trip = it.trip.copy(journey = it.trip.journey.copy(id = "new-journey")) },
@@ -70,103 +88,137 @@ class GildongiVehicleRecommendationsTest {
             { it.trip = it.trip.copy(navigation = it.trip.navigation.copy(routeRevision = 2)) },
         )) {
             val f = Fixture()
-            f.owner.request()
-            assertEquals(VehicleAdvicePhase.READY, f.owner.state.value.phase)
+            f.owner.onTripUpdated()
+            val original = requireNotNull(f.owner.state.value.result)
             change(f)
             f.owner.read()
             f.owner.findPlace()
             assertEquals(0, f.reads)
             assertTrue(f.lookups.isEmpty())
+            f.owner.onTripUpdated()
+            assertEquals(VehicleAdvicePhase.READY, f.owner.state.value.phase)
+            assertNotEquals(original.input.session, f.owner.state.value.result?.input?.session)
+            assertTrue(f.lookups.isEmpty())
+            assertEquals(0, f.reads)
         }
     }
 
-    // 검증: 차량 근거를 계속 갱신해도 결과는 최초 요청부터 30초까지 유효하고 30,001ms부터 낭독·장소 조회를 막는다.
-    // 범위: 동일한 유효 근거를 유지하여 25초 신호 만료가 결과 수명 검사를 대신 통과시키지 못하게 한다.
+    // 검증: 동일한 관측은 결과를 계속 새로 만들지 않으며 30초가 지나면 새 평가를 표시한다. 이전 동작의 수명도 재검사한다.
     @Test
-    fun resultExpiresAfterThirtySecondsEvenWithFreshEvidence() {
+    fun identicalObservationsKeepTheAssessmentUntilItsThirtySecondRefresh() {
         for (age in listOf(29_999L, 30_000L, 30_001L)) {
             val f = Fixture()
-            f.owner.request()
+            f.owner.onTripUpdated()
             val original = requireNotNull(f.owner.state.value.result)
             repeat(2) {
                 f.advance(10_000, refreshEvidence = true)
                 f.owner.onTripUpdated()
-                assertEquals(VehicleAdvicePhase.READY, f.owner.state.value.phase)
                 assertEquals(original, f.owner.state.value.result)
             }
             f.advance(age - 20_000, refreshEvidence = true)
-            assertEquals(
-                original.proposals,
-                GildongiVehicleAgent().recommend(
-                    original.input.copy(snapshot = f.trip, observedAt = f.time),
-                ).proposals,
-            )
             f.owner.read()
-            f.owner.findPlace()
-            if (age <= 30_000) {
-                assertEquals("요청 후 ${age}ms의 낭독", 1, f.reads)
-                assertEquals(listOf(PlaceRequest.CAFE), f.lookups)
-            } else {
-                assertEquals("요청 후 ${age}ms의 낭독", 0, f.reads)
-                assertTrue(f.lookups.isEmpty())
-            }
+            assertEquals(if (age <= 30_000) 1 else 0, f.reads)
             f.owner.onTripUpdated()
+            val current = requireNotNull(f.owner.state.value.result)
+            assertEquals(VehicleAdvicePhase.READY, f.owner.state.value.phase)
             assertEquals(
-                if (age <= 30_000) VehicleAdvicePhase.READY else VehicleAdvicePhase.CHANGED,
-                f.owner.state.value.phase,
+                if (age <= 30_000) original.input.observedAt else f.time,
+                current.input.observedAt,
             )
+            assertTrue(f.lookups.isEmpty())
         }
     }
 
-    // 검증: 결과 자체는 아직 30초 이내여도 차량 근거가 25,001ms 지나면 낭독·조회가 막히고 정확히 25초까지는 허용한다.
+    // 검증: 결과가 30초 이내라도 25초를 넘긴 차량 근거는 사용하지 않고 정보 없음으로 자동 갱신한다.
     @Test
-    fun vehicleEvidenceCanExpireBeforeTheRecommendationResult() {
+    fun expiredVehicleEvidenceAutomaticallyReplacesAdviceWithUnavailable() {
         for (age in listOf(25_000L, 25_001L)) {
             val f = Fixture()
-            f.owner.request()
-            assertEquals(VehicleAdvicePhase.READY, f.owner.state.value.phase)
+            f.owner.onTripUpdated()
             f.advance(age)
             f.owner.read()
-            f.owner.findPlace()
-            if (age == 25_000L) {
-                assertEquals(1, f.reads)
-                assertEquals(listOf(PlaceRequest.CAFE), f.lookups)
-            } else {
-                assertEquals(0, f.reads)
-                assertTrue(f.lookups.isEmpty())
-            }
+            assertEquals(if (age == 25_000L) 1 else 0, f.reads)
             f.owner.onTripUpdated()
             assertEquals(
-                if (age == 25_000L) VehicleAdvicePhase.READY else VehicleAdvicePhase.CHANGED,
+                if (age == 25_000L) VehicleAdvicePhase.READY else VehicleAdvicePhase.UNAVAILABLE,
                 f.owner.state.value.phase,
             )
+            assertTrue(f.lookups.isEmpty())
         }
     }
 
-    // 검증: 활성 여정이 없으면 맥락을 요구하고 음성 허용값이 false일 때 낭독을 막으며 true 복구 후 명시 낭독을 허용한다.
-    // 범위: 주입한 speechAllowed 계약을 검사한다. 실제 내비 안내·음성 포커스에서 이 허용값을 계산하는 연결은 포함하지 않는다.
+    // 검증: 활성 여정과 음성 허용 여부를 재검사하고 맥락·음성 허용 복구 시에도 먼저 발화하지 않는다.
     @Test
-    fun noActiveJourneyAsksForContextAndSpeechPermissionBlocksReading() {
+    fun contextAndSpeechAvailabilityUpdateAutomaticallyButReadingRemainsExplicit() {
         val f = Fixture()
         val active = f.trip
-        f.trip =
-            f.trip.copy(
-                journey = f.trip.journey.copy(
-                    phase = JourneyEntryPhase.AWAITING_NEW,
-                    context = null,
-                ),
-            )
-        f.owner.request()
+        f.trip = f.trip.copy(
+            journey = f.trip.journey.copy(phase = JourneyEntryPhase.AWAITING_NEW, context = null),
+        )
+        f.owner.onTripUpdated()
         assertEquals(VehicleAdvicePhase.NEEDS_CONTEXT, f.owner.state.value.phase)
         f.trip = active
         f.speechAllowed = false
-        f.owner.request()
+        f.owner.onTripUpdated()
         f.owner.read()
         assertEquals(0, f.reads)
         f.speechAllowed = true
         f.owner.onTripUpdated()
+        assertEquals(0, f.reads)
         f.owner.read()
         assertEquals(1, f.reads)
+    }
+
+    // 검증: 정상 범위의 유효 차량 정보가 있으면 정보 없음 대신 추가 제안 없음으로 표시한다.
+    @Test
+    fun healthyVehicleAutomaticallyShowsNoProposal() {
+        val f = Fixture()
+        f.trip = f.trip.copy(
+            vehicle = VehicleSnapshot(
+                batteryPercent = VehicleSignal.received(62, f.time.elapsedMillis),
+            ),
+        )
+        f.owner.onTripUpdated()
+        assertEquals(VehicleAdvicePhase.NO_PROPOSAL, f.owner.state.value.phase)
+        assertNull(f.owner.state.value.proposal)
+        assertTrue(f.lookups.isEmpty())
+        assertEquals(0, f.reads)
+    }
+
+    // 검증: 같은 제안 목록의 관측/30초 재평가는 선택한 항목을 보존하고 새 우선 행동이 생기면 첫 제안으로 전환한다.
+    @Test
+    fun stableAdvicePreservesTheSelectedItemButNewProposalsUseTheirPriority() {
+        val f = Fixture()
+        f.trip = f.trip.copy(
+            vehicle = VehicleSnapshot(
+                advice = VehicleAdviceSnapshot(
+                    washerFluidLow = VehicleSignal.received(true, f.time.elapsedMillis),
+                    cabinCelsius = VehicleSignal.received(35f, f.time.elapsedMillis),
+                ),
+            ),
+        )
+        f.owner.onTripUpdated()
+        f.owner.next()
+        val selected = f.owner.state.value.proposal
+        assertEquals(VehicleAdviceKind.COOL_CABIN, selected?.kind)
+        f.advance(1_000, refreshEvidence = true)
+        f.owner.onTripUpdated()
+        assertEquals(selected, f.owner.state.value.proposal)
+        f.advance(30_000, refreshEvidence = true)
+        f.owner.onTripUpdated()
+        assertEquals(selected, f.owner.state.value.proposal)
+        assertEquals(f.time, f.owner.state.value.result?.input?.observedAt)
+        f.trip = f.trip.copy(
+            vehicle = f.trip.vehicle.copy(
+                advice = f.trip.vehicle.advice.copy(
+                    doorsOpen = VehicleSignal.received(true, f.time.elapsedMillis),
+                ),
+            ),
+        )
+        f.owner.onTripUpdated()
+        assertEquals(VehicleAdviceKind.CLOSE_DOORS, f.owner.state.value.proposal?.kind)
+        assertTrue(f.lookups.isEmpty())
+        assertEquals(0, f.reads)
     }
 
     private class Fixture {
@@ -201,10 +253,17 @@ class GildongiVehicleRecommendationsTest {
         fun advance(millis: Long, refreshEvidence: Boolean = false) {
             time = TripTime(time.elapsedMillis + millis, time.utcMillis + millis)
             if (refreshEvidence) {
+                val advice = trip.vehicle.advice
                 trip = trip.copy(
                     vehicle = trip.vehicle.copy(
-                        advice = trip.vehicle.advice.copy(
-                            drivingMinutes = trip.vehicle.advice.drivingMinutes.copy(
+                        advice = advice.copy(
+                            drivingMinutes = advice.drivingMinutes.copy(
+                                updatedAtMillis = time.elapsedMillis,
+                            ),
+                            washerFluidLow = advice.washerFluidLow.copy(
+                                updatedAtMillis = time.elapsedMillis,
+                            ),
+                            cabinCelsius = advice.cabinCelsius.copy(
                                 updatedAtMillis = time.elapsedMillis,
                             ),
                         ),

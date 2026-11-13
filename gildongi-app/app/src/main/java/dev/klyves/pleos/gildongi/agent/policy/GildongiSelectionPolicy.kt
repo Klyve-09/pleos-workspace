@@ -17,7 +17,10 @@ internal object GildongiSelectionPolicy {
                 "Select nearby lodging by shortest verified driving time, then distance. " +
                     "Every listed option passed the road access checks."
             places.firstOrNull()?.category?.commute == true ->
-                "Select the verified candidate with the least extra driving time, then least extra distance."
+                "Every listed candidate has passed the destination-access and detour checks. " +
+                    "Select the verified candidate with the least extra driving time, " +
+                    "then least extra distance. If both extra values are equal, " +
+                    "choose the lowest numeric candidate ID (p0 before p1)."
             contextual ->
                 "Select a verified option marked for the journey when one is available. " +
                     "When comparing events, prefer an event whose dates include today, " +

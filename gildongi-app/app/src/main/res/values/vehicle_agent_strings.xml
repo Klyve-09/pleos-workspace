@@ -1,13 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="vehicle_agent_title">Vehicle Agent</string>
-    <string name="vehicle_agent_request">Get vehicle advice</string>
-    <string name="vehicle_agent_refresh">Refresh advice</string>
-    <string name="vehicle_agent_intro">Get an action recommendation based on your journey and current vehicle context.</string>
+    <string name="vehicle_agent_intro">Checking the current vehicle context.</string>
     <string name="vehicle_agent_context">Tell Gleo about your journey first.</string>
-    <string name="vehicle_agent_unavailable">Vehicle evidence is unavailable. Check the vehicle connection and try again.</string>
-    <string name="vehicle_agent_no_proposal">The available evidence does not call for an additional action. Some signals may be unsupported or unavailable.</string>
-    <string name="vehicle_agent_changed">The journey context or vehicle evidence changed. Refresh for a current recommendation.</string>
+    <string name="vehicle_agent_unavailable">Waiting for vehicle data. Advice updates automatically when data arrives.</string>
+    <string name="vehicle_agent_no_proposal">No additional action is suggested by the currently verified evidence.</string>
     <string name="vehicle_agent_next">Other advice %1$d/%2$d</string>
     <string name="vehicle_agent_read">Read advice</string>
     <string name="vehicle_agent_find_cafe">Find a café</string>
@@ -49,8 +46,8 @@
     <string name="vehicle_advice_warm_cabin_body">The reported cabin temperature is low. Check climate and seat heating before the next leg.</string>
     <string name="vehicle_advice_indoor_break_title">Consider a café break during your trip</string>
     <string name="vehicle_advice_indoor_break_body">The wipers are operating during your trip. Consider a café break before more outdoor activities.</string>
-    <string name="vehicle_advice_commute_destination_title">Confirm your commute destination first</string>
-    <string name="vehicle_advice_commute_destination_body">A current commute destination and remaining time are missing. Confirm a destination on the map and start guidance.</string>
+    <string name="vehicle_advice_commute_destination_title">Check your commute guidance</string>
+    <string name="vehicle_advice_commute_destination_body">The destination or current remaining time is unavailable. Check the guidance status on the map.</string>
     <string name="vehicle_advice_arrival_parking_title">Check parking before arrival</string>
     <string name="vehicle_advice_arrival_parking_body">Your commute destination is close. While parked, check parking candidates near the destination.</string>
     <string name="vehicle_advice_overnight_stay_title">Prepare the overnight part of your trip</string>

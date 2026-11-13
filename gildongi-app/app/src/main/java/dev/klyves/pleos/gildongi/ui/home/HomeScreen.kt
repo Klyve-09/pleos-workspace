@@ -77,7 +77,6 @@ fun HomeScreen(
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 HomeHeader(
                     situationText = state.journeyContext?.situationText,
-                    parked = parked,
                     compact = compactHeader,
                     preview = state.preview,
                     status = {
@@ -211,7 +210,6 @@ private fun TextStyle.forHome() = copy(fontSize = fontSize * 1.16f, lineHeight =
 @Composable
 private fun HomeHeader(
     situationText: String?,
-    parked: Boolean,
     compact: Boolean,
     preview: Boolean,
     status: @Composable () -> Unit,
@@ -235,7 +233,7 @@ private fun HomeHeader(
             modifier = Modifier.weight(1f)
                 .testTag(if (situationText != null) "journey-title" else "app-title")
                 .semantics { heading() },
-            maxLines = if (parked && situationText != null) 2 else 1,
+            maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
         if (!compact && preview) {
@@ -276,6 +274,13 @@ private fun HomeOptions(
         confirmText = stringResource(R.string.close_notice),
         onConfirm = { open = false },
     ) {
+        state.journeyContext?.situationText?.let { situationText ->
+            Text(
+                text = situationText,
+                style = MaterialTheme.typography.bodyLarge,
+                modifier = Modifier.testTag("journey-situation-details"),
+            )
+        }
         PleosButton(
             text = stringResource(R.string.vehicle_read),
             onClick = {

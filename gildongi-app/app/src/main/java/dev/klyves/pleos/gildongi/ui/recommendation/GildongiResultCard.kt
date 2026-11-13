@@ -61,10 +61,11 @@ internal fun GildongiResultCard(
                 card.place.road.meters,
                 card.place.road.seconds,
             )
+            val category = stringResource(tour?.type?.label ?: card.place.category.label)
             val kind = if (card.place.category.commute) {
-                R.string.recommendation_places
+                stringResource(R.string.recommendation_commute_kind, category)
             } else {
-                R.string.recommendation_stop
+                category
             }
             val eventDates = tour?.event?.let { event ->
                 val label = if (event.daysUntilStart > 0) {
@@ -88,15 +89,13 @@ internal fun GildongiResultCard(
                 },
             ).joinToString(" · ")
             CardText(
-                kind = stringResource(kind),
+                kind = kind,
                 title = place.name,
                 body = listOfNotNull(
-                    stringResource(tour?.type?.label ?: card.place.category.label),
                     place.address,
+                    facts,
                     eventDates,
                     lodgingTimes,
-                    facts,
-                    tour?.phone?.let { stringResource(R.string.recommendation_place_phone, it) },
                     if (place.isMappable) "" else stringResource(R.string.recommendation_unmapped),
                 )
                     .filter(String::isNotBlank).joinToString("\n"),
