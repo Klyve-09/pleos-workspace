@@ -1,5 +1,6 @@
 package dev.klyves.pleos.kakaonavi;
 
+import android.animation.ValueAnimator;
 import android.app.Application;
 import android.content.Context;
 import android.graphics.RectF;
@@ -7,6 +8,7 @@ import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
 import android.util.Log;
+import android.view.Choreographer;
 import com.kakaomobility.knsdk.*;
 import com.kakaomobility.knsdk.common.gps.KNGPSData;
 import com.kakaomobility.knsdk.common.objects.KNPOI;
@@ -50,6 +52,10 @@ public final class KakaoNavigator implements AutoCloseable {
     private final Listener listener;
     private final Handler main = new Handler(Looper.getMainLooper());
     private final PleosGpsAdapter gps = new PleosGpsAdapter();
+    private final MapMotion motion = new MapMotion();
+    private final Choreographer.FrameCallback motionFrame = this::drawMotionFrame;
+    private boolean motionFramePosted, motionGuiding;
+    private MapMotion.Pose displayedPose;
     private MarkerListener markerListener;
     private final KakaoMarkers mapMarkers = new KakaoMarkers(main, (id, token) -> {
         if (markerListener != null) markerListener.onMarkerSelected(id, token);
@@ -180,6 +186,7 @@ public final class KakaoNavigator implements AutoCloseable {
             return;
         }
         mapMarkers.detach();
+        stopMotion();
         ++mapRequest;
         map = view;
         renderedRouteMap = null;
@@ -195,6 +202,7 @@ public final class KakaoNavigator implements AutoCloseable {
     public void detachMap(KNMapView view) {
         if (map != view) return;
         mapMarkers.detach();
+        stopMotion();
         ++mapRequest;
         map = null;
         renderedRouteMap = null;
@@ -245,15 +253,66 @@ public final class KakaoNavigator implements AutoCloseable {
     private void drawFix() {
         if (!mapReady || map == null || fix == null || !fix.isFresh(System.currentTimeMillis())) return;
         FloatPoint point = KakaoMarkers.project(fix.latitude, fix.longitude);
+        drawPosition(point, fix.heading, fix.timestampMillis, false);
+    }
+
+    private void drawPosition(FloatPoint point, float heading, long timestampMillis, boolean guiding) {
+        if (motionGuiding != guiding) stopMotion();
+        motionGuiding = guiding;
+        long receivedAt = System.nanoTime() / 1_000_000;
+        if (!motion.offer(timestampMillis, receivedAt, point.getX(), point.getY(), heading)) return;
+        if (!ValueAnimator.areAnimatorsEnabled()) {
+            cancelMotionFrame();
+            applyPose(motion.latest());
+            return;
+        }
+        scheduleMotionFrame();
+    }
+
+    private void scheduleMotionFrame() {
+        if (motionFramePosted) return;
+        motionFramePosted = true;
+        Choreographer.getInstance().postFrameCallback(motionFrame);
+    }
+
+    private void drawMotionFrame(long frameTimeNanos) {
+        motionFramePosted = false;
+        if (!active || !mapReady || map == null) { stopMotion(); return; }
+        long frameTime = frameTimeNanos / 1_000_000;
+        MapMotion.Pose pose = motion.sample(frameTime);
+        if (pose != null && !pose.sameAs(displayedPose)) applyPose(pose);
+        if (motion.hasPendingFrames(frameTime)) scheduleMotionFrame();
+    }
+
+    private void applyPose(MapMotion.Pose pose) {
+        FloatPoint point = new FloatPoint((float) pose.x, (float) pose.y);
         if (map.getUserLocation() != null) {
             map.getUserLocation().setVisible(true);
-            map.getUserLocation().animate(point, fix.heading, 500L, false);
+            map.getUserLocation().setCoordinate(point);
+            map.getUserLocation().setAngle(pose.heading);
         }
         if (following) {
             float zoom = guidanceStarted ? DEFAULT_FOLLOW_ZOOM : idleFollowZoom;
             float tilt = guidanceStarted ? guidanceTilt : 0f;
-            map.moveCamera(new KNMapCameraUpdate().targetTo(point).zoomTo(zoom).tiltTo(tilt), false, false);
+            KNMapCameraUpdate update = new KNMapCameraUpdate().targetTo(point).zoomTo(zoom).tiltTo(tilt);
+            if (guidanceStarted) update.bearingTo(pose.heading);
+            // One vsync pose drives both objects; no independent SDK animation jobs or easing restarts.
+            map.moveCamera(update, false, false);
         }
+        displayedPose = pose;
+    }
+
+    private void cancelMotionFrame() {
+        if (!motionFramePosted) return;
+        Choreographer.getInstance().removeFrameCallback(motionFrame);
+        motionFramePosted = false;
+    }
+
+    private void stopMotion() {
+        cancelMotionFrame();
+        motion.reset();
+        displayedPose = null;
+        motionGuiding = false;
     }
 
     private void renderRoute() {
@@ -445,7 +504,8 @@ public final class KakaoNavigator implements AutoCloseable {
 
     public void followLocation() {
         following = true;
-        drawFix();
+        if (mapReady && map != null && displayedPose != null) applyPose(displayedPose);
+        else drawFix();
         publish();
     }
 
@@ -470,6 +530,7 @@ public final class KakaoNavigator implements AutoCloseable {
 
     public void stopGuidance(NavigationState.GuidanceEnd reason) {
         ++routeRequest;
+        stopMotion();
         clearPendingRoute();
         guideSession = null;
         clearGuidanceAudioObserver();
@@ -563,6 +624,7 @@ public final class KakaoNavigator implements AutoCloseable {
                 if (guideSession != this || guidance != value || !canApplyRoute(token, request, mapToken)) return;
                 clearPendingRoute();
                 guidanceStarted = true;
+                stopMotion();
                 phase = NavigationState.Phase.GUIDING;
                 markRouteUpdated();
                 meters = route.getTotalDist();
@@ -634,12 +696,8 @@ public final class KakaoNavigator implements AutoCloseable {
                     FloatPoint point = new FloatPoint((float) gpsData.getPos().getX(), (float) gpsData.getPos().getY());
                     map.setGpsOrigin(update.getGpsOrigin());
                     map.setGpsMatched(update.getGpsMatched());
-                    if (map.getUserLocation() != null) {
-                        map.getUserLocation().setVisible(true);
-                        map.getUserLocation().animate(point, gpsData.getAngle(), 500L, false);
-                    }
-                    if (following) map.moveCamera(new KNMapCameraUpdate().targetTo(point).zoomTo(DEFAULT_FOLLOW_ZOOM)
-                            .bearingTo(gpsData.getAngle()).tiltTo(guidanceTilt), false, false);
+                    drawPosition(point, gpsData.getAngle(), gpsData.getTimestamp() == null
+                            ? calculatedAt : gpsData.getTimestamp().getTimeInMillis(), true);
                 }
                 if (location != null && route != null) {
                     meters = route.remainDistFromLocation(location);

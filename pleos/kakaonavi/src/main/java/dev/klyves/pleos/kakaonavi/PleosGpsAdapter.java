@@ -10,6 +10,10 @@ public final class PleosGpsAdapter {
     public void feed(KNGPSManager manager, LocationFix fix) {
         if (manager == null || fix == null || !fix.isFresh(System.currentTimeMillis())) return;
         if (previous != null && fix.timestampMillis <= previous.timestampMillis) return;
+        // Extended Controls can echo the same coordinate between its 1 Hz route points.
+        // Do not turn that short echo into a zero-speed fix, then an inflated next-segment speed.
+        if (previous != null && fix.timestampMillis - previous.timestampMillis < 750
+                && fix.latitude == previous.latitude && fix.longitude == previous.longitude) return;
         float speed = 0;
         if (previous != null) {
             long delta = fix.timestampMillis - previous.timestampMillis;
