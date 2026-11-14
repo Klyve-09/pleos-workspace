@@ -2,7 +2,6 @@
 .DS_Store
 /downloads/
 /logs/
-/apk/*.apk
 
 # 제출 서류 (서명한 동의서, 팀원 연락처 등 개인정보)
 /submission/
