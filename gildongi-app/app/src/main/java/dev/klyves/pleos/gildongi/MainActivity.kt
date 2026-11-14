@@ -96,6 +96,7 @@ class MainActivity : ComponentActivity() {
                 TripTime(android.os.SystemClock.elapsedRealtime(), System.currentTimeMillis())
             },
             parked = ::isParked,
+            adviceAllowed = { services.canAnnounceVehicleAdvice() },
             speechAllowed = { recommendationSpeech.canReadWithNavigation() },
             speak = { output, current ->
                 output.proposal?.kind?.let { kind ->
@@ -260,16 +261,20 @@ class MainActivity : ComponentActivity() {
                                         delay(500L)
                                     }
                                 },
-                            ) { output, _, service, _ -> output to service.playback.isBusy }
+                            ) { _, _, service, _ ->
+                                vehicleRecommendations.automaticAdvice to service.playback.isBusy
+                            }
                                 .collect { (output, busy) ->
                                     vehicleSpeech.update(
                                         output,
                                         // A voice guidance request is about to replace route advice.
                                         canSpeak =
-                                        !busy && gleoNavigationRequests == 0 &&
+                                        !busy &&
+                                            gleoNavigationRequests == 0 &&
                                             recommendationSpeech.canAnnounceVehicleAdvice(),
                                     ) {
-                                        vehicleRecommendations.canAnnounce(output) &&
+                                        lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) &&
+                                            vehicleRecommendations.canAnnounce(output) &&
                                             recommendationSpeech.canAnnounceVehicleAdvice()
                                     }
                                 }
@@ -327,7 +332,7 @@ class MainActivity : ComponentActivity() {
                                 )
                             },
                             onReadVehicle = services::readVehicleStatus,
-                            onStopSpeech = ::stopSpeech,
+                            onStopSpeech = { if (isParked()) stopSpeech() },
                         )
                     }
                 }

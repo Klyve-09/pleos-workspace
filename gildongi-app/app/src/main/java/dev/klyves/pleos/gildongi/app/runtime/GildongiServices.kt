@@ -10,6 +10,7 @@ import android.os.SystemClock
 import dev.klyves.pleos.gildongi.BuildConfig
 import dev.klyves.pleos.gildongi.R
 import dev.klyves.pleos.gildongi.output.policy.VehiclePresentation
+import dev.klyves.pleos.gildongi.output.policy.vehicleAdviceAllowed
 import dev.klyves.pleos.gildongi.output.policy.vehiclePresentation
 import dev.klyves.pleos.gildongi.output.speech.GildongiSpeechOutput
 import dev.klyves.pleos.gildongi.output.status.GildongiServiceState
@@ -61,6 +62,9 @@ internal class GildongiServices(
     }
 
     fun isParked(): Boolean = currentPresentation() == VehiclePresentation.PARKED
+
+    fun canAnnounceVehicleAdvice(): Boolean = started &&
+        vehicleAdviceAllowed(vehicle.state, SystemClock.elapsedRealtime())
 
     internal fun currentPresentation(): VehiclePresentation = if (started) {
         vehiclePresentation(vehicle.state, SystemClock.elapsedRealtime())
@@ -123,7 +127,7 @@ internal class GildongiServices(
     }
 
     fun speakAutomaticVehicleAdvice(text: String, stillAllowed: () -> Boolean) {
-        if (isParked() && stillAllowed()) speak(text, stillAllowed)
+        if (canAnnounceVehicleAdvice() && stillAllowed()) speak(text, stillAllowed)
     }
 
     private fun speak(text: String, stillAllowed: (() -> Boolean)? = null): Boolean {

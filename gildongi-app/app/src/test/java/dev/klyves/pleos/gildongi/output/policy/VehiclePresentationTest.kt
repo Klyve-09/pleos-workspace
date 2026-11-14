@@ -6,6 +6,8 @@ import dev.klyves.pleos.vehicle.VehicleSignal
 import dev.klyves.pleos.vehicle.VehicleSnapshot
 import dev.klyves.pleos.vehicle.VehicleUxRestrictions
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 // 범위: 직접 만든 VehicleSnapshot으로 화면 제한 분류 함수만 확인한다. 실제 차량 콜백과 카드·지도 UI의 표시/숨김은 확인하지 않는다.
@@ -16,6 +18,54 @@ class VehiclePresentationTest {
         gear = VehicleSignal.received(VehicleGear.PARK, now),
         uxRestrictions = VehicleSignal.received(VehicleUxRestrictions(false, 0), now),
     )
+
+    @Test
+    fun drivingAndSignalWaitAllowVoiceAdviceWithoutUnlockingCards() {
+        assertTrue(vehicleAdviceAllowed(parked, now))
+        for (speed in listOf(0f, 11.11f)) {
+            val driving = parked.copy(
+                gear = VehicleSignal.received(VehicleGear.DRIVE, now),
+                speedMetersPerSecond = VehicleSignal.received(speed, now),
+                uxRestrictions = VehicleSignal.received(VehicleUxRestrictions(true, 80), now),
+            )
+            assertTrue(vehicleAdviceAllowed(driving, now))
+            assertEquals(
+                if (speed == 0f) VehiclePresentation.SIGNAL_WAIT else VehiclePresentation.MOVING,
+                vehiclePresentation(driving, now),
+            )
+            assertFalse(vehicleAdviceAllowed(driving, now + 3_001))
+        }
+    }
+
+    @Test
+    fun reverseAndConflictingOrUnknownSignalsDoNotAllowAdvice() {
+        for (gear in VehicleGear.entries) {
+            for (speed in listOf(-2f, 0f, 11.11f, Float.NaN)) {
+                val vehicle = parked.copy(
+                    gear = VehicleSignal.received(gear, now),
+                    speedMetersPerSecond = VehicleSignal.received(speed, now),
+                )
+                assertEquals(
+                    "$gear at $speed",
+                    (gear == VehicleGear.PARK && speed == 0f) ||
+                        (gear == VehicleGear.DRIVE && speed >= 0f),
+                    vehicleAdviceAllowed(vehicle, now),
+                )
+            }
+        }
+        assertFalse(vehicleAdviceAllowed(VehicleSnapshot(), now))
+        for (status in SignalStatus.entries.filter { it != SignalStatus.AVAILABLE }) {
+            assertFalse(
+                vehicleAdviceAllowed(parked.copy(gear = VehicleSignal(status = status)), now),
+            )
+            assertFalse(
+                vehicleAdviceAllowed(
+                    parked.copy(uxRestrictions = VehicleSignal(status = status)),
+                    now,
+                ),
+            )
+        }
+    }
 
     // 검증: P·0·UX 제한 없음은 PARKED, 플랫폼 제한은 RESTRICTED, 신호 없는 기본 상태는 UNKNOWN으로 분류한다.
     @Test

@@ -23,7 +23,7 @@ internal class GildongiVehicleSpeechMemory : ViewModel() {
     }
 }
 
-/** Speaks stable, current parked advice once per journey and cue without queuing stale results. */
+/** Speaks stable, current advice once per journey and cue without queuing stale results. */
 internal class GildongiVehicleSpeechController(
     private val memory: GildongiVehicleSpeechMemory,
     private val now: () -> Long,
@@ -58,7 +58,7 @@ internal class GildongiVehicleSpeechController(
             pending = Pending(session, cue, time)
             return
         }
-        // Vehicle reads arrive separately. Let the highest-priority visible advice settle first.
+        // Vehicle reads arrive separately. Let the highest-priority advice settle first.
         if (!canSpeak || time - waiting.since < 1_500L) return
         // Claim before output: focus denial, interruption and recreation must not cause a loop.
         memory.claim(session, cue)

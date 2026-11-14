@@ -33,3 +33,13 @@ fun vehiclePresentation(vehicle: VehicleSnapshot, nowMillis: Long): VehiclePrese
         VehiclePresentation.RESTRICTED
     }
 }
+
+/** Voice-only advice can continue in Drive; this never enables a screen or navigation action. */
+internal fun vehicleAdviceAllowed(vehicle: VehicleSnapshot, nowMillis: Long): Boolean =
+    when (vehiclePresentation(vehicle, nowMillis)) {
+        VehiclePresentation.PARKED -> true
+        VehiclePresentation.MOVING, VehiclePresentation.SIGNAL_WAIT ->
+            vehicle.gear.value == VehicleGear.DRIVE &&
+                (vehicle.speedMetersPerSecond.value ?: -1f) >= 0f
+        else -> false
+    }

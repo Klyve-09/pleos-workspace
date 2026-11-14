@@ -45,7 +45,7 @@ class GildongiVehicleSpeechControllerTest {
     }
 
     @Test
-    fun leavingParkOrLosingCurrentEvidenceDiscardsPendingAdviceAndRevokesSpeech() {
+    fun losingCurrentEvidenceDiscardsPendingAdviceAndRevokesSpeech() {
         val f = Fixture()
         f.update()
         f.current = false
@@ -57,6 +57,30 @@ class GildongiVehicleSpeechControllerTest {
         assertEquals(1, f.spoken.size)
         f.current = false
         assertFalse(requireNotNull(f.continueSpeech).invoke())
+    }
+
+    @Test
+    fun navigationInterruptsSpeechAndDoesNotReplayTheSameCueAfterItFinishes() {
+        val f = Fixture()
+        f.update()
+        f.advance(1_500)
+        f.current = false // A navigation prompt starts; the playback guard must stop speech.
+        assertFalse(requireNotNull(f.continueSpeech).invoke())
+        f.update()
+        f.current = true
+        f.advance(2_000)
+        assertEquals(1, f.spoken.size)
+
+        val original = f.output
+        val proposal = GildongiVehicleAdvice(VehicleAdviceKind.ARRIVAL_PARKING, emptySet())
+        f.output = original.copy(result = original.result?.copy(proposals = listOf(proposal)))
+        f.update()
+        f.advance(1_500)
+        assertEquals(2, f.spoken.size)
+        f.output = original
+        f.update()
+        f.advance(30_001)
+        assertEquals(2, f.spoken.size)
     }
 
     @Test

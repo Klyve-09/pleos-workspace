@@ -1,5 +1,5 @@
 {
-  "schema_version": 2,
+  "schema_version": 3,
   "name": "일산역 → 서울역 · 커피 휴식 포함 50분",
   "duration_seconds": 3000,
   "sample_interval_seconds": 1,
@@ -7,6 +7,26 @@
   "initial_battery_percent": 62,
   "final_battery_percent": 56,
   "initial_range_m": 286000,
+  "voice_scenes": {
+    "commute": [
+      {
+        "id": "commute_energy",
+        "start_seconds": 180,
+        "end_seconds": 300,
+        "label": "출근 · 충전·주유 확인",
+        "battery_percent": 18
+      }
+    ],
+    "travel": [
+      {
+        "id": "travel_indoor_break",
+        "start_seconds": 120,
+        "end_seconds": 240,
+        "label": "여행 · 실내 휴식",
+        "front_wiper": "Low"
+      }
+    ]
+  },
   "phases": [
     {
       "id": "departure",

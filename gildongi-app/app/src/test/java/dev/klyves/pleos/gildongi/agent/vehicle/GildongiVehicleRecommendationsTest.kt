@@ -14,6 +14,7 @@ import dev.klyves.pleos.vehicle.VehicleAdviceSnapshot
 import dev.klyves.pleos.vehicle.VehicleSignal
 import dev.klyves.pleos.vehicle.VehicleSnapshot
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -72,22 +73,66 @@ class GildongiVehicleRecommendationsTest {
         assertEquals(listOf(PlaceRequest.CAFE), f.lookups)
     }
 
-    // 검증: 정차 해제 시 행동을 지우고, 다시 정차하면 현재 상태를 재평가하되 음성·장소 요청은 자동 재개하지 않는다.
+    // 검증: 주행 중 음성용 행동은 유지하지만 오래된 화면 동작까지 모두 정차 조건을 다시 검사한다.
     @Test
-    fun leavingParkClearsAdviceAndReturningReevaluatesWithoutReplayingActions() {
+    fun drivingKeepsAutomaticAdviceButBlocksAllScreenActionsUntilParking() {
         val f = Fixture()
         f.owner.onTripUpdated()
+        val parkedAdvice = f.owner.automaticAdvice
         f.parked = false
-        f.owner.onTripUpdated()
-        assertEquals(VehicleAdvicePhase.IDLE, f.owner.state.value.phase)
-        assertNull(f.owner.state.value.result)
         f.owner.read()
         f.owner.findPlace()
+        f.owner.next()
+        f.owner.onTripUpdated()
+        assertEquals(VehicleAdvicePhase.READY, f.owner.state.value.phase)
+        assertFalse(f.owner.state.value.canRead)
+        assertTrue(f.owner.canAnnounce(parkedAdvice))
+        f.owner.read()
+        f.owner.findPlace()
+        f.owner.next()
+        assertTrue(f.lookups.isEmpty())
+        assertEquals(0, f.reads)
         f.parked = true
         f.owner.onTripUpdated()
         assertEquals(VehicleAdvicePhase.READY, f.owner.state.value.phase)
         assertTrue(f.lookups.isEmpty())
         assertEquals(0, f.reads)
+        f.owner.findPlace()
+        assertEquals(listOf(PlaceRequest.CAFE), f.lookups)
+    }
+
+    @Test
+    fun unsafeOrUnknownVehicleStateRevokesSpeechAndClearsTheAssessment() {
+        val f = Fixture()
+        f.owner.onTripUpdated()
+        val original = f.owner.automaticAdvice
+        f.adviceAllowed = false
+        assertFalse(f.owner.canAnnounce(original))
+        f.owner.read()
+        f.owner.findPlace()
+        f.owner.onTripUpdated()
+        assertEquals(VehicleAdvicePhase.IDLE, f.owner.state.value.phase)
+        assertTrue(f.lookups.isEmpty())
+        assertEquals(0, f.reads)
+    }
+
+    @Test
+    fun emptyAssessmentCanExplainItselfOnlyWhileParked() {
+        val f = Fixture()
+        for (vehicle in listOf(
+            VehicleSnapshot(batteryPercent = VehicleSignal.received(62, f.time.elapsedMillis)),
+            VehicleSnapshot(),
+        )) {
+            f.parked = true
+            f.trip = f.trip.copy(vehicle = vehicle)
+            f.owner.onTripUpdated()
+            val output = f.owner.automaticAdvice
+            assertTrue(f.owner.canAnnounce(output))
+            f.parked = false
+            assertFalse(f.owner.canAnnounce(output))
+            f.owner.onTripUpdated()
+            assertFalse(f.owner.canAnnounce(f.owner.automaticAdvice))
+        }
     }
 
     // 검증: 수집을 중단한 화면에서는 정차 허용 캐시가 남아도 결과를 다시 만들지 않는다.
@@ -240,6 +285,16 @@ class GildongiVehicleRecommendationsTest {
         f.owner.next()
         val selected = f.owner.state.value.proposal
         assertEquals(VehicleAdviceKind.COOL_CABIN, selected?.kind)
+        assertEquals(
+            VehicleAdviceKind.WASHER_BEFORE_TRAVEL,
+            f.owner.automaticAdvice.proposal?.kind,
+        )
+        assertTrue(f.owner.canAnnounce(f.owner.automaticAdvice))
+        assertFalse(f.owner.canAnnounce(f.owner.state.value))
+        f.parked = false
+        f.owner.next()
+        assertEquals(selected, f.owner.state.value.proposal)
+        f.parked = true
         f.advance(1_000, refreshEvidence = true)
         f.owner.onTripUpdated()
         assertEquals(selected, f.owner.state.value.proposal)
@@ -263,6 +318,7 @@ class GildongiVehicleRecommendationsTest {
     private class Fixture {
         var time = TripTime(100_000, 1_700_000_000_000)
         var parked = true
+        var adviceAllowed = true
         var speechAllowed = true
         var reads = 0
         val lookups = mutableListOf<PlaceRequest>()
@@ -281,6 +337,7 @@ class GildongiVehicleRecommendationsTest {
             { trip },
             { time },
             { parked },
+            { adviceAllowed },
             { speechAllowed },
             { _, allowed -> if (allowed()) reads++ },
             { kind, revision ->

@@ -3,7 +3,8 @@
 
 Extended Controls only moves the emulator GPS. The app decides parked/driving screens from the
 vehicle gear and speed, so this tool finds the current point of ilsan-seoul-50min.gpx and sends
-the same second of vehicle.csv to the Pleos Virtual Console.
+the same second of vehicle.csv to the Pleos Virtual Console. --situation selects a short
+vehicle-signal scene from source/scenario.json so new advice can be heard while driving.
 """
 import argparse
 import csv
@@ -92,6 +93,33 @@ def phase_labels():
         return {p["id"]: p["label"] for p in json.loads(SCENARIO.read_text())["phases"]}
     except (OSError, ValueError, KeyError):
         return {}
+
+
+def load_voice_scenes(situation, samples):
+    scenes = json.loads(SCENARIO.read_text())["voice_scenes"][situation]
+    previous_end = 0
+    ids = set()
+    for scene in scenes:
+        start, end = scene["start_seconds"], scene["end_seconds"]
+        if (type(start) is not int or type(end) is not int or
+                not previous_end <= start < end <= samples[-1].elapsed):
+            raise ValueError("Voice scenes must be ordered, disjoint and within the GPX")
+        if any(s.gear != "Drive" or round(s.speed) == 0 for s in samples[start:end]):
+            raise ValueError("Voice scenes must stay inside a moving Drive section")
+        if not scene["id"] or scene["id"] in ids or not scene["label"]:
+            raise ValueError("Voice scenes need unique IDs and a label")
+        if set(scene) - {"id", "label", "start_seconds", "end_seconds", "battery_percent", "front_wiper"}:
+            raise ValueError("Unsupported voice scene field")
+        if not ({"battery_percent", "front_wiper"} & scene.keys()):
+            raise ValueError("Voice scenes must change a vehicle input")
+        battery = scene.get("battery_percent", 62)
+        if type(battery) not in (int, float) or not math.isfinite(battery) or not 0 <= battery <= 100:
+            raise ValueError("Invalid voice scene battery value")
+        if scene.get("front_wiper", "Off") not in ("Off", "Low", "High", "Auto"):
+            raise ValueError("Invalid voice scene wiper mode")
+        previous_end = end
+        ids.add(scene["id"])
+    return scenes
 
 
 def parse_fix(report, user):
@@ -185,12 +213,16 @@ class Target:
     speed: int
     battery: float
     range_m: int
+    front_wiper: str = "Off"
+    voice_scene: str = ""
 
 
-def target_for(sample, playing):
+def target_for(sample, playing, scenes=()):
     # A paused or stopped route holds the current gear at 0 km/h (D/0 is shown as signal wait).
+    scene = next((s for s in scenes if s["start_seconds"] <= sample.elapsed < s["end_seconds"]), {})
     return Target(sample.elapsed, sample.gear, round(sample.speed) if playing else 0,
-                  sample.battery, sample.range_m)
+                  scene.get("battery_percent", sample.battery), sample.range_m,
+                  scene.get("front_wiper", "Off"), scene.get("id", ""))
 
 
 def clock(seconds):
@@ -198,12 +230,13 @@ def clock(seconds):
 
 
 class Follower(route_replay.Replay):
-    def __init__(self, args, samples):
+    def __init__(self, args, samples, scenes):
         super().__init__(args)
         self.samples = samples
+        self.scenes = scenes
         self.labels = phase_labels()
         self.lock = threading.Lock()
-        self.target = target_for(samples[0], False)
+        self.target = target_for(samples[0], False, scenes)
         self.ready = threading.Event()
         self.session_path = f"/browser/session?client=gildongi-follow-{os.getpid()}"
 
@@ -235,6 +268,8 @@ class Follower(route_replay.Replay):
                         self.console(f"/vehicle/ev-battery?field=soc&value={target.battery}", "PUT")
                     if previous is None or target.range_m != previous.range_m:
                         self.console(f"/vehicle/odometer?remaining_range_m={target.range_m}", "PUT")
+                    if previous is None or target.front_wiper != previous.front_wiper:
+                        self.console("/vehicle/body?front_wiper=" + target.front_wiper, "PUT")
                     # This Virtual Console accepts integer km/h only.
                     self.console(f"/vehicle/controls?speed={target.speed}", "PUT")
                     if target != previous:
@@ -250,6 +285,8 @@ class Follower(route_replay.Replay):
 
     def describe(self, sample, target, playing, tracker):
         label = self.labels.get(sample.phase, sample.phase)
+        if target.voice_scene:
+            label += " · " + next(s["label"] for s in self.scenes if s["id"] == target.voice_scene)
         state = "P·0" if target.gear == "Park" else "D·0" if target.speed == 0 else "D·주행"
         note = ""
         if tracker.off_route:
@@ -268,7 +305,7 @@ class Follower(route_replay.Replay):
         forwarded = False
         monitor = None
         publisher = None
-        result = {"serial": args.serial, "rate": args.rate}
+        result = {"serial": args.serial, "rate": args.rate, "situation": args.situation}
         try:
             forwarded = self.forward_console()
             original = self.console("/vehicle/state")
@@ -297,12 +334,13 @@ class Follower(route_replay.Replay):
                 index = tracker.update(fix)
                 playing = not tracker.stalled
                 sample = self.samples[index]
-                target = target_for(sample, playing)
+                target = target_for(sample, playing, self.scenes)
                 with self.lock:
                     self.target = target
                 line = self.describe(sample, target, playing, tracker)
                 # Print scene/state changes only; the per-second detail goes to observations.jsonl.
-                key = (sample.phase, target.gear, target.speed == 0, tracker.holding, playing, tracker.off_route)
+                key = (sample.phase, target.voice_scene, target.gear, target.speed == 0,
+                       tracker.holding, playing, tracker.off_route)
                 if key != last_line:
                     print(line, flush=True)
                     last_line = key
@@ -328,6 +366,7 @@ class Follower(route_replay.Replay):
                     self.console("/vehicle/gear?gear=" + gear, "PUT")
                     self.console(f"/vehicle/odometer?remaining_range_m={original['odometer']['remaining_range_m']}", "PUT")
                     self.console(f"/vehicle/ev-battery?field=soc&value={original['ev_battery']['state_of_charge']}", "PUT")
+                    self.console("/vehicle/body?front_wiper=" + original["body"]["wipers"]["front"]["mode"], "PUT")
                     self.console(f"/vehicle/controls?speed={original['controls']['speed_kph']}", "PUT")
                     result["vehicle_restored"] = True
                 except Exception as error:
@@ -352,7 +391,7 @@ class Follower(route_replay.Replay):
         return 1 if result.get("error") or restore_errors else 0
 
 
-def check(samples):
+def check(samples, situation, scenes):
     tracker = Tracker(samples)
     stops = []
     index = 0
@@ -363,6 +402,7 @@ def check(samples):
             stops.append({"from": clock(index), "to": clock(end + 1), "gears": gears})
         index = end + 1
     print(json.dumps({"samples": len(samples), "duration": clock(samples[-1].elapsed),
+                      "situation": situation, "voice_scenes": scenes,
                       "stops": stops}, ensure_ascii=False, indent=2))
 
 
@@ -373,6 +413,8 @@ def main():
     parser.add_argument("--monitor-port", type=int, default=8089, help="Read-only console view")
     parser.add_argument("--no-monitor", action="store_true")
     parser.add_argument("--rate", type=float, default=1, help="Extended Controls playback speed")
+    parser.add_argument("--situation", choices=("commute", "travel"), default="commute",
+                        help="Voice scene: commute (default) or travel")
     parser.add_argument("--check", action="store_true", help="Validate the files and list stops; no emulator")
     parser.add_argument("--output", type=Path,
                         default=ROOT / "logs/gildongi-demo" / (time.strftime("%Y%m%d-%H%M%S") + "-follow"))
@@ -382,13 +424,14 @@ def main():
     if args.monitor_port == args.console_port:
         parser.error("Monitor port must differ from the console port")
     samples = load_samples()
+    scenes = load_voice_scenes(args.situation, samples)
     if args.check:
-        check(samples)
+        check(samples, args.situation, scenes)
         return 0
     if not args.serial.startswith("emulator-"):
         parser.error("This tool only changes an Android emulator")
     signal.signal(signal.SIGTERM, lambda *_: (_ for _ in ()).throw(KeyboardInterrupt()))
-    return Follower(args, samples).run()
+    return Follower(args, samples, scenes).run()
 
 
 if __name__ == "__main__":

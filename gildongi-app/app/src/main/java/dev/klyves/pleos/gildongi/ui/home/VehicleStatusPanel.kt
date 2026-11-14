@@ -102,7 +102,8 @@ internal fun VehicleStatusActions(
     } else {
         null
     }
-    if (!canRequestPermission && !state.playback.isBusy && speechStatus == null) return
+    val canStopSpeech = state.presentation == VehiclePresentation.PARKED && state.playback.isBusy
+    if (!canRequestPermission && !canStopSpeech && speechStatus == null) return
 
     FlowRow(
         Modifier.fillMaxWidth(),
@@ -117,7 +118,7 @@ internal fun VehicleStatusActions(
                 modifier = Modifier.testTag("vehicle-permission"),
             )
         }
-        if (state.playback.isBusy) {
+        if (canStopSpeech) {
             PleosButton(
                 text = stringResource(R.string.voice_stop),
                 onClick = onStop,

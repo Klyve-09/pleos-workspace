@@ -42,17 +42,102 @@ import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
 import org.junit.BeforeClass
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
-// 실제 Pleos TTS와 Home을 연결한다. 콘솔의 P/0·UX 허용은 외부 fixture로 준비한다.
+// 실제 Pleos TTS와 Home을 연결한다. 기본은 P/0이며 주행 항목은 명시적 D fixture로 따로 실행한다.
 @RunWith(AndroidJUnit4::class)
 class SpeechCaptionIntegrationTest {
     @get:Rule val compose = createEmptyComposeRule()
     private val instrumentation get() = InstrumentationRegistry.getInstrumentation()
     private val context get() = instrumentation.targetContext
+
+    // 호스트에서 D 주행/D·0을 유지하고 -e verifyDrivingAdvice true -e motion MOVING/SIGNAL_WAIT로 실행한다.
+    // 실제 차량·TTS·화면을 검증하며 Gleo 인식과 물리 스피커 청취는 포함하지 않는다.
+    @Test
+    fun drivingAdviceSpeaksWithCardsLockedAndDoesNotRepeatAfterRecreation() {
+        withDrivingJourney("서울역 근처로 함께 여행 중") { scenario ->
+            val text = waitForCaption(scenario)
+            assertTrue(text == context.getString(VehicleAdviceKind.GROUP_BREAK.speech))
+            assertDrivingControlsLocked()
+            capture("vehicle-driving-auto-voice.png")
+            waitForPhase(scenario, PlaybackPhase.COMPLETE)
+            assertCleared(scenario)
+            scenario.recreate()
+            compose.waitUntil(10_000) {
+                var restored = false
+                scenario.onActivity {
+                    restored = it.vehicleRecommendationOutput.value.proposal?.kind ==
+                        VehicleAdviceKind.GROUP_BREAK
+                }
+                restored
+            }
+            assertDrivingControlsLocked()
+            assertQuietFor(scenario, 4_000L)
+        }
+    }
+
+    @Test
+    fun drivingDoesNotNarrateNoProposalStatus() {
+        withDrivingJourney("서울역 근처로 여행 중") { scenario ->
+            compose.waitUntil(15_000) {
+                var noProposal = false
+                scenario.onActivity {
+                    noProposal = it.vehicleRecommendationOutput.value.phase ==
+                        VehicleAdvicePhase.NO_PROPOSAL
+                }
+                noProposal
+            }
+            assertDrivingControlsLocked()
+            assertQuietFor(scenario, 4_000L)
+        }
+    }
+
+    private fun assertDrivingControlsLocked() {
+        compose.onNodeWithTag("restricted-home").assertIsDisplayed()
+        for (tag in listOf(
+            "home-options",
+            "vehicle-guidance-panel",
+            "vehicle-agent-read",
+            "stop-speech",
+            "home-recommendations",
+            "recommendation-panel",
+        )) {
+            compose.onNodeWithTag(tag).assertDoesNotExist()
+        }
+    }
+
+    private fun assertQuietFor(scenario: ActivityScenario<MainActivity>, millis: Long) {
+        val deadline = android.os.SystemClock.elapsedRealtime() + millis
+        while (android.os.SystemClock.elapsedRealtime() < deadline) {
+            scenario.onActivity {
+                assertFalse(it.serviceState.value.playback.isBusy)
+                assertNull(it.serviceState.value.speechText)
+            }
+            android.os.SystemClock.sleep(100)
+        }
+    }
+
+    private fun withDrivingJourney(text: String, check: (ActivityScenario<MainActivity>) -> Unit) {
+        val args = InstrumentationRegistry.getArguments()
+        assumeTrue(
+            "Requires an explicit driving console fixture",
+            args.getString("verifyDrivingAdvice") == "true",
+        )
+        val motion = VehiclePresentation.valueOf(requireNotNull(args.getString("motion")))
+        assertTrue(
+            motion == VehiclePresentation.MOVING || motion == VehiclePresentation.SIGNAL_WAIT,
+        )
+        withJourney(
+            text,
+            waitForAutomaticSpeech = false,
+            expectedPresentation = motion,
+            check = check,
+        )
+    }
 
     // 새 여정 접수 뒤 버튼 조작 없이 실제 Pleos TTS가 차량 제안의 음성 요약을 재생하는지 확인한다.
     @Test
@@ -276,6 +361,7 @@ class SpeechCaptionIntegrationTest {
     private fun withJourney(
         situationText: String = "서울역 근처로 여행 중",
         waitForAutomaticSpeech: Boolean = true,
+        expectedPresentation: VehiclePresentation = VehiclePresentation.PARKED,
         check: (ActivityScenario<MainActivity>) -> Unit,
     ) {
         val recentFile = context.filesDir.resolve(FileRecentJourneyStore.FILE_NAME)
@@ -287,11 +373,11 @@ class SpeechCaptionIntegrationTest {
                 .putExtra("situationText", situationText)
             ActivityScenario.launch<MainActivity>(intent).use { scenario ->
                 compose.waitUntil(10_000) {
-                    var parked = false
+                    var ready = false
                     scenario.onActivity {
-                        parked = it.serviceState.value.presentation == VehiclePresentation.PARKED
+                        ready = it.serviceState.value.presentation == expectedPresentation
                     }
-                    parked
+                    ready
                 }
                 if (waitForAutomaticSpeech) {
                     waitForCaption(scenario)

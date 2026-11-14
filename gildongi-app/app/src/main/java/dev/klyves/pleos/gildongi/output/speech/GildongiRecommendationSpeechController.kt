@@ -53,6 +53,7 @@ internal class GildongiRecommendationSpeechController(
 
     fun canAnnounceVehicleAdvice(): Boolean = navigation.value.navigation.let {
         it.phase != NavigationState.Phase.ROUTING &&
+            it.guidanceAudioPlaying != true &&
             (it.phase != NavigationState.Phase.GUIDING || it.guidanceAudioPlaying == false)
     }
 

@@ -14,12 +14,13 @@ import dev.klyves.pleos.gildongi.ui.contract.GildongiVehicleRecommendationUi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
-/** Refreshes parked vehicle advice; the output speech controller owns automatic narration. */
+/** Evaluates voice advice during a journey while keeping every UI action parked-only. */
 internal class GildongiVehicleRecommendations(
     private val agent: GildongiVehicleAgent,
     private val snapshot: () -> TripSnapshot,
     private val now: () -> TripTime,
     private val parked: () -> Boolean,
+    private val adviceAllowed: () -> Boolean,
     private val speechAllowed: () -> Boolean,
     private val speak: (VehicleAdviceOutput, () -> Boolean) -> Unit,
     private val lookup: (PlaceRequest, Long) -> Unit,
@@ -27,9 +28,12 @@ internal class GildongiVehicleRecommendations(
     private val mutableState = MutableStateFlow(VehicleAdviceOutput())
     override val state = mutableState.asStateFlow()
 
+    // Automatic speech follows policy priority, independently of the card selected while parked.
+    val automaticAdvice: VehicleAdviceOutput get() = state.value.copy(index = 0, canRead = false)
+
     fun onTripUpdated() {
         val trip = snapshot()
-        if (!trip.collecting || !parked()) {
+        if (!trip.collecting || !adviceAllowed()) {
             clear()
             return
         }
@@ -63,7 +67,7 @@ internal class GildongiVehicleRecommendations(
             phase,
             if (unchanged) last else result,
             index = result.proposals.indexOfFirst { it.kind == selectedKind }.coerceAtLeast(0),
-            canRead = phase == VehicleAdvicePhase.READY && speechAllowed(),
+            canRead = phase == VehicleAdvicePhase.READY && parked() && speechAllowed(),
         )
     }
 
@@ -78,7 +82,8 @@ internal class GildongiVehicleRecommendations(
         val selected = state.value
         if (!speechAllowed()) return
         speak(selected) {
-            isCurrent(result) &&
+            parked() &&
+                isCurrent(result) &&
                 speechAllowed() &&
                 state.value.proposal == selected.proposal
         }
@@ -97,19 +102,20 @@ internal class GildongiVehicleRecommendations(
     fun canAnnounce(output: VehicleAdviceOutput): Boolean {
         val result = output.result ?: return false
         return output.phase == state.value.phase &&
-            output.proposal == state.value.proposal &&
+            output.proposal == automaticAdvice.proposal &&
+            (output.phase == VehicleAdvicePhase.READY || parked()) &&
             isCurrent(result)
     }
 
     private fun current(): GildongiVehicleAgentResult? = state.value.result?.takeIf {
-        state.value.phase == VehicleAdvicePhase.READY && isCurrent(it)
+        parked() && state.value.phase == VehicleAdvicePhase.READY && isCurrent(it)
     }
 
     private fun isCurrent(result: GildongiVehicleAgentResult): Boolean {
         val trip = snapshot()
         val time = now()
         if (!trip.collecting ||
-            !parked() ||
+            !adviceAllowed() ||
             trip.journey.phase != JourneyEntryPhase.ACTIVE ||
             result.input.session != GildongiJourneySession.from(trip) ||
             time.elapsedMillis - result.input.observedAt.elapsedMillis !in 0..30_000

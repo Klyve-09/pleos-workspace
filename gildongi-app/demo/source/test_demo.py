@@ -1,12 +1,14 @@
 """Check the generated drive files and how follow.py maps live GPS to vehicle inputs."""
 from pathlib import Path
+import json
 import sys
 import unittest
+from unittest.mock import Mock, patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from generate import build_samples  # noqa: E402
-from follow import GpsFix, Tracker, load_samples, parse_fix, target_for  # noqa: E402
+from follow import GpsFix, Tracker, load_samples, load_voice_scenes, parse_fix, target_for  # noqa: E402
 
 
 def gear_speed(target):
@@ -30,6 +32,71 @@ class DriveFilesTest(unittest.TestCase):
             self.assertEqual(expected["range_m"], actual.range_m)
             if actual.phase.startswith("traffic_queue") or actual.phase.endswith("_wait"):
                 self.assertEqual(("Drive", 0), (actual.gear, actual.speed))
+
+
+class VoiceScenesTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.samples = load_samples()
+
+    def test_each_situation_has_a_new_driving_input_and_restores_the_base_after_its_window(self):
+        for situation in ("commute", "travel"):
+            scenes = load_voice_scenes(situation, self.samples)
+            self.assertTrue(scenes)
+            for scene in scenes:
+                start, end = scene["start_seconds"], scene["end_seconds"]
+                before = target_for(self.samples[start - 1], True, scenes)
+                active = target_for(self.samples[start], True, scenes)
+                last = target_for(self.samples[end - 1], True, scenes)
+                after = target_for(self.samples[end], True, scenes)
+                self.assertEqual("", before.voice_scene)
+                self.assertEqual(scene["id"], active.voice_scene)
+                self.assertEqual(scene["id"], last.voice_scene)
+                self.assertEqual("Drive", active.gear)
+                self.assertGreater(active.speed, 0)
+                if situation == "commute":
+                    self.assertGreater(before.battery, 20)
+                    self.assertLessEqual(active.battery, 20)
+                    self.assertEqual("Off", active.front_wiper)
+                else:
+                    self.assertGreater(active.battery, 20)
+                    self.assertEqual("Off", before.front_wiper)
+                    self.assertEqual("Low", active.front_wiper)
+                self.assertEqual(self.samples[end].battery, after.battery)
+                self.assertEqual("Off", after.front_wiper)
+                self.assertEqual("", after.voice_scene)
+
+    def test_profiles_do_not_leak_inputs_into_the_other_situation(self):
+        commute = load_voice_scenes("commute", self.samples)
+        travel = load_voice_scenes("travel", self.samples)
+        self.assertEqual("Off", target_for(self.samples[120], True, commute).front_wiper)
+        self.assertGreater(target_for(self.samples[180], True, travel).battery, 20)
+
+    def test_reset_to_departure_clears_scene_inputs_even_after_pausing_in_a_scene(self):
+        for situation in ("commute", "travel"):
+            scenes = load_voice_scenes(situation, self.samples)
+            tracker = Tracker(self.samples)
+            start = scenes[0]["start_seconds"]
+            tracker.update(fix(self.samples[start], 100))
+            paused = target_for(self.samples[tracker.index], False, scenes)
+            self.assertEqual(("Drive", 0), gear_speed(paused))
+            self.assertTrue(paused.voice_scene)
+            tracker.update(fix(self.samples[0], 200))
+            reset = target_for(self.samples[tracker.index], False, scenes)
+            self.assertEqual(("Park", 0), gear_speed(reset))
+            self.assertEqual(62, reset.battery)
+            self.assertEqual("Off", reset.front_wiper)
+            self.assertEqual("", reset.voice_scene)
+
+    def test_invalid_or_parked_scene_is_rejected_before_connecting_to_an_emulator(self):
+        valid = load_voice_scenes("commute", self.samples)[0]
+        for change in ({"battery_percent": 101}, {"front_wiper": "Broken"},
+                       {"start_seconds": 480, "end_seconds": 500},
+                       {"start_seconds": -1}, {"end_seconds": 4000}):
+            source = {"voice_scenes": {"commute": [{**valid, **change}]}}
+            with patch("follow.SCENARIO", Mock(read_text=lambda: json.dumps(source))):
+                with self.assertRaises(ValueError):
+                    load_voice_scenes("commute", self.samples)
 
 
 class TrackerTest(unittest.TestCase):

@@ -2,6 +2,32 @@
 
 2026-11-14 기준으로 앱 실행 구조와 SDK 연동의 검증 범위를 기록합니다. 이름·아이콘·레이아웃 변경 과정은 Git 이력에서 확인합니다.
 
+## 50분 데모의 주행 중 음성 장면 — 2026-11-14
+
+`follow.py --situation commute|travel`이 같은 GPX·기본 CSV에 상황별 합성 차량 입력을 더합니다. 출근은 03:00–05:00 배터리 18%, 여행은 02:00–04:00 앞 와이퍼 Low입니다. 앱 판단 기준은 유지하며 구간 종료·처음 위치 복귀 시 기본값, 도구 종료 시 실행 전 차량값(앞 와이퍼 포함)으로 되돌립니다.
+
+Pleos Connect v2.1.0 / 사용자 10에서 Gleo Intent로 서울역 실제 Kakao 안내를 시작하고 각 장면 전후를 1X GPS 주입으로 재생했습니다. 출근은 GPX **03:03**, 여행은 **02:03**에 D·39km/h 상태에서 각각 “에너지 여유 부족. 충전·주유를 확인하세요.”·“와이퍼 작동 중. 실내에서 쉬어 가세요.”가 실제 TTS `PLAYING`→`COMPLETE`에 도달했습니다. 각 장면에서 발화는 한 번이었고 자막·길안내·카드/조작 잠금을 PNG로 확인했습니다. 차량값·앞 와이퍼·위치·최근 이동 기록을 복원했습니다.
+
+Python 검사 14개, 두 편의 `--check`, 앱 `assembleDebug`·`lintDebug`가 통과했습니다. 전체 50분 재생·Extended Controls의 Play·실제 Gleo 인식·물리 스피커 청취를 이번 부분 재생 검증과 구분합니다. 원본은 Git 제외 `logs/gildongi-demo-voice-scenes-20261114/`입니다.
+
+## 주행 중 차량 행동 음성 1단계 — 2026-11-14
+
+차량 행동 평가·자동 음성의 허용 조건을 화면 조작과 분리했습니다. 활성 여정의 정차·D 주행·D/0에서 최우선 행동을 평가하고, 화면 조작·장소 찾기·다시 듣기·음성 중지 버튼은 정차 조건을 유지합니다. 주행 중 정보 없음·추가 제안 없음은 읽지 않습니다. 후진·음수 차속·차량 신호 누락/만료에서는 자동 음성을 중단합니다. 내비 재생 중에는 경로 상태와 무관하게 기다리며 새 내비 음성이 시작되면 중단하고 같은 여정·맥락·제안 종류를 자동 반복하지 않습니다([ADR 0008·0016·0022](../../docs/adr/README.md#adr-0022)).
+
+`assembleDebug`, `lintDebug`, `testDebugUnitTest`, `assembleDebugAndroidTest`, `spotlessCheck`와 빌드의 패키지 경계 검사가 통과했습니다. 단위 테스트 90개는 실패·건너뛰기 0개이며 차속/기어/UX·신선도, 주행 중 수동 동작 차단, 음성용 우선순위와 화면 선택 분리, 상태 설명 억제, 내비 중단·재생성·경로 변경 후 중복 억제를 확인합니다. Lint 오류 0개·경고 56개입니다.
+
+Pleos Connect v2.1.0 / Android 14(API 34) / arm64 / 사용자 10에서 최종 앱·계측 APK를 설치하고 아래 10개를 실패·건너뛰기 없이 통과했습니다.
+
+| 입력·범위 | 통과 | 확인 |
+|---|---|---|
+| D·40km/h | 2개 | 실제 차량 수신·TTS PLAYING→COMPLETE·동행 휴식 음성 자막, 카드/버튼 잠금, 재생성 후 중복 없음, 추가 제안 없음은 무음 |
+| D·0 | 2개 | 같은 실제 TTS·화면 잠금·중복 억제·상태 무음 확인 |
+| P·0 회귀·내비 음성 조정 | 6개 | 정차 자동 음성, 완료/수동 중지/화면 이탈, Home 배치, 짧은 장소 음성, 내비 재생/미확인/경로 계산 중 보류, 실제 TTS 중단 후 같은 제안 재발화 없음 |
+
+주행 항목은 `SpeechCaptionIntegrationTest`의 `drivingAdviceSpeaksWithCardsLockedAndDoesNotRepeatAfterRecreation`·`drivingDoesNotNarrateNoProposalStatus`를 `-e verifyDrivingAdvice true -e motion MOVING` 또는 `SIGNAL_WAIT`와 외부 차량 입력 유지로 실행했습니다. 실제 중단 항목은 `RecommendationSpeechIntegrationTest#navigationAudioStopsActualVehicleSpeechAndTheSameAdviceDoesNotReplay`에 `-e verifyVehiclePlayback true`를 전달했습니다. 내비 재생 신호는 고정 입력이며 차량·오디오 포커스·Pleos TTS의 실제 중단 상태를 확인한 시험입니다. 실제 Kakao 안내 음성과의 동시 청취·물리 스피커·Gleo 발화 인식·전체 50분 주행·실차 시험은 이번 범위에 포함하지 않습니다.
+
+차량 기어·차속·잔량·주행 가능 거리와 최근 이동 기록을 복원했고 최종 APK를 설치했습니다. 로컬/설치 APK SHA-256은 `d5b7d7453b32d076aa24af41d8cd338e8e37683a7ad9e4a54cfaffcd0b639ffc`로 일치합니다. 빌드·계측 로그, 주행 자막 PNG, 차량 입력 전후·실행 스크립트는 Git 제외 `logs/gildongi-driving-voice-20261114/`에 있습니다. 기존 데모 입력·행동 기준은 유지하므로 이 50분 파일에서 매 구간 새 음성이 발생하는 것은 아닙니다.
+
 ## APK에 기간 제한 데모 설정 포함 — 2026-11-14
 
 사용자 요청으로 추천 설정 주입 도구 `RecommendationConfig.java`를 제거하고, debug·diagnostics 빌드가 Git 제외 `local.properties`에서 모델·TourAPI 설정 다섯 항목만 생성 assets에 포함하도록 바꿨습니다. 앱은 APK의 설정을 읽으며 이전 비백업 저장소 설정에는 의존하지 않습니다. 직접 빌드할 때만 테스터에게 키를 별도로 전달합니다([ADR 0015](../../docs/adr/README.md#adr-0015)).
