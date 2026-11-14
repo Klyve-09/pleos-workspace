@@ -7,7 +7,6 @@ import android.media.AudioManager
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
-import dev.klyves.pleos.gildongi.BuildConfig
 import dev.klyves.pleos.gildongi.R
 import dev.klyves.pleos.gildongi.output.policy.VehiclePresentation
 import dev.klyves.pleos.gildongi.output.policy.vehicleAdviceAllowed
@@ -50,7 +49,7 @@ internal class GildongiServices(
         mutableState.value = mutableState.value.copy(
             playback = playback,
             speechText = currentUtterance.takeIf {
-                BuildConfig.DEBUG && playback.phase == PlaybackPhase.PLAYING
+                playback.phase == PlaybackPhase.PLAYING
             },
         )
         if (!playback.isBusy) releaseFocus()
@@ -150,7 +149,7 @@ internal class GildongiServices(
         }
         focus = request
         recommendationStillAllowed = stillAllowed
-        currentUtterance = text.trim().takeIf { BuildConfig.DEBUG }
+        currentUtterance = text.trim()
         player.speak(text, speechAttributes)
         return true
     }

@@ -8,6 +8,15 @@
 
 ## 11월 14일 주요 결과
 
+### 공모전 release TTS 자막
+
+- [ADR 0016](../adr/README.md#adr-0016)에 따라 release에서도 실제 앱 TTS의 PLAYING 문장을 Home 하단에 표시하도록 변경했습니다.
+- APK: `apk/klyve_gildongi_release.apk` · 105,722,519바이트. SHA-256: `2222d6579c4a136884734d7475c63aebc1ccfc3566665f0c7c4ce4267f011dfb`.
+- debug·release 빌드/Lint, Spotless·패키지 경계 검사, APK v2 서명 검증 통과. 설치 앱의 non-debuggable 상태를 확인했습니다.
+- Pleos Connect v2.1.0·API 34·arm64·사용자 10의 실제 release APK에서 자막 계측 2개 통과. 실제 TTS 문장 일치·하단 배치·완료/중지/화면 이탈 시 제거, 작은 화면·다크 테마·큰 글꼴의 긴 문장 표시를 확인했습니다.
+- 첫 시험은 자동 장소 추천의 후속 낭독이 자막 없음 확인 시점에 시작해 1개 실패했습니다. 위치 권한을 잠시 해제해 장소 조회를 분리한 재시험에서 2개 모두 통과했으며 권한을 복원했습니다. 차량 입력은 변경하지 않았고 테스트 콘솔 세션·포트 전달을 종료했습니다. 실제 스피커 청취·전체 여정은 이번 시험 범위에 포함하지 않았습니다.
+- 로컬 원본: `/tmp/gildongi-release-caption-build.log`, `/tmp/gildongi-release-caption-instrumentation.log`, `/tmp/gildongi-release-caption-instrumentation-isolated.log`.
+
 ### 공모전 release 추천 기능 재검증
 
 - APK: `apk/klyve_gildongi_release.apk` · 105,722,519바이트. SHA-256: `1fd4b684d7497ae9d54ce4eeb28aa8c49613062588ddd6e9e2ab57a35e3563bf`.

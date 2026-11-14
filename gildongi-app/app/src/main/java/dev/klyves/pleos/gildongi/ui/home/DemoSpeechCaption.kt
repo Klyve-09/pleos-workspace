@@ -13,12 +13,11 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import dev.klyves.pleos.gildongi.BuildConfig
 
 /** A recording aid: mirrors app TTS without starting speech or changing driving interaction. */
 @Composable
 internal fun DemoSpeechCaption(text: String?, modifier: Modifier = Modifier) {
-    if (!BuildConfig.DEBUG || text.isNullOrBlank()) return
+    if (text.isNullOrBlank()) return
 
     BoxWithConstraints(
         modifier = modifier.widthIn(max = 1_200.dp).fillMaxWidth().testTag("demo-speech-caption"),

@@ -9,6 +9,6 @@
 | [demo-drive-replayer/](demo-drive-replayer/) | 주행 파일·차량 신호 입력 도구 |
 
 APK에 추천 설정과 Gleo 명령 Schema가 포함되어 있습니다.
-release는 TTS 자막을 표시하지 않습니다. 음성은 직접 확인합니다.
+release에서도 앱 TTS 재생 중 Home 하단에 같은 발화 문장의 자막을 표시합니다. 종료·중지·화면 이탈 시 지우며 Gleo·Kakao 음성은 제외합니다.
 
-APK SHA-256: `1fd4b684d7497ae9d54ce4eeb28aa8c49613062588ddd6e9e2ab57a35e3563bf`
+APK SHA-256: `2222d6579c4a136884734d7475c63aebc1ccfc3566665f0c7c4ce4267f011dfb`
