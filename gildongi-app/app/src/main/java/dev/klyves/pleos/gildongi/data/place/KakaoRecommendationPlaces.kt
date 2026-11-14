@@ -88,7 +88,7 @@ internal class KakaoRecommendationPlaces : RecommendationPlaces {
         }
     }
 
-    private suspend fun searchKeyword(
+    internal suspend fun searchKeyword(
         keyword: String,
         center: PlacePoint,
     ): List<RecommendationPlace> {

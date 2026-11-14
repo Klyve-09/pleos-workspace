@@ -38,7 +38,7 @@ adb -s emulator-5554 forward tcp:8088 tcp:8088
 
 Virtual Console은 <http://127.0.0.1:8088/>입니다. 차량 상태 입력은 콘솔이나 별도 검증 도구로 변경하며 길동이앱은 차량 정보를 읽기만 합니다. 에뮬레이터를 다시 연결하면 포트 전달도 다시 설정합니다.
 
-GPS 경로와 차량 차속을 함께 보여주는 데모는 `./scripts/replay-gildongi-route.py --follow-gps`를 실행하고 브라우저에서 <http://127.0.0.1:8089/>를 엽니다. 에뮬레이터의 **Extended Controls → Location → Routes → Play Route**에서 경로를 재생하면 데모 콘솔과 길동이앱이 같은 차량 차속을 받습니다. 재생 중에는 일반 콘솔 탭을 닫거나 데모 콘솔로 바꿉니다. 터미널에서 GPX도 함께 재생하려면 [경로 데이터 안내](../testdata/routes/ilsan-gunsan/README.md#gps와-차량-차속을-함께-재생하는-데모)를 봅니다.
+GPS 경로와 차량 차속을 함께 보여주는 데모는 `./scripts/replay-gildongi-route.py --follow-gps`를 실행하고 브라우저에서 <http://127.0.0.1:8089/>를 엽니다. 에뮬레이터의 **Extended Controls → Location → Routes → Play Route**에서 경로를 재생하면 데모 콘솔과 길동이앱이 같은 차량 차속을 받습니다. 재생 중에는 일반 콘솔 탭을 닫거나 데모 콘솔로 바꿉니다. 터미널에서 GPX도 함께 재생하려면 [경로 데이터 안내](../testdata/routes/ilsan-gunsan/README.md#gps와-차량-차속을-함께-재생하는-데모)를 봅니다. `--follow-gps`는 GPS 속도만 따라가며 기어를 D로 유지합니다. 일산역 → 서울역 시연 녹화는 정차 P·0과 신호 대기 D·0까지 맞추는 [데모 `follow.py`](../gildongi-app/demo/README.md)를 사용합니다.
 
 ## 앱 권한·지도 설정
 

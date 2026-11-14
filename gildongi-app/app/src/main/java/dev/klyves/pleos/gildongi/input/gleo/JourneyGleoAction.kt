@@ -6,6 +6,7 @@ import android.os.SystemClock
 import dev.klyves.pleos.gildongi.context.journey.JourneyContext
 import dev.klyves.pleos.gildongi.input.command.ContinueFailure
 import dev.klyves.pleos.gildongi.input.command.GildongiJourneyInput
+import dev.klyves.pleos.gildongi.input.command.NavigationStart
 import dev.klyves.pleos.gildongi.input.command.RecommendationStart
 import dev.klyves.pleos.gleo.GleoTransport
 import org.json.JSONObject
@@ -17,6 +18,9 @@ internal object JourneyGleoAction {
     const val CONTINUE_FUNCTION = "CONTINUE_JOURNEY_CONTEXT"
     const val RECOMMEND_FUNCTION = "RECOMMEND_CURRENT_JOURNEY"
     const val SITUATION_TEXT = "situationText"
+    const val DESTINATION_NAME = "destinationName"
+    const val MAX_DESTINATION_CHARS = 100
+    private val spaces = Regex("\\s+")
 
     fun handle(
         context: Context,
@@ -24,6 +28,10 @@ internal object JourneyGleoAction {
         journey: GildongiJourneyInput,
         onRecommend: (Long, (RecommendationStart) -> Unit) -> Unit = { _, complete ->
             complete(RecommendationStart.UNAVAILABLE)
+        },
+        // Called only after the new context has cleared the previous destination and route.
+        onNavigate: (Long, String, (NavigationStart, String?) -> Unit) -> Unit = { _, _, complete ->
+            complete(NavigationStart.UNAVAILABLE, null)
         },
         onContextChanged: () -> Unit = {},
     ) {
@@ -72,12 +80,22 @@ internal object JourneyGleoAction {
             return
         }
         var applied: JourneyContext? = null
+        var destination: String? = null
         val (status, message) = try {
-            val text = GleoTransport.readParameters(intent, listOf(SITUATION_TEXT))[SITUATION_TEXT]
+            val parameters =
+                GleoTransport.readParameters(intent, listOf(SITUATION_TEXT, DESTINATION_NAME))
+            val text = parameters[SITUATION_TEXT]
+            val rawDestination = parameters[DESTINATION_NAME]
+            destination = (rawDestination as? String)?.trim()?.replace(spaces, " ")
+                ?.takeIf(String::isNotEmpty)
             when {
                 text == null || (text is String && text.isBlank()) ->
                     "asking" to "Please describe your current journey."
                 text !is String -> "fail" to "The journey description must be a string."
+                rawDestination != null && rawDestination !is String ->
+                    "fail" to "The destination name must be a string."
+                (destination?.length ?: 0) > MAX_DESTINATION_CHARS ->
+                    "fail" to "The destination name must be up to 100 characters."
                 else -> {
                     applied = journey.applySituation(text)
                     "success" to "The journey context has been applied."
@@ -87,16 +105,51 @@ internal object JourneyGleoAction {
             "fail" to
                 "The journey description could not be applied. Use a valid string of up to 200 characters."
         }
-        if (applied != null) onContextChanged()
-        respond(
-            context,
-            function,
-            started,
-            status,
-            message,
-            applied?.revision,
-            applied.contextData(),
-        )
+        val active = applied
+        if (active != null) onContextChanged()
+        val requested = destination
+        if (active == null || requested == null) {
+            respond(
+                context,
+                function,
+                started,
+                status,
+                message,
+                active?.revision,
+                active.contextData(),
+            )
+            return
+        }
+        onNavigate(active.revision, requested) { result, placeName ->
+            respond(
+                context,
+                function,
+                started,
+                status,
+                "$message ${navigationMessage(result, placeName ?: requested)}",
+                active.revision,
+                active.contextData(
+                    mapOf(
+                        DESTINATION_NAME to requested,
+                        "navigationState" to result.callbackState,
+                    ),
+                ),
+            )
+        }
+    }
+
+    private fun navigationMessage(result: NavigationStart, name: String): String = when (result) {
+        NavigationStart.STARTED -> "Guidance to $name is starting."
+        NavigationStart.PENDING -> "Guidance to $name will start when the map is ready."
+        NavigationStart.NEEDS_PARKED ->
+            "Guidance has not started. Please ask for guidance after parking the vehicle."
+        NavigationStart.NEEDS_LOCATION ->
+            "Guidance has not started because your current location is unavailable."
+        NavigationStart.NEEDS_MAP -> "Guidance has not started because the map is unavailable."
+        NavigationStart.NOT_FOUND -> "Guidance has not started because $name could not be found."
+        NavigationStart.CONTEXT_CHANGED ->
+            "Guidance has not started because a newer journey request replaced this one."
+        NavigationStart.UNAVAILABLE -> "Guidance cannot be started right now."
     }
 
     private fun recommend(
@@ -165,13 +218,15 @@ internal object JourneyGleoAction {
         }
     }
 
-    private fun JourneyContext?.contextData(): List<Map<String, Any>> = this?.let {
+    private fun JourneyContext?.contextData(
+        extra: Map<String, Any> = emptyMap(),
+    ): List<Map<String, Any>> = this?.let {
         listOf(
             mapOf(
                 SITUATION_TEXT to it.situationText,
                 "contextRevision" to it.revision,
                 "recommendationState" to "context_received",
-            ),
+            ) + extra,
         )
     }.orEmpty()
 

@@ -25,6 +25,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import dev.klyves.pleos.gildongi.app.entry.JourneyContextViewModel
 import dev.klyves.pleos.gildongi.context.journey.RecentJourney
 import dev.klyves.pleos.gildongi.data.journey.FileRecentJourneyStore
+import dev.klyves.pleos.gildongi.input.command.NavigationStart
 import dev.klyves.pleos.gildongi.input.gleo.JourneyGleoAction
 import dev.klyves.pleos.gildongi.output.presentation.label
 import dev.klyves.pleos.gleo.GleoTransport
@@ -195,6 +196,38 @@ class JourneyContextIntegrationTest {
         }
         sendIntent(intent("출근중"))
         assertEquals(originalRevision + 1, data(callback("success")).getLong("contextRevision"))
+    }
+
+    // 검증: 안내 요청 목적지는 상황 접수와 함께 처리되고, 잘못된 목적지는 기존 맥락을 유지한 채 fail인지 확인한다.
+    // 범위: 실제 안내 시작 여부는 실행 환경의 P·0·위치·지도·네트워크에 따르므로 Callback의 허용된 상태값만 확인한다.
+    @Test
+    fun destinationRequestReportsGuidanceStateWithTheAppliedContext() {
+        scenario = launch(intent("안양으로 출근중"))
+        val originalRevision = data(callback("success")).getLong("contextRevision")
+        for (payload in listOf(
+            """{"situationText":"서울역까지 출근중","destinationName":17}""",
+            JSONObject().put("situationText", "서울역까지 출근중")
+                .put("destinationName", "가".repeat(101)).toString(),
+        )) {
+            sendIntent(intent("ignored").putExtra(GleoTransport.ACTION_PARAM, payload))
+            assertEquals(0, JSONArray(callback("fail").getString("data")).length())
+            assertContext("안양으로 출근중")
+        }
+        sendIntent(
+            intent("ignored").putExtra(
+                GleoTransport.ACTION_PARAM,
+                """{"situationText":"서울역까지 출근중","destinationName":"  서울역 "}""",
+            ),
+        )
+        val result = data(callback("success"))
+        assertEquals(originalRevision + 1, result.getLong("contextRevision"))
+        assertEquals("서울역까지 출근중", result.getString("situationText"))
+        assertEquals("서울역", result.getString(JourneyGleoAction.DESTINATION_NAME))
+        assertTrue(
+            result.getString("navigationState") in
+                NavigationStart.entries.map(NavigationStart::callbackState),
+        )
+        assertContext("서울역까지 출근중")
     }
 
     // 검증: 잘못된 타입·201자 extra는 Activity 재생성 뒤에도 활성 맥락이 되지 않고, 이후 유효 접수의 revision이 1인지 확인한다.

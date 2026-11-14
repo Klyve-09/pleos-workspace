@@ -9,8 +9,9 @@ from pathlib import Path
 import xml.etree.ElementTree as ET
 
 HERE = Path(__file__).resolve().parent
-GPX = HERE / "ilsan-seoul-50min.gpx"
-VEHICLE = HERE / "vehicle.csv"
+# Outputs live one level up, next to follow.py and the README.
+GPX = HERE.parent / "ilsan-seoul-50min.gpx"
+VEHICLE = HERE.parent / "vehicle.csv"
 FIELDS = ["elapsed_s", "phase", "gear", "speed_kph", "battery_percent", "range_m", "feed_window"]
 
 
@@ -37,11 +38,6 @@ def read_scenario():
     assert end == scenario["duration_seconds"] == 3000
     assert scenario["sample_interval_seconds"] == 1
     assert math.isclose(sum(p["distance_fraction"] for p in scenario["phases"]), 1)
-    previous_end = 0
-    for start, finish in scenario["recording_excerpts"]:
-        assert previous_end <= start < finish <= end
-        previous_end = finish
-    assert sum(b - a for a, b in scenario["recording_excerpts"]) == 360
     return scenario
 
 
@@ -89,7 +85,7 @@ def main():
     scenario, samples = build_samples()
     namespace = "http://www.topografix.com/GPX/1/1"
     ET.register_namespace("", namespace)
-    root = ET.Element(f"{{{namespace}}}gpx", {"version": "1.1", "creator": "Gildongi demo/generate.py"})
+    root = ET.Element(f"{{{namespace}}}gpx", {"version": "1.1", "creator": "Gildongi demo/source/generate.py"})
     metadata = ET.SubElement(root, "metadata")
     ET.SubElement(metadata, "name").text = scenario["name"]
     ET.SubElement(metadata, "desc").text = (

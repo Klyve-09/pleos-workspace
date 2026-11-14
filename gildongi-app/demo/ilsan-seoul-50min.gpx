@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='utf-8'?>
-<gpx xmlns="http://www.topografix.com/GPX/1/1" version="1.1" creator="Gildongi demo/generate.py">
+<gpx xmlns="http://www.topografix.com/GPX/1/1" version="1.1" creator="Gildongi demo/source/generate.py">
   <metadata>
     <name>일산역 → 서울역 · 커피 휴식 포함 50분</name>
     <desc>OpenStreetMap/OSRM geometry; synthetic 50-minute timing, stops and vehicle inputs. Data © OpenStreetMap contributors, ODbL 1.0. https://www.openstreetmap.org/copyright</desc>

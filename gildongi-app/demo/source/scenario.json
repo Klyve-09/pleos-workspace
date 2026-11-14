@@ -1,5 +1,5 @@
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "name": "일산역 → 서울역 · 커피 휴식 포함 50분",
   "duration_seconds": 3000,
   "sample_interval_seconds": 1,
@@ -7,36 +7,6 @@
   "initial_battery_percent": 62,
   "final_battery_percent": 56,
   "initial_range_m": 286000,
-  "recording_excerpts": [
-    [
-      0,
-      60
-    ],
-    [
-      480,
-      540
-    ],
-    [
-      1905,
-      1965
-    ],
-    [
-      2250,
-      2310
-    ],
-    [
-      2595,
-      2655
-    ],
-    [
-      2940,
-      3000
-    ]
-  ],
-  "contexts": {
-    "travel": "가족과 서울역 근처로 당일치기 여행 중. 중간에 커피를 마시며 쉬고 싶어요.",
-    "commute": "서울역 근처로 출근 중"
-  },
   "phases": [
     {
       "id": "departure",
@@ -45,9 +15,7 @@
       "gear": "Park",
       "distance_fraction": 0,
       "label": "출발 전 · 피드 확인",
-      "feed_window": true,
-      "travel": "차량 제안 자동 표시 → 함께 쉬어 갈 카페. Gleo/재생기 요청 → 현재 위치 주변 여행 후보.",
-      "commute": "안내 전 차량 제안 자동 표시 → 안내 정보 확인. 서울역 안내 후 Gleo/재생기 요청 → 목적지 주변 주차장·편의점."
+      "feed_window": true
     },
     {
       "id": "depart_wait",
@@ -74,9 +42,7 @@
       "gear": "Park",
       "distance_fraction": 0,
       "label": "시내 별도 정차 45초 · 피드 확인",
-      "feed_window": true,
-      "travel": "현재 위치 주변 여행 후보를 요청. 카페 직접 요청은 별도로 선택.",
-      "commute": "서울역 안내·유효 ETA를 유지한 상태에서 목적지 주변 주차장·편의점 요청."
+      "feed_window": true
     },
     {
       "id": "traffic_queue_1",
@@ -103,9 +69,7 @@
       "gear": "Park",
       "distance_fraction": 0,
       "label": "커피 휴식 5분 · 피드 확인",
-      "feed_window": true,
-      "travel": "차량 제안 자동 표시 → 동행과 쉬어 갈 카페. 카페 찾기 선택 또는 Gleo/재생기 요청으로 현재 위치 주변 후보 확인.",
-      "commute": "서울역 안내·유효 ETA 확인 → 추천 받기로 목적지 주변 주차장·편의점 확인. 출근 맥락과 여행 맥락의 조회 범위 비교."
+      "feed_window": true
     },
     {
       "id": "coffee_depart_wait",
@@ -132,9 +96,7 @@
       "gear": "Park",
       "distance_fraction": 0,
       "label": "서울 진입 전 별도 정차 45초 · 피드 확인",
-      "feed_window": true,
-      "travel": "현재 위치 주변 관광·행사 후보를 요청하고 출처·자동차 접근 확인.",
-      "commute": "같은 서울역 목적지 주변 주차장·편의점 후보와 우회 수치 확인."
+      "feed_window": true
     },
     {
       "id": "traffic_queue_2",
@@ -161,9 +123,7 @@
       "gear": "Park",
       "distance_fraction": 0,
       "label": "도착 전 별도 정차 장면 · 피드 확인",
-      "feed_window": true,
-      "travel": "현재 위치 주변 관광명소·행사·카페 등 여행 후보 확인. 차량 추천은 동행 맥락을 반영.",
-      "commute": "Kakao 남은 시간이 10분 이내이고 근거가 유효할 때 차량 추천 → 도착 전 주차 제안 → 주차장 찾기. 충족하지 않으면 일반 목적지 주변 추천만 확인."
+      "feed_window": true
     },
     {
       "id": "last_mile",
@@ -181,9 +141,7 @@
       "gear": "Park",
       "distance_fraction": 0,
       "label": "도착 · 피드 확인 · 이동 마치기",
-      "feed_window": true,
-      "travel": "도착 위치 주변 여행 후보를 요청하고 이동 마치기. 자동 관광 일정 생성은 시연하지 않음.",
-      "commute": "안내가 계속 유효하면 목적지 주변 후보 확인. 안내 종료 후 ETA가 없으면 출근 장소 추천 보류를 확인하고 이동 마치기."
+      "feed_window": true
     }
   ]
 }

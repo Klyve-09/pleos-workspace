@@ -2,20 +2,24 @@
   "packageName": "dev.klyves.pleos.gildongi",
   "appDescription": "Gildongi App provides personalized information for the user's current journey.",
   "invokeWord": "길동이",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "actionCalls": [
     {
       "type": "function",
       "function": {
         "name": "OPEN_JOURNEY_CONTEXT",
-        "description": "Start a new journey context from the user's description of their current trip.",
+        "description": "Start a new journey context from the user's description of their current trip. If the same utterance explicitly asks for route guidance, also start guidance to the named destination.",
         "component": "activity",
         "parameters": {
           "type": "object",
           "properties": {
             "situationText": {
               "type": "string",
-              "description": "The user's stated current journey, including any mentioned destination, purpose, and companions, without the app invocation phrase."
+              "description": "The user's stated current journey, including any mentioned destination, purpose, and companions, without the app invocation phrase and without the guidance request. Example: for '서울역까지 출근중 안내해', use '서울역까지 출근중'."
+            },
+            "destinationName": {
+              "type": "string",
+              "description": "Only when the user explicitly asks for route guidance in the same utterance, such as '안내해', '안내해줘' or '길 안내해줘': the destination place name as spoken, such as '서울역'. Omit it when the user only describes the journey without asking for guidance."
             }
           },
           "required": [

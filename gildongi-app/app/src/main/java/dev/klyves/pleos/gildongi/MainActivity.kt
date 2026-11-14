@@ -26,6 +26,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.CreationExtras
 import androidx.lifecycle.viewmodel.MutableCreationExtras
 import dev.klyves.pleos.gildongi.agent.contract.GildongiRequestSource
+import dev.klyves.pleos.gildongi.agent.contract.PlacePoint
 import dev.klyves.pleos.gildongi.agent.contract.PlaceRequest
 import dev.klyves.pleos.gildongi.agent.vehicle.GildongiVehicleAgent
 import dev.klyves.pleos.gildongi.app.di.GildongiCoilPhotoImages
@@ -43,6 +44,8 @@ import dev.klyves.pleos.gildongi.context.journey.JourneyEntryState
 import dev.klyves.pleos.gildongi.context.model.TripTime
 import dev.klyves.pleos.gildongi.context.source.GildongiTripContext
 import dev.klyves.pleos.gildongi.data.journey.FileRecentJourneyStore
+import dev.klyves.pleos.gildongi.data.place.KakaoDestinationSearch
+import dev.klyves.pleos.gildongi.input.command.NavigationStart
 import dev.klyves.pleos.gildongi.input.command.RecommendationStart
 import dev.klyves.pleos.gildongi.input.gleo.JourneyGleoAction
 import dev.klyves.pleos.gildongi.output.policy.VehiclePresentation
@@ -60,14 +63,23 @@ import dev.klyves.pleos.gildongi.ui.composition.LocalGildongiVehicleRecommendati
 import dev.klyves.pleos.gildongi.ui.composition.LocalNavigationPermission
 import dev.klyves.pleos.gildongi.ui.contract.GildongiRecommendationUi
 import dev.klyves.pleos.gildongi.ui.theme.GildongiTheme
+import dev.klyves.pleos.location.LocationState
 import dev.klyves.pleos.location.PleosLocationClient
 import dev.klyves.pleos.vehicle.VehicleMonitor
+import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
+import timber.log.Timber
+
+// Gleo expects the Callback within 7 seconds. A cold start can need longer for the map,
+// so the reply is sent first and guidance may still start until the ready deadline.
+private const val GLEO_NAVIGATION_REPLY_MILLIS = 5_500L
+private const val NAVIGATION_READY_MILLIS = 15_000L
+private const val DESTINATION_SEARCH_MILLIS = 3_000L
 
 class MainActivity : ComponentActivity() {
     private lateinit var trip: GildongiTripContext
@@ -145,6 +157,10 @@ class MainActivity : ComponentActivity() {
         )
     }
     private val placeContent by lazy { GildongiPlaceContentAdapter(applicationContext) }
+    private val destinationSearch by lazy { KakaoDestinationSearch() }
+
+    // Main thread only: Gleo guidance requests still looking up or starting a route.
+    private var gleoNavigationRequests = 0
     private val locationPermissions =
         registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
             navigation.permissionsChanged()
@@ -248,8 +264,10 @@ class MainActivity : ComponentActivity() {
                                 .collect { (output, busy) ->
                                     vehicleSpeech.update(
                                         output,
+                                        // A voice guidance request is about to replace route advice.
                                         canSpeak =
-                                        !busy && recommendationSpeech.canAnnounceVehicleAdvice(),
+                                        !busy && gleoNavigationRequests == 0 &&
+                                            recommendationSpeech.canAnnounceVehicleAdvice(),
                                     ) {
                                         vehicleRecommendations.canAnnounce(output) &&
                                             recommendationSpeech.canAnnounceVehicleAdvice()
@@ -340,7 +358,93 @@ class MainActivity : ComponentActivity() {
                 }
             },
             onContextChanged = ::onJourneyChanged,
+            onNavigate = { revision, name, complete ->
+                gleoNavigationRequests++
+                lifecycleScope.launch {
+                    var reply: ((NavigationStart, String?) -> Unit)? = complete
+                    val report = { state: NavigationStart, place: String? ->
+                        reply?.invoke(state, place)
+                        reply = null
+                    }
+                    val deadline = launch {
+                        delay(GLEO_NAVIGATION_REPLY_MILLIS)
+                        report(NavigationStart.PENDING, null)
+                    }
+                    var result: Pair<NavigationStart, String?> = NavigationStart.UNAVAILABLE to null
+                    try {
+                        result = startGleoNavigation(revision, name)
+                    } finally {
+                        deadline.cancel()
+                        gleoNavigationRequests--
+                        report(result.first, result.second)
+                        Timber.tag("GildongiGleo").i("navigation=%s", result.first.callbackState)
+                    }
+                }
+            },
         )
+    }
+
+    /** Starts guidance only for an explicit Gleo guidance request while the vehicle is parked. */
+    private suspend fun startGleoNavigation(
+        revision: Long,
+        name: String,
+    ): Pair<NavigationStart, String?> {
+        // Captured right after the new context cleared the previous route.
+        val generation = navigation.state.value.journeyGeneration
+        var result = NavigationStart.UNAVAILABLE
+        // A Gleo launch can arrive before vehicle, location and map signals are ready.
+        withTimeoutOrNull(NAVIGATION_READY_MILLIS) {
+            combine(trip.state, services.state, navigation.state) { _, _, _ -> Unit }.first {
+                result = navigationReadiness(revision)
+                when (result) {
+                    NavigationStart.STARTED, NavigationStart.CONTEXT_CHANGED -> true
+                    NavigationStart.NEEDS_PARKED -> when (services.currentPresentation()) {
+                        VehiclePresentation.UNKNOWN, VehiclePresentation.PARKED -> false
+                        else -> true
+                    }
+                    else -> false
+                }
+            }
+        }
+        if (result != NavigationStart.STARTED) return result to null
+        val fix = navigation.state.value.location.fix
+        var searched = false
+        val destination = try {
+            withTimeoutOrNull(DESTINATION_SEARCH_MILLIS) {
+                destinationSearch.find(name, PlacePoint(fix.latitude, fix.longitude))
+                    .also { searched = true }
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Timber.tag("GildongiGleo").w(e, "Destination lookup failed")
+            null
+        }
+        if (destination == null) {
+            return (if (searched) NavigationStart.NOT_FOUND else NavigationStart.UNAVAILABLE) to
+                null
+        }
+        // Vehicle or journey state may have changed during the lookup.
+        navigationReadiness(revision).takeIf { it != NavigationStart.STARTED }?.let {
+            return it to null
+        }
+        navigation.navigate(destination, generation) {
+            journeyContext.state.value.active?.revision == revision
+        }
+        return NavigationStart.STARTED to destination.name
+    }
+
+    private fun navigationReadiness(revision: Long): NavigationStart {
+        val state = navigation.state.value
+        return when {
+            journeyContext.state.value.active?.revision != revision ->
+                NavigationStart.CONTEXT_CHANGED
+            !isParked() -> NavigationStart.NEEDS_PARKED
+            state.location.phase != LocationState.Phase.AVAILABLE -> NavigationStart.NEEDS_LOCATION
+            !state.navigation.mapReady -> NavigationStart.NEEDS_MAP
+            !navigation.canNavigate() -> NavigationStart.UNAVAILABLE
+            else -> NavigationStart.STARTED
+        }
     }
 
     private suspend fun startGleoRecommendation(revision: Long): RecommendationStart {
