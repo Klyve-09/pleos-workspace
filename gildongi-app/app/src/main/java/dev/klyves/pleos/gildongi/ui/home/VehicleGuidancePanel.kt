@@ -38,6 +38,12 @@ internal fun VehicleGuidancePanel(modifier: Modifier = Modifier, expanded: Boole
     val owner = LocalGildongiVehicleRecommendations.current
     val output = owner?.state?.collectAsStateWithLifecycle()?.value ?: VehicleAdviceOutput()
     val proposal = output.proposal
+    val title = when {
+        proposal != null -> proposal.kind.title
+        output.phase == VehicleAdvicePhase.CONFIRMING_PREVIOUS ->
+            R.string.vehicle_agent_confirming_title
+        else -> R.string.vehicle_agent_title
+    }
     Surface(
         modifier.fillMaxWidth().testTag("vehicle-guidance-panel"),
         color = colors.surfaceVariant,
@@ -49,7 +55,7 @@ internal fun VehicleGuidancePanel(modifier: Modifier = Modifier, expanded: Boole
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Text(
-                stringResource(proposal?.kind?.title ?: R.string.vehicle_agent_title),
+                stringResource(title),
                 style = MaterialTheme.typography.titleMedium,
                 modifier = Modifier.semantics { heading() }.testTag(
                     if (proposal == null) "vehicle-agent-heading" else "vehicle-agent-action",
@@ -113,19 +119,31 @@ internal fun VehicleGuidancePanel(modifier: Modifier = Modifier, expanded: Boole
                     }
                 }
             } else {
-                Text(
-                    stringResource(
-                        when (output.phase) {
-                            VehicleAdvicePhase.NEEDS_CONTEXT -> R.string.vehicle_agent_context
-                            VehicleAdvicePhase.UNAVAILABLE -> R.string.vehicle_agent_unavailable
-                            VehicleAdvicePhase.NO_PROPOSAL -> R.string.vehicle_agent_no_proposal
-                            else -> R.string.vehicle_agent_intro
+                Column(
+                    Modifier.then(
+                        if (expanded) {
+                            Modifier.weight(1f).verticalScroll(rememberScrollState())
+                        } else {
+                            Modifier
                         },
                     ),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = colors.onSurfaceVariant,
-                    modifier = Modifier.testTag("vehicle-guidance-message"),
-                )
+                ) {
+                    Text(
+                        stringResource(
+                            when (output.phase) {
+                                VehicleAdvicePhase.CONFIRMING_PREVIOUS ->
+                                    R.string.vehicle_agent_confirming
+                                VehicleAdvicePhase.NEEDS_CONTEXT -> R.string.vehicle_agent_context
+                                VehicleAdvicePhase.UNAVAILABLE -> R.string.vehicle_agent_unavailable
+                                VehicleAdvicePhase.NO_PROPOSAL -> R.string.vehicle_agent_no_proposal
+                                else -> R.string.vehicle_agent_intro
+                            },
+                        ),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = colors.onSurfaceVariant,
+                        modifier = Modifier.testTag("vehicle-guidance-message"),
+                    )
+                }
             }
         }
     }

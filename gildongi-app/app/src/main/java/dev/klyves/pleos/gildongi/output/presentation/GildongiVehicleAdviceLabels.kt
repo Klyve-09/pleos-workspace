@@ -3,6 +3,15 @@ package dev.klyves.pleos.gildongi.output.presentation
 import androidx.annotation.StringRes
 import dev.klyves.pleos.gildongi.R
 import dev.klyves.pleos.gildongi.agent.contract.VehicleAdviceKind
+import dev.klyves.pleos.gildongi.output.recommendation.VehicleAdviceOutput
+import dev.klyves.pleos.gildongi.output.recommendation.VehicleAdvicePhase
+
+internal val VehicleAdviceOutput.speech: Int?
+    get() = proposal?.kind?.speech ?: when (phase) {
+        VehicleAdvicePhase.NO_PROPOSAL -> R.string.vehicle_agent_no_proposal
+        VehicleAdvicePhase.UNAVAILABLE -> R.string.vehicle_agent_unavailable
+        else -> null
+    }
 
 @get:StringRes
 internal val VehicleAdviceKind.title: Int

@@ -18,6 +18,7 @@ import dev.klyves.pleos.gildongi.output.navigation.GildongiNavigationState
 import dev.klyves.pleos.gildongi.output.recommendation.RecommendationCard
 import dev.klyves.pleos.gildongi.output.recommendation.RecommendationCardEntry
 import dev.klyves.pleos.gildongi.output.recommendation.RecommendationOutput
+import dev.klyves.pleos.kakaonavi.NavigationAudioFixture
 import dev.klyves.pleos.kakaonavi.NavigationState
 import java.util.Locale
 import kotlinx.coroutines.CoroutineScope
@@ -39,6 +40,46 @@ import org.junit.runner.RunWith
 // 장소 조회·실제 차량/지도·물리 스피커 청취를 검증하는 시험은 아니다.
 @RunWith(AndroidJUnit4::class)
 class RecommendationSpeechIntegrationTest {
+    @Test
+    fun automaticVehicleAdviceWaitsForGuidanceAudioAndRouting() {
+        val navigation = MutableStateFlow(GildongiNavigationState())
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+        val controller = GildongiRecommendationSpeechController(
+            InstrumentationRegistry.getInstrumentation().targetContext,
+            scope,
+            navigation,
+            MutableStateFlow(
+                TripContextEngine.State(TripSnapshot(TripJourney.from(JourneyEntryState()))),
+            ),
+            { MutableStateFlow(RecommendationOutput()) },
+            { true },
+            object : GildongiSpeechOutput {
+                override fun speakRecommendation(
+                    text: String,
+                    fromGleo: Boolean,
+                    stillAllowed: () -> Boolean,
+                ) = Unit
+                override fun stopSpeech() = Unit
+            },
+        )
+        try {
+            for ((phase, playing, expected) in listOf(
+                Triple(NavigationState.Phase.READY, false, true),
+                Triple(NavigationState.Phase.ROUTING, false, false),
+                Triple(NavigationState.Phase.GUIDING, true, false),
+                Triple(NavigationState.Phase.GUIDING, null, false),
+                Triple(NavigationState.Phase.GUIDING, false, true),
+                Triple(NavigationState.Phase.ERROR, false, true),
+            )) {
+                navigation.value =
+                    navigation.value.copy(navigation = NavigationAudioFixture.state(phase, playing))
+                assertEquals(expected, controller.canAnnounceVehicleAdvice())
+            }
+        } finally {
+            scope.cancel()
+        }
+    }
+
     // 읽어주기와 Gleo 응답이 같은 문장을 쓰고, 전체 이동 시간과 추가 우회 시간을 바꾸어 읽지 않는다.
     @Test
     fun readingAndGleoRepliesShareBriefArrivalAndDetourTimes() = runBlocking {

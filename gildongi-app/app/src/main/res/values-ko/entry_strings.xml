@@ -2,10 +2,10 @@
 <resources>
     <string name="entry_preparing">준비 중</string>
     <string name="entry_waiting">새 여정</string>
-    <string name="entry_confirming">이전 여정</string>
+    <string name="entry_confirming">이전 여정 확인 대기</string>
     <string name="entry_waiting_title">음성으로 시작</string>
-    <string name="entry_previous_prompt">이전 이동 상황은 “%1$s”입니다. 안내를 계속할까요?</string>
-    <string name="entry_new_prompt">어디로, 어떤 목적으로 이동 중인지 글레오에게 말씀해 주세요.</string>
+    <string name="entry_previous_prompt">이전 이동은 “%1$s”입니다. 계속하려면 “길동이 앱으로 이전 안내 계속해”라고 말씀해 주세요.</string>
+    <string name="entry_new_prompt">“길동이 앱으로 출근 중”처럼 이동 상황을 말씀해 주세요.</string>
     <string name="entry_continue_example">“길동이 앱으로 이전 안내 계속해”</string>
     <string name="entry_new_examples">“길동이 앱으로 군산 여행 중”</string>
     <string name="entry_save_failed">여정 저장 실패</string>

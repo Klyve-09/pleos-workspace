@@ -2,10 +2,10 @@
 <resources>
     <string name="entry_preparing">Preparing</string>
     <string name="entry_waiting">New journey</string>
-    <string name="entry_confirming">Previous journey</string>
+    <string name="entry_confirming">Waiting to continue</string>
     <string name="entry_waiting_title">Start by voice</string>
-    <string name="entry_previous_prompt">Your previous journey was “%1$s”. Would you like to continue?</string>
-    <string name="entry_new_prompt">Please tell Gleo where you are going and the purpose of your journey.</string>
+    <string name="entry_previous_prompt">Your previous journey was “%1$s”. To continue, tell Gleo, “Continue with Gildongi.”</string>
+    <string name="entry_new_prompt">Tell Gleo about your journey, such as “Commute with Gildongi.”</string>
     <string name="entry_continue_example">“Continue with Gildongi”</string>
     <string name="entry_new_examples">“Travel to Gunsan with Gildongi”</string>
     <string name="entry_save_failed">Journey not saved</string>

@@ -51,6 +51,11 @@ internal class GildongiRecommendationSpeechController(
     fun canReadWithNavigation(): Boolean = navigation.value.navigation.phase !in
         setOf(NavigationState.Phase.ROUTING, NavigationState.Phase.GUIDING)
 
+    fun canAnnounceVehicleAdvice(): Boolean = navigation.value.navigation.let {
+        it.phase != NavigationState.Phase.ROUTING &&
+            (it.phase != NavigationState.Phase.GUIDING || it.guidanceAudioPlaying == false)
+    }
+
     fun readVoiceReply(reply: RecommendationVoiceReply) {
         voiceReplyJob?.cancel()
         voiceReplyJob = scope.launch {

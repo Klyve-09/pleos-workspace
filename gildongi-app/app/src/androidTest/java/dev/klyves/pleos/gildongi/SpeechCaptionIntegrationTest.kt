@@ -23,12 +23,14 @@ import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import dev.klyves.pleos.gildongi.agent.contract.VehicleAdviceKind
+import dev.klyves.pleos.gildongi.context.journey.RecentJourney
 import dev.klyves.pleos.gildongi.data.journey.FileRecentJourneyStore
 import dev.klyves.pleos.gildongi.input.gleo.JourneyGleoAction
 import dev.klyves.pleos.gildongi.output.policy.VehiclePresentation
 import dev.klyves.pleos.gildongi.output.presentation.body
 import dev.klyves.pleos.gildongi.output.presentation.speech
 import dev.klyves.pleos.gildongi.output.presentation.title
+import dev.klyves.pleos.gildongi.output.recommendation.VehicleAdvicePhase
 import dev.klyves.pleos.gildongi.output.status.GildongiServiceState
 import dev.klyves.pleos.gildongi.ui.home.HomeScreen
 import dev.klyves.pleos.gildongi.ui.home.HomeUiState
@@ -36,6 +38,7 @@ import dev.klyves.pleos.gildongi.ui.theme.GildongiTheme
 import dev.klyves.pleos.tts.PlaybackPhase
 import dev.klyves.pleos.tts.PlaybackState
 import kotlin.math.roundToInt
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -51,10 +54,11 @@ class SpeechCaptionIntegrationTest {
     private val instrumentation get() = InstrumentationRegistry.getInstrumentation()
     private val context get() = instrumentation.targetContext
 
-    // 실제 Home의 차량 제안 읽기가 화면 제목·본문 대신 음성 요약을 SDK로 전달해 완료하는지 확인한다.
+    // 새 여정 접수 뒤 버튼 조작 없이 실제 Pleos TTS가 차량 제안의 음성 요약을 재생하는지 확인한다.
     @Test
-    fun vehicleAdviceReadsItsBriefSpeechInsteadOfTheScreenBody() = withJourney(
+    fun vehicleAdviceAutomaticallyReadsItsBriefSpeechWithoutATap() = withJourney(
         "서울역 근처로 함께 여행 중",
+        waitForAutomaticSpeech = false,
     ) { scenario ->
         var kind: VehicleAdviceKind? = null
         compose.waitUntil(15_000) {
@@ -62,14 +66,94 @@ class SpeechCaptionIntegrationTest {
             kind != null
         }
         val advice = requireNotNull(kind)
-        compose.onNodeWithTag("vehicle-agent-read").performClick()
         val text = waitForCaption(scenario)
         assertTrue(text == context.getString(advice.speech))
         assertTrue(
             text.length < (context.getString(advice.title) + context.getString(advice.body)).length,
         )
+        capture("vehicle-auto-voice.png")
         waitForPhase(scenario, PlaybackPhase.COMPLETE)
         assertCleared(scenario)
+        scenario.recreate()
+        compose.waitUntil(10_000) {
+            var restored = false
+            scenario.onActivity {
+                restored = it.vehicleRecommendationOutput.value.proposal?.kind == advice
+            }
+            restored
+        }
+        val deadline = android.os.SystemClock.elapsedRealtime() + 4_000L
+        while (android.os.SystemClock.elapsedRealtime() < deadline) {
+            scenario.onActivity { assertFalse(it.serviceState.value.playback.isBusy) }
+            android.os.SystemClock.sleep(100)
+        }
+    }
+
+    // 이전 이동 확인 이유·실제 시작 TTS·Gleo 계속 Intent 후 자동 낭독을 확인한다.
+    // Gleo 인식 대신 Intent를 전달한다. 마이크 인식·물리 스피커 청취 시험은 아니다.
+    @Test
+    fun previousJourneyExplainsVoiceContinuationAndAutomaticallyReadsAfterConfirmation() {
+        val recentFile = context.filesDir.resolve(FileRecentJourneyStore.FILE_NAME)
+        val backup = recentFile.takeIf { it.exists() }?.readBytes()
+        val text = "서울역 근처로 함께 여행 중"
+        val launcher = Intent(Intent.ACTION_MAIN).setClass(context, MainActivity::class.java)
+            .addCategory(Intent.CATEGORY_LAUNCHER).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        try {
+            runBlocking {
+                FileRecentJourneyStore(
+                    context,
+                ).write(RecentJourney("voice-previous", text, System.currentTimeMillis()))
+            }
+            ActivityScenario.launch<MainActivity>(launcher).use { scenario ->
+                try {
+                    compose.waitUntil(15_000) {
+                        var waiting = false
+                        scenario.onActivity {
+                            waiting =
+                                it.vehicleRecommendationOutput.value.phase ==
+                                VehicleAdvicePhase.CONFIRMING_PREVIOUS
+                        }
+                        waiting
+                    }
+                    compose.onNodeWithTag("vehicle-agent-heading")
+                        .assertTextEquals(
+                            context.getString(R.string.vehicle_agent_confirming_title),
+                        )
+                    compose.onNodeWithTag("vehicle-guidance-message")
+                        .assertTextEquals(context.getString(R.string.vehicle_agent_confirming))
+                    compose.onNodeWithTag("vehicle-agent-read").assertDoesNotExist()
+                    assertTrue(
+                        waitForCaption(scenario) ==
+                            context.getString(R.string.entry_previous_prompt, text),
+                    )
+                    capture("vehicle-confirming-voice.png")
+                    waitForPhase(scenario, PlaybackPhase.COMPLETE)
+
+                    context.startActivity(
+                        Intent(context.packageName + "." + JourneyGleoAction.CONTINUE_FUNCTION)
+                            .setPackage(
+                                context.packageName,
+                            ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                    )
+                    var kind: VehicleAdviceKind? = null
+                    compose.waitUntil(10_000) {
+                        scenario.onActivity {
+                            kind =
+                                it.vehicleRecommendationOutput.value.proposal?.kind
+                        }
+                        kind != null
+                    }
+                    assertTrue(
+                        waitForCaption(scenario) == context.getString(requireNotNull(kind).speech),
+                    )
+                    waitForPhase(scenario, PlaybackPhase.COMPLETE)
+                } finally {
+                    scenario.onActivity { it.intent = launcher }
+                }
+            }
+        } finally {
+            if (backup == null) recentFile.delete() else recentFile.writeBytes(backup)
+        }
     }
 
     @Test
@@ -191,6 +275,7 @@ class SpeechCaptionIntegrationTest {
 
     private fun withJourney(
         situationText: String = "서울역 근처로 여행 중",
+        waitForAutomaticSpeech: Boolean = true,
         check: (ActivityScenario<MainActivity>) -> Unit,
     ) {
         val recentFile = context.filesDir.resolve(FileRecentJourneyStore.FILE_NAME)
@@ -207,6 +292,10 @@ class SpeechCaptionIntegrationTest {
                         parked = it.serviceState.value.presentation == VehiclePresentation.PARKED
                     }
                     parked
+                }
+                if (waitForAutomaticSpeech) {
+                    waitForCaption(scenario)
+                    waitForPhase(scenario, PlaybackPhase.COMPLETE)
                 }
                 check(scenario)
             }

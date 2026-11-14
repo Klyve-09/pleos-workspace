@@ -122,6 +122,10 @@ internal class GildongiServices(
         if (recommendationStillAllowed?.invoke() == false) stopSpeech()
     }
 
+    fun speakAutomaticVehicleAdvice(text: String, stillAllowed: () -> Boolean) {
+        if (isParked() && stillAllowed()) speak(text, stillAllowed)
+    }
+
     private fun speak(text: String, stillAllowed: (() -> Boolean)? = null): Boolean {
         if (!started || focus != null || text.isBlank()) return false
         val generation = ++focusGeneration

@@ -21,6 +21,45 @@ import org.junit.Test
 
 // 범위: 실제 실행 객체와 Agent에 고정 여정·차량 관측을 넣는다. SDK·장소 Runner·TTS는 호출 기록으로 대체한다.
 class GildongiVehicleRecommendationsTest {
+    @Test
+    fun previousJourneyConfirmationIsDistinctFromMissingContextAndActivatesWithoutATap() {
+        val f = Fixture()
+        val active = f.trip
+        f.trip = active.copy(
+            journey = active.journey.copy(
+                phase = JourneyEntryPhase.CONFIRMING_PREVIOUS,
+                context = null,
+            ),
+        )
+        f.owner.onTripUpdated()
+        assertEquals(VehicleAdvicePhase.CONFIRMING_PREVIOUS, f.owner.state.value.phase)
+        assertNull(f.owner.state.value.result)
+        f.trip = active
+        f.owner.onTripUpdated()
+        assertEquals(VehicleAdvicePhase.READY, f.owner.state.value.phase)
+        assertTrue(f.owner.canAnnounce(f.owner.state.value))
+    }
+
+    @Test
+    fun automaticSpeechRechecksEvidenceCollectionAndEmptyResultPhase() {
+        val f = Fixture()
+        f.trip = f.trip.copy(
+            vehicle = VehicleSnapshot(
+                batteryPercent = VehicleSignal.received(62, f.time.elapsedMillis),
+            ),
+        )
+        f.owner.onTripUpdated()
+        val noProposal = f.owner.state.value
+        assertTrue(f.owner.canAnnounce(noProposal))
+        f.trip = f.trip.copy(vehicle = VehicleSnapshot())
+        assertEquals(false, f.owner.canAnnounce(noProposal))
+        f.owner.onTripUpdated()
+        val unavailable = f.owner.state.value
+        assertTrue(f.owner.canAnnounce(unavailable))
+        f.trip = f.trip.copy(collecting = false)
+        assertEquals(false, f.owner.canAnnounce(unavailable))
+    }
+
     // 검증: 정차 관측만으로 행동을 표시하되 장소 조회·낭독은 사용자의 후속 선택에서만 실행한다.
     @Test
     fun parkedObservationsAutomaticallyShowAdviceWithoutSpeechOrLookup() {

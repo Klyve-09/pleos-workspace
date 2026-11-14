@@ -49,6 +49,8 @@ import dev.klyves.pleos.gildongi.output.policy.VehiclePresentation
 import dev.klyves.pleos.gildongi.output.presentation.speech
 import dev.klyves.pleos.gildongi.output.recommendation.RecommendationMemory
 import dev.klyves.pleos.gildongi.output.speech.GildongiRecommendationSpeechController
+import dev.klyves.pleos.gildongi.output.speech.GildongiVehicleSpeechController
+import dev.klyves.pleos.gildongi.output.speech.GildongiVehicleSpeechMemory
 import dev.klyves.pleos.gildongi.ui.GildongiApp
 import dev.klyves.pleos.gildongi.ui.composition.LocalGildongiNavigation
 import dev.klyves.pleos.gildongi.ui.composition.LocalGildongiPhotoImages
@@ -60,8 +62,10 @@ import dev.klyves.pleos.gildongi.ui.contract.GildongiRecommendationUi
 import dev.klyves.pleos.gildongi.ui.theme.GildongiTheme
 import dev.klyves.pleos.location.PleosLocationClient
 import dev.klyves.pleos.vehicle.VehicleMonitor
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 
@@ -83,6 +87,7 @@ class MainActivity : ComponentActivity() {
             speechAllowed = { recommendationSpeech.canReadWithNavigation() },
             speak = { output, current ->
                 output.proposal?.kind?.let { kind ->
+                    output.result?.input?.session?.let { vehicleSpeechMemory.claim(it, kind.name) }
                     services.speakRecommendation(
                         getString(kind.speech),
                         false,
@@ -103,6 +108,17 @@ class MainActivity : ComponentActivity() {
         GildongiNavigation(applicationContext, ::isParked, trip::onLocation, trip::onNavigation)
     }
     private val recommendationMemory: RecommendationMemory by viewModels()
+    private val vehicleSpeechMemory: GildongiVehicleSpeechMemory by viewModels()
+    private val vehicleSpeech by lazy {
+        GildongiVehicleSpeechController(
+            vehicleSpeechMemory,
+            android.os.SystemClock::elapsedRealtime,
+        ) { output, current ->
+            output.speech?.let { text ->
+                services.speakAutomaticVehicleAdvice(getString(text), current)
+            }
+        }
+    }
     private val recommendations: GildongiRecommendations by lazy {
         createGildongiRecommendations(
             context = applicationContext,
@@ -212,6 +228,33 @@ class MainActivity : ComponentActivity() {
                                     services.speakEntryGuidance(entryGuidance(prompt))
                                 }
                             }
+                        }
+                    }
+                }
+                LaunchedEffect(appSplashFinished) {
+                    if (appSplashFinished && BuildConfig.DEBUG) {
+                        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+                            combine(
+                                vehicleRecommendations.state,
+                                navigation.state,
+                                services.state,
+                                flow {
+                                    while (true) {
+                                        emit(Unit)
+                                        delay(500L)
+                                    }
+                                },
+                            ) { output, _, service, _ -> output to service.playback.isBusy }
+                                .collect { (output, busy) ->
+                                    vehicleSpeech.update(
+                                        output,
+                                        canSpeak =
+                                        !busy && recommendationSpeech.canAnnounceVehicleAdvice(),
+                                    ) {
+                                        vehicleRecommendations.canAnnounce(output) &&
+                                            recommendationSpeech.canAnnounceVehicleAdvice()
+                                    }
+                                }
                         }
                     }
                 }
@@ -362,6 +405,7 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onStop() {
+        vehicleSpeech.resetPending()
         vehicleRecommendations.clear()
         recommendationSpeech.cancelPendingReply()
         recommendations.clear(keepForRecreation = isChangingConfigurations)

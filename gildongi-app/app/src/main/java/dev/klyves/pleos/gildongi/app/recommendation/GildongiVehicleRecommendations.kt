@@ -14,7 +14,7 @@ import dev.klyves.pleos.gildongi.ui.contract.GildongiVehicleRecommendationUi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
-/** Refreshes parked vehicle advice without starting speech or a place lookup. */
+/** Refreshes parked vehicle advice; the output speech controller owns automatic narration. */
 internal class GildongiVehicleRecommendations(
     private val agent: GildongiVehicleAgent,
     private val snapshot: () -> TripSnapshot,
@@ -35,16 +35,18 @@ internal class GildongiVehicleRecommendations(
         }
         val session = GildongiJourneySession.from(trip)
         if (session == null || trip.journey.phase != JourneyEntryPhase.ACTIVE) {
-            mutableState.value = VehicleAdviceOutput(VehicleAdvicePhase.NEEDS_CONTEXT)
+            mutableState.value = VehicleAdviceOutput(
+                if (trip.journey.phase == JourneyEntryPhase.CONFIRMING_PREVIOUS) {
+                    VehicleAdvicePhase.CONFIRMING_PREVIOUS
+                } else {
+                    VehicleAdvicePhase.NEEDS_CONTEXT
+                },
+            )
             return
         }
         val time = now()
         val result = agent.recommend(GildongiVehicleAgentInput(session, trip, time))
-        val phase = when {
-            result.proposals.isNotEmpty() -> VehicleAdvicePhase.READY
-            result.availableEvidence.isEmpty() -> VehicleAdvicePhase.UNAVAILABLE
-            else -> VehicleAdvicePhase.NO_PROPOSAL
-        }
+        val phase = result.phase
         val previous = state.value
         val last = previous.result
         val sameSession = last?.input?.session == session
@@ -92,6 +94,13 @@ internal class GildongiVehicleRecommendations(
         mutableState.value = VehicleAdviceOutput()
     }
 
+    fun canAnnounce(output: VehicleAdviceOutput): Boolean {
+        val result = output.result ?: return false
+        return output.phase == state.value.phase &&
+            output.proposal == state.value.proposal &&
+            isCurrent(result)
+    }
+
     private fun current(): GildongiVehicleAgentResult? = state.value.result?.takeIf {
         state.value.phase == VehicleAdvicePhase.READY && isCurrent(it)
     }
@@ -99,13 +108,22 @@ internal class GildongiVehicleRecommendations(
     private fun isCurrent(result: GildongiVehicleAgentResult): Boolean {
         val trip = snapshot()
         val time = now()
-        if (!parked() ||
+        if (!trip.collecting ||
+            !parked() ||
+            trip.journey.phase != JourneyEntryPhase.ACTIVE ||
             result.input.session != GildongiJourneySession.from(trip) ||
             time.elapsedMillis - result.input.observedAt.elapsedMillis !in 0..30_000
         ) {
             return false
         }
         val latest = agent.recommend(result.input.copy(snapshot = trip, observedAt = time))
-        return latest.proposals == result.proposals
+        return latest.proposals == result.proposals && latest.phase == result.phase
     }
+
+    private val GildongiVehicleAgentResult.phase: VehicleAdvicePhase
+        get() = when {
+            proposals.isNotEmpty() -> VehicleAdvicePhase.READY
+            availableEvidence.isEmpty() -> VehicleAdvicePhase.UNAVAILABLE
+            else -> VehicleAdvicePhase.NO_PROPOSAL
+        }
 }
