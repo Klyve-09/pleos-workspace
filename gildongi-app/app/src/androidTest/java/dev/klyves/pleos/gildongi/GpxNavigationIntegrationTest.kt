@@ -53,7 +53,7 @@ class GpxNavigationIntegrationTest {
 
     private fun verifyGuidance(traceSeconds: Long?) {
         assumeTrue(
-            "Use scripts/replay-gildongi-route.py --verify-navigation to provide GPS and Park inputs.",
+            "Pass gpxReplay=true with external GPS playback and vehicle Park/0 inputs.",
             InstrumentationRegistry.getArguments().getString("gpxReplay") == "true",
         )
         val instrumentation = InstrumentationRegistry.getInstrumentation()

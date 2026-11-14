@@ -57,4 +57,4 @@ PleosA2uiContent(session, onAction = { event -> /* host validates and handles */
 
 ## 확인
 
-카탈로그의 `A2UI · Pleos` 항목은 실제 라이브러리를 사용합니다. `A2uiIntegrationTest`가 입력 검사·버튼·상대 경로 목록·탭·삭제/재생성·오류 복구·수명 종료·야간 및 좁은 창을 검사합니다. 앱의 Home·JourneyContext 테스트는 저장/다음/복원과 Gleo 경계를 검사합니다. 실행 결과는 [카탈로그 검증](../../sample/pleos-compose-design-sample/docs/verification.md)과 [앱 검증](../../gildongi-app/docs/verification.md)에 기록합니다.
+카탈로그의 `A2UI · Pleos` 항목은 실제 라이브러리를 사용합니다. `A2uiIntegrationTest`가 입력 검사·버튼·상대 경로 목록·탭·삭제/재생성·오류 복구·수명 종료·야간 및 좁은 창을 검사합니다. 앱의 Home·JourneyContext 테스트는 저장/다음/복원과 Gleo 경계를 검사합니다. 실행 결과는 카탈로그 검증(현재 체크아웃에 없음)과 [앱 검증](../../docs/verification/README.md)에 기록합니다.

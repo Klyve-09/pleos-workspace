@@ -1,7 +1,6 @@
 package dev.klyves.pleos.gildongi.data.config
 
 import android.content.Context
-import dev.klyves.pleos.gildongi.BuildConfig
 import java.io.IOException
 import java.util.Properties
 import kotlinx.coroutines.Dispatchers
@@ -9,7 +8,6 @@ import kotlinx.coroutines.withContext
 
 internal suspend fun loadRecommendationSettings(context: Context): Properties? =
     withContext(Dispatchers.IO) {
-        if (!BuildConfig.DEBUG) return@withContext null
         try {
             Properties().apply {
                 context.assets.open("recommendation.properties").use(::load)

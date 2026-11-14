@@ -11,20 +11,21 @@
 
 ```text
 gildongi-app/       # 길동이앱 Android 프로젝트
-├── app/            # 앱 소스·리소스·테스트
-│   └── src/main/java/dev/klyves/pleos/gildongi/
-│       ├── input/    # Gleo 입력·명령·Callback
-│       ├── ui/       # 화면·상태·사용자 조작
-│       ├── context/  # 여정 상태·이벤트 감지
-│       ├── agent/    # 추천 계약·정책·실행
-│       ├── a2ui/     # 앱 전용 카드 렌더링
-│       ├── output/   # 카드·지도·음성 출력 제어
-│       ├── data/     # 장소·모델·사진·저장 연동
-│       └── app/      # 의존성 조립·요청 연결·SDK 수명
-└── docs/           # 개발 현황·검증 기록·후속 계획
+└── app/            # 앱 소스·리소스·테스트
+    └── src/main/java/dev/klyves/pleos/gildongi/
+        ├── input/    # Gleo 입력·명령·Callback
+        ├── ui/       # 화면·상태·사용자 조작
+        ├── context/  # 여정 상태·이벤트 감지
+        ├── agent/    # 추천 계약·정책·실행
+        ├── a2ui/     # 앱 전용 카드 렌더링
+        ├── output/   # 카드·지도·음성 출력 제어
+        ├── data/     # 장소·모델·사진·저장 연동
+        └── app/      # 의존성 조립·요청 연결·SDK 수명
+apk/                # 배포·데모 자료
+└── demo-drive-replayer/ # GPS·차량 입력·주행 재생기
 pleos/              # 디자인·A2UI·차량·음성·위치·지도 공통 모듈
-docs/               # 개발 환경·설계 결정·기술 조사
-scripts/            # 에뮬레이터 실행·검증·경로 재생
+docs/               # 환경·개발·검증·설계·제출 문서
+scripts/            # 환경 설정·에뮬레이터 실행
 ```
 
 ## 실행 방법
@@ -65,7 +66,7 @@ adb -s emulator-5554 shell am start --user current -n dev.klyves.pleos.gildongi/
 | UI | Compose · Pleos 디자인 시스템 · A2UI alpha02 / v0.9.1 |
 | 권한 | 차량 정보 접근·위치 사용 허용 |
 | 지도·경로 | 네트워크·Kakao 네이티브 앱 키·패키지/서명 키 해시 등록 |
-| 장소 추천 | 기간 제한 데모 설정이 debug APK에 포함. 직접 빌드할 때는 별도 전달받은 키 설정 |
+| 장소 추천 | 기간 제한 데모 설정이 debug·공모전 release APK에 포함. 직접 빌드할 때는 별도 전달받은 키 설정 |
 
 - Kakao 키: Git 제외 `gildongi-app/local.properties`에 `kakao.nativeAppKey=발급받은_네이티브_앱_키`.
 - 추천 데모 키: 직접 빌드할 때만 담당자에게 받은 키를 같은 `local.properties`에 설정. 받은 APK는 별도 키 주입 없이 설치·실행.
@@ -75,13 +76,15 @@ adb -s emulator-5554 shell am start --user current -n dev.klyves.pleos.gildongi/
 
 ## APK
 
-- 현재 **debug APK만 사용**, Git 제외.
-- 경로: `gildongi-app/app/build/outputs/apk/debug/app-debug.apk`.
-- release: 팀명·키스토어 확정 후 준비.
+- 공모전 release: `apk/klyve_gildongi_release.apk`.
+- debug: `gildongi-app/app/build/outputs/apk/debug/app-debug.apk` (Git 제외).
+- 두 변형은 같은 장소·차량 추천과 추천 API 설정을 사용합니다.
 
 ## 상세 안내
 
-- [환경·에뮬레이터 설정](docs/setup.md)
+- [전체 문서](docs/README.md)
+- [환경·에뮬레이터 설정](docs/setup/README.md)
+- [배포·데모 자료](apk/README.md)
 - [추천 설정·시연](gildongi-app/README.md#정차-중-추천-시연)
 - [코드 구조·빌드 명령](gildongi-app/README.md#코드와-공통-모듈)
-- [검증 범위·한계](gildongi-app/docs/verification.md)
+- [검증 범위·한계](docs/verification/README.md)

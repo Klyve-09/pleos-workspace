@@ -3,7 +3,7 @@
 - 용도: 현대자동차그룹 차량용 앱 개발 공모전 심사 제출 저장소.
 - 앱: 이동 상황별 차량용 맞춤 추천. 1차 범위는 **여행 중·출근 중**.
 - 개발 기반: 기존 프로토타입·환경·기술 검토 활용, 기능별 단계 개발.
-- 환경·에뮬레이터: [설정 안내](docs/setup.md).
+- 환경·에뮬레이터: [설정 안내](docs/setup/README.md).
 
 ## 이름
 
@@ -14,7 +14,7 @@
 | 패키지·applicationId | `dev.klyves.pleos.gildongi` |
 | 클래스·함수 접두사 | `Gildongi` |
 | 공통 패키지·namespace | `dev.klyves.pleos.*` |
-| Gleo debug `invokeWord` | `길동이` · 발화: “길동이 앱으로 …” |
+| Gleo `invokeWord` | `길동이` · 발화: “길동이 앱으로 …” |
 
 ## 구조·의존성
 
@@ -61,11 +61,15 @@
 ```
 
 - 루트 `README.md`: 심사위원용. 앱 소개·실행·환경/설정·APK 위치 필수.
-- 현재 debug만 사용: `gildongi-app/app/build/outputs/apk/debug/app-debug.apk`.
-- release: 팀명·키스토어 확정 후 `apk/팀명_앱이름_release.apk`.
+- 공모전 release: `apk/klyve_gildongi_release.apk`. debug와 동일한 장소·차량 추천 및 추천 API 설정 포함.
+- debug: `gildongi-app/app/build/outputs/apk/debug/app-debug.apk`.
+- 서명: Git 제외 `keystore/keystore.properties`와 `keystore/gildongi-release.jks`.
 - 동의서·연락처: Git 제외 `submission/`에만 보관.
 
 ## 문서 기준
 
+- 데모 자료·도구·시연 안내는 `apk/` 하위에서 관리. 현재 위치: `apk/demo-drive-replayer/`.
+
+- 문서는 루트 `docs/`의 주제별 폴더에 짧게 관리. 폴더 진입점은 `README.md`. [문서 안내](docs/README.md).
 - 단일 도메인: 루트 [용어집](GLOSSARY.md)·[통합 ADR](docs/adr/README.md).
-- 코드 탐색 전 관련 용어·ADR 확인. 상세: [도메인 지침](docs/agents/domain.md).
+- 코드 탐색 전 관련 용어·ADR 확인. 상세: [도메인 지침](docs/agents/README.md).

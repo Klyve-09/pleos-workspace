@@ -6,7 +6,7 @@
 
 `PleosPopup`을 추가하고 가는중의 About과 디자인 카탈로그에서 같은 소스를 사용합니다. Medium·Large 최대 폭, 제목·스크롤 본문·고정 버튼, 단일·가로·세로 동작 배치를 제공합니다. 구현 범위와 공식 가이드 근거는 [컴포넌트 출처](component-sources.md)를 봅니다.
 
-두 소비 앱의 `:app:assembleDebug :app:lintDebug`가 성공했습니다. 앱 Lint 오류는 모두 0개이며, 가는중은 기존 경고 33개, 카탈로그는 기존 경고 2개·Hint 5개입니다. 가는중의 Pleos 에뮬레이터 UI 테스트 9개에서 단일 Dialog 유지·단계 전환·본문 끝까지 스크롤·복원을 확인했고, 태블릿 가로·세로 및 주간·야간 표시도 확인했습니다. 상세 명령과 범위는 [길동이앱 검증 기록](../../../gildongi-app/docs/verification.md)과 [카탈로그 검증 기록](../../../sample/pleos-compose-design-sample/docs/verification.md)을 봅니다.
+두 소비 앱의 `:app:assembleDebug :app:lintDebug`가 성공했습니다. 앱 Lint 오류는 모두 0개이며, 가는중은 기존 경고 33개, 카탈로그는 기존 경고 2개·Hint 5개입니다. 가는중의 Pleos 에뮬레이터 UI 테스트 9개에서 단일 Dialog 유지·단계 전환·본문 끝까지 스크롤·복원을 확인했고, 태블릿 가로·세로 및 주간·야간 표시도 확인했습니다. 상세 명령과 범위는 [길동이앱 검증 기록](../../../docs/verification/README.md)과 카탈로그 검증 기록(현재 체크아웃에 없음)을 봅니다.
 
 ## 공통 디자인 라이브러리 통합 — 2026-11-07
 

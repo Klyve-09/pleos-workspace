@@ -115,7 +115,7 @@ class MainActivity : ComponentActivity() {
     private val services by lazy {
         GildongiServices(applicationContext, trip::onVehicle) { presentation ->
             navigation.setInteractionAllowed(presentation == VehiclePresentation.PARKED)
-            if (BuildConfig.DEBUG) recommendations.onPresentation(presentation)
+            recommendations.onPresentation(presentation)
         }
     }
     private val navigation by lazy {
@@ -207,20 +207,18 @@ class MainActivity : ComponentActivity() {
         lifecycleScope.launch {
             journeyContext.state.collect { trip.syncEntry() }
         }
-        if (BuildConfig.DEBUG) {
-            lifecycleScope.launch {
-                trip.state.collect {
-                    vehicleRecommendations.onTripUpdated()
-                    recommendations.onTripUpdated(it.snapshot)
-                    navigation.navigator.recheckPendingRoute()
-                    services.checkRecommendationSpeech()
-                }
+        lifecycleScope.launch {
+            trip.state.collect {
+                vehicleRecommendations.onTripUpdated()
+                recommendations.onTripUpdated(it.snapshot)
+                navigation.navigator.recheckPendingRoute()
+                services.checkRecommendationSpeech()
             }
-            lifecycleScope.launch {
-                navigation.state.collect {
-                    vehicleRecommendations.onTripUpdated()
-                    services.checkRecommendationSpeech()
-                }
+        }
+        lifecycleScope.launch {
+            navigation.state.collect {
+                vehicleRecommendations.onTripUpdated()
+                services.checkRecommendationSpeech()
             }
         }
         // ViewModel survives rotation, while a restored task in a new process gets a new splash.
@@ -250,7 +248,7 @@ class MainActivity : ComponentActivity() {
                     }
                 }
                 LaunchedEffect(appSplashFinished) {
-                    if (appSplashFinished && BuildConfig.DEBUG) {
+                    if (appSplashFinished) {
                         lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
                             try {
                                 while (true) {
@@ -270,7 +268,7 @@ class MainActivity : ComponentActivity() {
                     }
                 }
                 LaunchedEffect(appSplashFinished) {
-                    if (appSplashFinished && BuildConfig.DEBUG) {
+                    if (appSplashFinished) {
                         lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
                             combine(
                                 vehicleRecommendations.state,
@@ -290,7 +288,8 @@ class MainActivity : ComponentActivity() {
                                         output,
                                         // A voice guidance request is about to replace route advice.
                                         canSpeak =
-                                        !busy && !recommendationSpeech.hasPendingReply &&
+                                        !busy &&
+                                            !recommendationSpeech.hasPendingReply &&
                                             gleoNavigationRequests == 0 &&
                                             recommendationSpeech.canAnnounceVehicleAdvice(),
                                     ) {
@@ -311,9 +310,9 @@ class MainActivity : ComponentActivity() {
                     CompositionLocalProvider(
                         LocalGildongiNavigation provides navigation,
                         LocalGildongiRecommendations provides
-                            recommendations.takeIf { BuildConfig.DEBUG },
+                            recommendations,
                         LocalGildongiVehicleRecommendations provides
-                            vehicleRecommendations.takeIf { BuildConfig.DEBUG },
+                            vehicleRecommendations,
                         LocalGildongiPlaceContent provides placeContent,
                         LocalGildongiPhotoImages provides GildongiCoilPhotoImages,
                         LocalNavigationPermission provides {
@@ -474,7 +473,6 @@ class MainActivity : ComponentActivity() {
     }
 
     private suspend fun startGleoRecommendation(revision: Long): RecommendationStart {
-        if (!BuildConfig.DEBUG) return RecommendationStart.UNAVAILABLE
         var session = trip.state.value.snapshot.takeIf { it.collecting }?.session
         var result = RecommendationStart.NEEDS_PARKED
         // Gleo can bring a stopped task forward. Wait for fresh signals within its Callback budget.

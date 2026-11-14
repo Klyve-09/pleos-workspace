@@ -1,12 +1,12 @@
 # gildongi-app — 길동이앱 Android 프로젝트
 
-기본 골격과 Pleos SDK 연동을 바탕으로 여행·출근 추천을 순서대로 개발합니다. 현재 상태와 다음 단계는 [개발 진행 순서](docs/development.md), 확인한 결과는 [검증 기록](docs/verification.md)에 둡니다.
+기본 골격과 Pleos SDK 연동을 바탕으로 여행·출근 추천을 순서대로 개발합니다. 현재 상태와 다음 단계는 [개발 진행 순서](../docs/development/README.md), 확인한 결과는 [검증 기록](../docs/verification/README.md)에 둡니다.
 
 앱 표시명은 `길동이앱` / `Gildongi App`, Gleo 호출 이름은 `길동이`, 패키지·applicationId는 `dev.klyves.pleos.gildongi`입니다. 클래스·함수 접두사는 `Gildongi`를 사용합니다.
 
 ## 빌드·실행
 
-저장소 전체를 체크아웃한 뒤 Android Studio에서 이 폴더를 엽니다. 공통 모듈 `../pleos/`가 필요하며 앱이 사용하는 브랜드 벡터는 `app/src/main/res/drawable/`에 포함합니다. SDK·JDK·에뮬레이터 설정은 [개발 환경 안내](../docs/setup.md)를 봅니다.
+저장소 전체를 체크아웃한 뒤 Android Studio에서 이 폴더를 엽니다. 공통 모듈 `../pleos/`가 필요하며 앱이 사용하는 브랜드 벡터는 `app/src/main/res/drawable/`에 포함합니다. SDK·JDK·에뮬레이터 설정은 [개발 환경 안내](../docs/setup/README.md)를 봅니다.
 
 저장소 루트에서 실행합니다.
 
@@ -39,13 +39,13 @@ Home의 넓은 가로 창은 **세로형 지도 40% · 추천 60%**로 배치합
 
 차량 행동은 정차·D 주행·D/0에서 **최우선 제안을 자동 낭독**합니다. 내비 음성 재생 여부를 확인해 끝날 때까지 기다리고, 새 길안내 음성이 시작되면 중단합니다. 같은 여정·맥락의 같은 제안은 정차 복귀·경로 변경·화면 재생성 후에도 자동 반복하지 않습니다. 주행 중에는 차량 제안 카드와 모든 화면 조작을 숨기며, 정보 없음·추가 제안 없음 상태도 읽지 않습니다. 후진·음수 차속·차량 신호 미확인에서는 자동 발화를 중단합니다. 장소 추천은 앞화면의 정차 중에만 자동 조회·갱신하며 주행 중에는 조회하지 않습니다.
 
-카페·숙박·주차장 찾기는 사용자가 선택할 때 기존 장소 Agent를 실행합니다. 차량 상태만으로 목적지를 변경하거나 차량 설정을 조작하지 않습니다. 차량 행동 판단은 기기의 규칙 기반 Agent이며 모델 키 없이 동작합니다. 후속 장소 선택에는 기존 Jev·공급자 설정이 필요합니다. 22종의 조건·제약은 [개발 문서](docs/development.md#차량-agent-행동-추천), 계약은 [ADR 0022](../docs/adr/README.md#adr-0022)를 봅니다.
+카페·숙박·주차장 찾기는 사용자가 선택할 때 기존 장소 Agent를 실행합니다. 차량 상태만으로 목적지를 변경하거나 차량 설정을 조작하지 않습니다. 차량 행동 판단은 기기의 규칙 기반 Agent이며 모델 키 없이 동작합니다. 후속 장소 선택에는 기존 Jev·공급자 설정이 필요합니다. 차량 행동 개요는 [개발 문서](../docs/development/README.md#차량-agent-행동-추천), 계약은 [ADR 0022](../docs/adr/README.md#adr-0022)를 봅니다.
 
 ## 이동 상황·차량·지도 정책
 
 아이콘 새 실행은 최근 이동 한 건을 확인 후보로 읽고, TTS와 화면에서 계속 요청 또는 새 이동 발화를 안내합니다. **“글레오, 길동이 앱으로 이전 안내 계속해.”**는 파라미터 없는 `CONTINUE_JOURNEY_CONTEXT`로 받습니다. 진행 중인 기록은 마지막 갱신부터 24시간 미만일 때만 후보로 제시합니다. 단순 복귀와 작업 복원은 현재 상태를 유지하고 시작 TTS를 반복하지 않습니다. 정차 중 **안내 다시 듣기**·**이동 마치기**를 사용할 수 있습니다. 저장·만료·음성 계약은 [ADR 0013](../docs/adr/README.md#adr-0013)을 따릅니다.
 
-Gleo `OPEN_JOURNEY_CONTEXT`의 필수 문자열 `situationText`를 제목과 추천 맥락에 함께 반영합니다. debug Schema는 `app/src/debug/assets/schema.json`에만 포함합니다. 새 유효 입력은 이전 목적지·경로를 지우고 현재 위치 지도와 새 문장을 표시합니다. 목적지는 사용자가 직접 확정하고, 추천은 화면이나 Gleo의 별도 명령으로 요청합니다.
+Gleo `OPEN_JOURNEY_CONTEXT`의 필수 문자열 `situationText`를 제목과 추천 맥락에 함께 반영합니다. Gleo Schema는 `app/src/main/assets/schema.json`에서 debug·공모전 release에 함께 포함합니다. 새 유효 입력은 이전 목적지·경로를 지우고 현재 위치 지도와 새 문장을 표시합니다. 명시적 Gleo 안내 요청의 `destinationName`이 있으면 정차 중 안내를 시작합니다. 그 외 목적지는 화면에서 확정합니다. 장소 추천은 정차 중 자동 조회하거나 Gleo로 요청합니다.
 
 ```sh
 adb -s emulator-5554 shell 'am start --user current -a dev.klyves.pleos.gildongi.OPEN_JOURNEY_CONTEXT -p dev.klyves.pleos.gildongi --es situationText "안양으로 출근중"'
@@ -57,17 +57,17 @@ adb -s emulator-5554 shell 'am start --user current -a dev.klyves.pleos.gildongi
 
 지도는 Git 제외 `local.properties`의 `kakao.nativeAppKey`, Kakao 패키지·서명 키 해시 등록, 네트워크, 정확한 Android 위치·Pleos 위치 권한이 필요합니다. 정차 중 **목적지 선택 → 안내 시작**으로 실행합니다. 화면 이탈·Activity 재생성 시 안내를 종료하며 재진입 때 자동 재개하지 않습니다([ADR 0009](../docs/adr/README.md#adr-0009)).
 
-Pleos 에뮬레이터에서는 **GPX → 에뮬레이터 GPS → Pleos FusedLocation → Kakao 외부 GPS → 내장형 지도·길안내**로 연결합니다. 앱에 NaviHelper SDK·기본 Navigation 앱 연결은 없습니다. 일산–군산 GPX의 목적지는 **군산시청**을 선택합니다. 재생 명령과 차량 입력 구분은 [경로 데이터 안내](../testdata/routes/ilsan-gunsan/README.md), 구조 결정은 [ADR 0012](../docs/adr/README.md#adr-0012)를 봅니다.
+Pleos 에뮬레이터에서는 **GPX → 에뮬레이터 GPS → Pleos FusedLocation → Kakao 외부 GPS → 내장형 지도·길안내**로 연결합니다. 앱에 NaviHelper SDK·기본 Navigation 앱 연결은 없습니다. 현재 일산역 → 서울역 GPX와 차량 입력은 [데모 안내](../apk/데모_주행_매뉴얼.md), 구조 결정은 [ADR 0012](../docs/adr/README.md#adr-0012)를 봅니다.
 
 **차량 정보 읽기**는 잔량·주행 가능 거리를 한국어로 읽습니다. 사용자가 선택한 TTS는 출발 후 이어 들을 수 있고 **중지**·화면 이탈·새 Intent로 종료합니다. Gleo 진입과 차량 정보 TTS는 Jev 호출과 독립적으로 동작합니다([ADR 0011](../docs/adr/README.md#adr-0011)).
 
 ## 정차 중 추천 시연
 
-담당자에게 받은 debug APK에는 기간 제한이 있는 추천 데모 설정이 포함되어 있습니다. APK를 설치하면 별도 설정 명령 없이 추천을 사용할 수 있습니다.
+담당자에게 받은 debug·공모전 release APK에는 기간 제한이 있는 추천 데모 설정이 포함되어 있습니다. APK를 설치하면 별도 설정 명령 없이 추천을 사용할 수 있습니다.
 
 직접 빌드할 때는 담당자에게 별도로 전달받은 `TYPESAFE_API_KEY`, `TYPESAFE_MODEL`, `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL`, `TOUR_API_KEY`를 Git 제외 `gildongi-app/local.properties`에 설정합니다. 지도용 `kakao.nativeAppKey`도 같은 파일에 둡니다. 국문 관광정보 서비스의 `TOUR_API_KEY`는 일반 인증키(Decoding)를 사용합니다. [TourAPI 발급 페이지](https://www.data.go.kr/data/15101578/openapi.do)
 
-debug·diagnostics 빌드는 추천 설정 다섯 항목만 APK에 포함합니다. `local.properties` 전체와 서명 설정은 포함하지 않습니다. 키가 바뀌면 다시 빌드·전달합니다. release 빌드에는 추천 데모 설정을 포함하지 않습니다([ADR 0015](../docs/adr/README.md#adr-0015)).
+debug·diagnostics·공모전 release 빌드는 추천 설정 다섯 항목만 APK에 포함합니다. `local.properties` 전체와 서명 설정은 포함하지 않습니다. 키가 바뀌면 다시 빌드·전달합니다. 공모전 release에서도 debug와 같은 장소·차량 추천을 실행합니다([ADR 0015](../docs/adr/README.md#adr-0015)).
 
 Gleo로 **가족과 군산으로 1박 2일 여행 중**처럼 이동 상황을 전달합니다. 정차가 1.5초 유지되고 지도·위치·출근 경로가 준비되면 별도 발화 없이 장소 카드를 자동 조회합니다. 유효한 카드는 유지하고 만료 후 새로 조회합니다. 새 자동 장소 카드는 내비·다른 발화가 끝난 뒤 한 번 읽으며 같은 장소의 연속 낭독은 생략합니다. 최근 세 장소보다 조건을 통과한 다른 장소를 우선합니다. **길동이 앱으로 추천해줘**라는 명시 요청도 지원합니다. 앱이 여러 유형을 조회하고 이 예에서는 숙박 후보를 우선합니다. 당일치기 여행은 관광명소와 행사를 조회합니다. 출퇴근 이동은 확정 목적지와 최신 ETA가 있을 때 주변 주차장과 편의점을 조회합니다. 화면의 추천 받기·추천 옵션 버튼은 제거했습니다.
 
@@ -115,7 +115,7 @@ gildongi/
 └── app/                   # 조립(di)·요청 Runner·진입 복원·SDK 수명
 ```
 
-`agent/travel/GildongiTravelAgent`와 `agent/commute/GildongiCommuteAgent`가 공통 입력·결과 계약으로 이동 상황별 입력 조건·조회 계획을 처리합니다. 라우터는 앱이 등록한 Agent 중 한 개를 선택하고, 공통 `RecommendationEngine`은 주입된 조회·모델 포트와 정책으로 실행합니다. 다중 Agent 조율·복합 추천과 Daily·Business는 [6단계 후속 범위](docs/step-6-recommendation-agent-coordination-plan.md)입니다.
+`agent/travel/GildongiTravelAgent`와 `agent/commute/GildongiCommuteAgent`가 공통 입력·결과 계약으로 이동 상황별 입력 조건·조회 계획을 처리합니다. 라우터는 앱이 등록한 Agent 중 한 개를 선택하고, 공통 `RecommendationEngine`은 주입된 조회·모델 포트와 정책으로 실행합니다. 다중 Agent 조율·복합 추천과 Daily·Business는 [Agent 후속 계획](../docs/development/agent-coordination.md)입니다.
 
 `app/recommendation/GildongiRecommendationRunner`는 요청 접수·실행·취소를, `output/recommendation/GildongiRecommendationOutputController`는 카드·지도 핀·목적지 확인·만료·복원을, `output/speech/GildongiRecommendationSpeechController`는 추천 음성을 소유합니다. `GildongiRecommendations`는 이 소유자들을 연결합니다. 구체 공급자의 생성·연결은 `app/di`에 모았습니다.
 
@@ -135,7 +135,7 @@ Gleo는 `GildongiJourneyInput`, UI는 `ui/contract`의 화면 상태·명령·�
 ./gildongi-app/gradlew -p gildongi-app :app:assembleDebug :app:lintDebug :app:testDebugUnitTest :app:assembleDebugAndroidTest :spotlessCheck
 ```
 
-에뮬레이터 계측·차량 신호 검증은 [환경 안내](../docs/setup.md#길동이앱-차량음성-연동-검증)를 봅니다. 기능을 추가할 때마다 빌드·Lint와 해당 시나리오를 확인합니다.
+에뮬레이터 계측·차량 신호 검증은 [환경 안내](../docs/setup/README.md#길동이앱-차량음성-연동-검증)를 봅니다. 기능을 추가할 때마다 빌드·Lint와 해당 시나리오를 확인합니다.
 
 기본 debug는 심사용이며 진단 도구를 포함하지 않습니다. 메모리·스레드 진단이 필요할 때만 별도 `:app:assembleDiagnostics`를 사용합니다. 진단 APK는 `app/build/outputs/apk/diagnostics/app-diagnostics.apk`, 앱 ID는 `dev.klyves.pleos.gildongi.diagnostics`입니다. LeakCanary·StrictMode·Compose Tooling은 이 변형에만 포함합니다.
 
@@ -143,7 +143,7 @@ Timber는 debug·diagnostics에서 Logcat을 사용하고 release에서는 WARN 
 
 ## APK·심사용 산출물
 
-현재는 debug APK만 사용합니다. 기본 경로는 `app/build/outputs/apk/debug/app-debug.apk`입니다.
+공모전 제출본은 `../apk/klyve_gildongi_release.apk`입니다. debug 경로는 `app/build/outputs/apk/debug/app-debug.apk`입니다.
 
 ```sh
 ./gildongi-app/gradlew -p gildongi-app :app:prepareSubmissionDebug
@@ -151,4 +151,4 @@ Timber는 debug·diagnostics에서 Logcat을 사용하고 release에서는 WARN 
 
 이 작업은 포맷·Lint·진단 의존성·라이선스 고지를 검사하고 `app/build/outputs/submission/debug/`에 APK·SPDX SBOM·라이브러리 고지·폰트 OFL을 모읍니다. 앱의 **소개 → 오픈소스 라이선스**에서도 고지를 확인할 수 있습니다. SBOM은 의존성 명세이며 취약점 검사 결과를 뜻하지 않습니다.
 
-release 서명·내보내기는 팀명과 키스토어 확정 후 진행합니다. 서명 설정은 Git 제외 `../keystore.properties`, 제출 APK 경로는 `../apk/팀명_길동이앱_release.apk`입니다. 서명 동의서·연락처는 Git 제외 `../submission/`에만 둡니다.
+release 서명·내보내기는 `./gradlew :app:exportReleaseApk -PteamName=klyve`로 실행합니다. 서명 설정은 Git 제외 `../keystore/keystore.properties`에서 읽으며 `storeFile`의 상대 경로는 이 설정 파일이 있는 폴더를 기준으로 합니다. 제출 APK 경로는 `../apk/팀명_gildongi_release.apk`입니다. 팀명 `klyve`의 파일명은 `klyve_gildongi_release.apk`입니다. 서명 동의서·연락처는 Git 제외 `../submission/`에만 둡니다.

@@ -2,6 +2,7 @@
 .DS_Store
 /downloads/
 /logs/
+/apk/*.apk
 
 # 제출 서류 (서명한 동의서, 팀원 연락처 등 개인정보)
 /submission/
@@ -28,4 +29,5 @@ captures/
 sample/A2UI-Android/android_compose/local.properties
 sample/androidify/gradle/gradle-daemon-jvm.properties
 .gitignore
+!/apk/demo-drive-replayer/.gitignore
 sample/droidkaigi2026-a2ui/a2ui-compose-labs/gradle/gradle-daemon-jvm.properties

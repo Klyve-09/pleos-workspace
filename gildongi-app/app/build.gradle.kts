@@ -13,8 +13,8 @@ plugins {
     alias(libs.plugins.google.oss.licenses)
 }
 
-// Signing credentials stay in the workspace-level, gitignored file.
-val signingPropertiesFile = rootProject.file("../keystore.properties")
+// Signing credentials stay in the workspace's gitignored keystore directory.
+val signingPropertiesFile = rootProject.file("../keystore/keystore.properties")
 val signingProperties = Properties().apply {
     if (signingPropertiesFile.isFile) signingPropertiesFile.inputStream().use(::load)
 }
@@ -52,6 +52,7 @@ val generateDemoRecommendationSettings = tasks.register<GenerateDemoRecommendati
 
 android {
     namespace = "dev.klyves.pleos.gildongi"
+    testBuildType = providers.gradleProperty("testBuildType").orElse("debug").get()
     compileSdk {
         version = release(37) { minorApiLevel = 1 }
     }
@@ -72,7 +73,7 @@ android {
                 fun requiredProperty(name: String): String = requireNotNull(
                     signingProperties.getProperty(name)?.takeIf(String::isNotBlank),
                 ) {
-                    "Missing $name in workspace keystore.properties."
+                    "Missing $name in workspace keystore/keystore.properties."
                 }
 
                 val configuredPath = requiredProperty("storeFile")
@@ -227,11 +228,11 @@ tasks.named("preBuild").configure { dependsOn(verifyPackageBoundaries) }
 // AGP only publishes its dependency report for non-debuggable variants. Feed the OSS
 // extractor the resolved runtime coordinates for our debug submission and diagnostic APKs.
 androidComponents.onVariants { variant ->
+    variant.sources.assets?.addGeneratedSourceDirectory(
+        generateDemoRecommendationSettings,
+        GenerateDemoRecommendationSettings::outputDirectory,
+    )
     if (variant.buildType in setOf("debug", "diagnostics")) {
-        variant.sources.assets?.addGeneratedSourceDirectory(
-            generateDemoRecommendationSettings,
-            GenerateDemoRecommendationSettings::outputDirectory,
-        )
         val runtimeArtifacts = variant.runtimeConfiguration.incoming.artifactView {
             componentFilter { it is ModuleComponentIdentifier }
         }.artifacts.resolvedArtifacts
@@ -353,12 +354,14 @@ tasks.register<Sync>("prepareSubmissionDebug") {
 // Keep unsigned development output out of the submission directory.
 tasks.register("exportReleaseApk") {
     group = "distribution"
-    description = "Copy the signed release APK to apk/<teamName>_길동이앱_release.apk."
+    description = "Copy the signed release APK to apk/<teamName>_gildongi_release.apk."
     dependsOn("assembleRelease")
     val teamName = providers.gradleProperty("teamName")
     val signedApk = layout.buildDirectory.file("outputs/apk/release/app-release.apk")
     doLast {
-        check(hasReleaseSigning) { "Configure workspace keystore.properties before exporting." }
+        check(hasReleaseSigning) {
+            "Configure workspace keystore/keystore.properties before exporting."
+        }
         val name = teamName.orNull.orEmpty()
         check(
             name.isNotBlank() &&
@@ -373,7 +376,7 @@ tasks.register("exportReleaseApk") {
         copy {
             from(signedApk)
             into(rootProject.file("../apk"))
-            rename { "${name}_길동이앱_release.apk" }
+            rename { "${name}_gildongi_release.apk" }
         }
     }
 }

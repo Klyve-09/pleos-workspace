@@ -9,27 +9,27 @@ vehicle-signal scene from source/scenario.json so new advice can be heard while 
 import argparse
 import csv
 from dataclasses import dataclass
-import importlib.util
+from datetime import datetime
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import math
 import os
 from pathlib import Path
 import re
+import shutil
 import signal
+import subprocess
 import sys
 import threading
 import time
+import urllib.error
+import urllib.request
+import xml.etree.ElementTree as ET
 
 HERE = Path(__file__).resolve().parent
-ROOT = HERE.parents[1]
 GPX = HERE / "ilsan-seoul-50min.gpx"
 VEHICLE = HERE / "vehicle.csv"
 SCENARIO = HERE / "source" / "scenario.json"
-
-_spec = importlib.util.spec_from_file_location("gildongi_route_replay", ROOT / "scripts/replay-gildongi-route.py")
-route_replay = importlib.util.module_from_spec(_spec)
-sys.modules[_spec.name] = route_replay
-_spec.loader.exec_module(route_replay)
 
 # The emulator repeats its last position about once a second even without route playback,
 # so a fix older than this means the GPS itself stopped reporting.
@@ -40,6 +40,118 @@ MATCH_METERS = 25.0
 SAME_PLACE_METERS = 0.3
 # A position held this long past its GPX duration is a paused or stopped route.
 STALL_SECONDS = 2.5
+
+
+def find_adb(explicit=None):
+    """Find Android platform-tools without a repository environment script."""
+    if explicit:
+        found = shutil.which(os.path.expanduser(explicit))
+        if found:
+            return found
+        raise FileNotFoundError(f"ADB 실행 파일을 찾을 수 없습니다: {explicit}")
+    found = shutil.which("adb")
+    if found:
+        return found
+    sdk_paths = [os.environ.get("ANDROID_HOME"), os.environ.get("ANDROID_SDK_ROOT"),
+                 Path.home() / "Library/Android/sdk", Path.home() / "Android/Sdk"]
+    if os.environ.get("LOCALAPPDATA"):
+        sdk_paths.append(Path(os.environ["LOCALAPPDATA"]) / "Android/Sdk")
+    for sdk in sdk_paths:
+        if sdk:
+            candidate = Path(sdk).expanduser() / "platform-tools" / ("adb.exe" if os.name == "nt" else "adb")
+            if candidate.is_file() and os.access(candidate, os.X_OK):
+                return str(candidate)
+    raise FileNotFoundError("ADB를 찾을 수 없습니다. Android SDK platform-tools를 설치하고 --adb 경로를 지정하세요.")
+
+
+@dataclass(frozen=True)
+class Fix:
+    latitude: float
+    longitude: float
+    altitude: float
+    elapsed: float
+
+
+def read_track(path):
+    points = []
+    origin = None
+    for node in ET.parse(path).getroot().iter():
+        if node.tag.rsplit('}', 1)[-1] != 'trkpt':
+            continue
+        fields = {child.tag.rsplit('}', 1)[-1]: child.text for child in node}
+        stamp = datetime.fromisoformat(fields['time'].replace('Z', '+00:00'))
+        if stamp.tzinfo is None:
+            raise ValueError('GPX timestamps must include a timezone')
+        origin = origin or stamp
+        fix = Fix(float(node.attrib['lat']), float(node.attrib['lon']),
+                  float(fields.get('ele', '0')), (stamp - origin).total_seconds())
+        if not all(math.isfinite(value) for value in (fix.latitude, fix.longitude, fix.altitude)):
+            raise ValueError('GPX coordinates must be finite')
+        if abs(fix.latitude) > 90 or abs(fix.longitude) > 180:
+            raise ValueError('GPX coordinates must be WGS84')
+        if points and fix.elapsed <= points[-1].elapsed:
+            raise ValueError('GPX timestamps must increase')
+        points.append(fix)
+    if len(points) < 2:
+        raise ValueError('GPX must contain at least two timestamped track points')
+    return points
+
+
+def demo_console(console_port, monitor_port):
+    upstream = f'http://127.0.0.1:{console_port}'
+    with urllib.request.urlopen(upstream + '/', timeout=5) as response:
+        page = response.read()
+    physics_loop = b'requestAnimationFrame(physicsTick);\nrequestAnimationFrame(roadTick);'
+    local_controls_guard = (
+        b'if(applyDrive&&s.controls&&Date.now()>localControlUntil'
+        b'&&!pedals.accelerator&&!pedals.brake&&!pedalControl.accelerator&&!pedalControl.brake)'
+    )
+    if page.count(physics_loop) != 1 or page.count(local_controls_guard) != 1:
+        raise RuntimeError('This Virtual Console version does not support the demo monitor')
+    # The monitor always displays the published values, even after a local pedal event.
+    page = page.replace(physics_loop, b'requestAnimationFrame(roadTick);')
+    page = page.replace(local_controls_guard, b'if(s.controls)')
+    page = page.replace(b'<title>Pleos Connect Virtual Console</title>',
+                        b'<title>Pleos Connect Virtual Console - GPX Demo</title>')
+
+    class MonitorHandler(BaseHTTPRequestHandler):
+        def do_POST(self):
+            if self.path.startswith('/browser/session?'):
+                self.send_response(204)
+                self.end_headers()
+            else:
+                self.send_error(405)
+
+        def do_GET(self):
+            if self.path == '/':
+                self.send_response(200)
+                self.send_header('Content-Type', 'text/html; charset=utf-8')
+                self.send_header('Cache-Control', 'no-store')
+                self.end_headers()
+                self.wfile.write(page)
+                return
+            if not self.path.startswith('/'):
+                self.send_error(400)
+                return
+            try:
+                response = urllib.request.urlopen(upstream + self.path, timeout=5)
+            except urllib.error.HTTPError as error:
+                self.send_error(error.code)
+                return
+            except OSError:
+                self.send_error(502)
+                return
+            with response:
+                self.send_response(response.status)
+                self.send_header('Content-Type', response.headers.get('Content-Type', 'application/octet-stream'))
+                self.send_header('Cache-Control', 'no-store')
+                self.end_headers()
+                shutil.copyfileobj(response, self.wfile)
+
+        def log_message(self, format, *args):
+            pass
+
+    return ThreadingHTTPServer(('127.0.0.1', monitor_port), MonitorHandler)
 
 
 @dataclass(frozen=True)
@@ -69,7 +181,7 @@ def distance_m(lat1, lon1, lat2, lon2):
 
 
 def load_samples():
-    fixes = route_replay.read_track(GPX)
+    fixes = read_track(GPX)
     with VEHICLE.open() as handle:
         rows = list(csv.DictReader(handle))
     if len(rows) != len(fixes):
@@ -244,9 +356,12 @@ def clock(seconds):
     return f"{seconds // 60:02d}:{seconds % 60:02d}"
 
 
-class Follower(route_replay.Replay):
+class Follower:
     def __init__(self, args, samples, scenes):
-        super().__init__(args)
+        self.args = args
+        self.adb_path = args.adb
+        self.stop = threading.Event()
+        self.fixture_errors = []
         self.samples = samples
         self.scenes = scenes
         self.labels = phase_labels()
@@ -254,6 +369,15 @@ class Follower(route_replay.Replay):
         self.target = target_for(samples[0], False, scenes)
         self.ready = threading.Event()
         self.session_path = f"/browser/session?client=gildongi-follow-{os.getpid()}"
+
+    def adb(self, *args):
+        return subprocess.check_output([self.adb_path, "-s", self.args.serial, *args],
+                                       text=True, timeout=20)
+
+    def console(self, path, method="GET"):
+        request = urllib.request.Request(f"http://127.0.0.1:{self.args.console_port}" + path, method=method)
+        with urllib.request.urlopen(request, timeout=5) as response:
+            return json.load(response)
 
     def forward_console(self):
         local = f"tcp:{self.args.console_port}"
@@ -332,7 +456,7 @@ class Follower(route_replay.Replay):
             if not user.isdecimal():
                 raise RuntimeError("Could not resolve the emulator user")
             if not args.no_monitor:
-                monitor = route_replay.demo_console(args.console_port, args.monitor_port)
+                monitor = demo_console(args.console_port, args.monitor_port)
                 threading.Thread(target=monitor.serve_forever, daemon=True).start()
                 print(f"차량 상태 보기: http://127.0.0.1:{args.monitor_port}/", flush=True)
             publisher = threading.Thread(target=self.publish, daemon=True)
@@ -368,6 +492,8 @@ class Follower(route_replay.Replay):
                     print("에뮬레이터 GPS 위치가 없습니다. 시작 위치를 geo fix로 넣으세요.", flush=True)
                 stale_seen = fix is None
                 self.stop.wait(0.5)
+            if self.fixture_errors:
+                raise RuntimeError("Virtual Console input failed: " + self.fixture_errors[0])
         except KeyboardInterrupt:
             pass
         except Exception as error:
@@ -429,6 +555,7 @@ def check(samples, situation, scenes, rate=1):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--adb", help="ADB executable; otherwise use PATH or Android SDK locations")
     parser.add_argument("--serial", default="emulator-5554")
     parser.add_argument("--console-port", type=int, default=8088)
     parser.add_argument("--monitor-port", type=int, default=8089, help="Read-only console view")
@@ -438,7 +565,7 @@ def main():
                         help="Voice scene: commute (default) or travel")
     parser.add_argument("--check", action="store_true", help="Validate the files and list stops; no emulator")
     parser.add_argument("--output", type=Path,
-                        default=ROOT / "logs/gildongi-demo" / (time.strftime("%Y%m%d-%H%M%S") + "-follow"))
+                        default=HERE / "logs" / (time.strftime("%Y%m%d-%H%M%S") + "-follow"))
     args = parser.parse_args()
     if not math.isfinite(args.rate) or not 0.1 <= args.rate <= 20:
         parser.error("--rate must be between 0.1 and 20")
@@ -451,6 +578,10 @@ def main():
         return 0
     if not args.serial.startswith("emulator-"):
         parser.error("This tool only changes an Android emulator")
+    try:
+        args.adb = find_adb(args.adb)
+    except FileNotFoundError as error:
+        parser.error(str(error))
     signal.signal(signal.SIGTERM, lambda *_: (_ for _ in ()).throw(KeyboardInterrupt()))
     return Follower(args, samples, scenes).run()
 

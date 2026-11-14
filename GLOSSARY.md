@@ -2,7 +2,7 @@
 
 - 앱: `길동이앱` / `Gildongi App`. Gleo 호출: `길동이`.
 - 코드: `Gildongi`·`gildongi`. 폴더: `gildongi-app`.
-- 현재 구현: [개발 안내](gildongi-app/docs/development.md). 계약: [설계 결정](docs/adr/README.md).
+- 현재 구현: [개발 안내](docs/development/README.md). 계약: [설계 결정](docs/adr/README.md).
 
 ## 앱과 여정
 
