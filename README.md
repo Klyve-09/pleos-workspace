@@ -70,7 +70,7 @@ adb -s emulator-5554 shell am start --user current -n dev.klyves.pleos.gildongi/
 - Kakao 키: Git 제외 `gildongi-app/local.properties`에 `kakao.nativeAppKey=발급받은_네이티브_앱_키`.
 - 추천 데모 키: 직접 빌드할 때만 담당자에게 받은 키를 같은 `local.properties`에 설정. 받은 APK는 별도 키 주입 없이 설치·실행.
 - 기본 실행·차량 정보·TTS: Jev 설정 불필요.
-- 조작 허용: **P·유효 차속 0·플랫폼 UX 제한 없음**.
+- 조작 허용: **P·유효 차속 0·플랫폼 UX 제한 없음**. 활성 여정에서는 지도·위치·출근 경로 준비 후 장소 카드를 자동 조회하고 만료 후 갱신.
 - 주행·신호 대기: 읽기 전용 지도·안내와 새 차량 행동 제안 음성. 내비 음성 우선·같은 제안 반복 없음. 상태 미확인에서는 자동 제안 음성 중단.
 
 ## APK

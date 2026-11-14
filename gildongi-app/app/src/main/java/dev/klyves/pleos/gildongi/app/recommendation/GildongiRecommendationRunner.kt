@@ -7,6 +7,7 @@ import dev.klyves.pleos.gildongi.agent.contract.GildongiJourneySession
 import dev.klyves.pleos.gildongi.agent.contract.GildongiPreparedRecommendation
 import dev.klyves.pleos.gildongi.agent.contract.GildongiRecommendationAgent
 import dev.klyves.pleos.gildongi.agent.contract.GildongiRequestSource
+import dev.klyves.pleos.gildongi.agent.contract.PlacePoint
 import dev.klyves.pleos.gildongi.agent.contract.PlaceRequest
 import dev.klyves.pleos.gildongi.agent.contract.RecommendationProviderError
 import dev.klyves.pleos.gildongi.agent.contract.RecommendationResult
@@ -37,6 +38,10 @@ internal class GildongiRecommendationRunner(
     private val router: GildongiJourneyRouter,
     private val onStatus: (RecommendationStatus) -> Unit,
     private val onResult: (GildongiAgentResult) -> Unit,
+    private val recentPlaceIds: (
+        GildongiJourneySession,
+        PlacePoint?,
+    ) -> Set<String> = { _, _ -> emptySet() },
 ) {
     private class Pending(
         val input: GildongiAgentInput,
@@ -71,6 +76,8 @@ internal class GildongiRecommendationRunner(
         ) {
             return RecommendationStart.NEEDS_PARKED
         }
+        // An explicit request takes priority over a foreground refresh.
+        if (source != GildongiRequestSource.AUTOMATIC) cancelAutomatic()
         if (isRunning) return RecommendationStart.BUSY
         val now = clock.now()
         if (GildongiRecommendationContextPolicy.origin(current, now) ==
@@ -97,7 +104,14 @@ internal class GildongiRecommendationRunner(
             RecommendationStatus.NEEDS_ROUTE -> RecommendationStart.NEEDS_ROUTE
             else -> RecommendationStart.UNAVAILABLE
         }
-        val started = Pending(observedInput.copy(requestId = nextId()), agent, prepared)
+        val started = Pending(
+            observedInput.copy(
+                requestId = nextId(),
+                recentPlaceIds = recentPlaceIds(session, prepared.destination),
+            ),
+            agent,
+            prepared,
+        )
         pending = started
         onStatus(RecommendationStatus.SEARCHING)
         job = scope.launch {
@@ -134,9 +148,10 @@ internal class GildongiRecommendationRunner(
                 return@launch
             }
             Timber.tag("GildongiRecommendation").i(
-                "request=%d agent=%s status=%s totalMs=%d",
+                "request=%d agent=%s source=%s status=%s totalMs=%d",
                 started.input.requestId,
                 agent.id,
+                started.input.source,
                 completed.result.status,
                 clock.now().elapsedMillis - began,
             )
@@ -148,6 +163,10 @@ internal class GildongiRecommendationRunner(
     fun onTripUpdated(current: TripSnapshot = context().snapshot) {
         val running = pending ?: return
         if (!GildongiRecommendationContextPolicy.canInteract(current, readiness().parked)) {
+            if (running.input.source == GildongiRequestSource.AUTOMATIC) {
+                cancelAutomatic()
+                return
+            }
             running.voiceAllowed =
                 false
         }
@@ -180,5 +199,12 @@ internal class GildongiRecommendationRunner(
         pending = null
         job?.cancel()
         job = null
+    }
+
+    fun cancelAutomatic(): Boolean {
+        if (pending?.input?.source != GildongiRequestSource.AUTOMATIC) return false
+        clear()
+        onStatus(RecommendationStatus.IDLE)
+        return true
     }
 }

@@ -52,6 +52,90 @@ import org.junit.runner.RunWith
 // 명시적 서비스 항목만 실제 차량·TTS를 연결한다. 실제 지도 음성·물리 스피커 청취 시험은 아니다.
 @RunWith(AndroidJUnit4::class)
 class RecommendationSpeechIntegrationTest {
+    @Test
+    fun automaticRepliesWaitForSpeechAndNavigationAndDropStaleCards() = runBlocking {
+        withContext(Dispatchers.Main.immediate) {
+            for (invalidate in listOf(false, true)) {
+                val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+                val navigation = MutableStateFlow(
+                    GildongiNavigationState(
+                        navigation = NavigationAudioFixture.state(
+                            NavigationState.Phase.GUIDING,
+                            false,
+                        ),
+                    ),
+                )
+                var busy = true
+                var current = true
+                val spoken = mutableListOf<Boolean>()
+                val speech = GildongiRecommendationSpeechController(
+                    InstrumentationRegistry.getInstrumentation().targetContext,
+                    scope,
+                    navigation,
+                    MutableStateFlow(
+                        TripContextEngine.State(
+                            TripSnapshot(TripJourney.from(JourneyEntryState())),
+                        ),
+                    ),
+                    { MutableStateFlow(RecommendationOutput()) },
+                    { current },
+                    object : GildongiSpeechOutput {
+                        override val isSpeechBusy: Boolean get() = busy
+                        override fun speakRecommendation(
+                            text: String,
+                            fromGleo: Boolean,
+                            stillAllowed: () -> Boolean,
+                        ) {
+                            assertTrue(stillAllowed())
+                            spoken += fromGleo
+                        }
+                        override fun stopSpeech() = Unit
+                    },
+                )
+                val point = PlacePoint(37.0, 127.0)
+                val place = VerifiedPlace(
+                    RecommendationPlace("fixture", "Cafe", "", point, point, "fixture"),
+                    RoadEstimate(500, 60),
+                    null,
+                    PlaceRequest.CAFE,
+                )
+                try {
+                    speech.readVoiceReply(
+                        RecommendationVoiceReply(
+                            RecommendationStatus.SELECTED,
+                            place,
+                            automatic = true,
+                        ) { current },
+                    )
+                    delay(150)
+                    assertTrue(speech.hasPendingReply)
+                    assertTrue(spoken.isEmpty())
+                    navigation.value = navigation.value.copy(
+                        navigation = NavigationAudioFixture.state(
+                            NavigationState.Phase.GUIDING,
+                            true,
+                        ),
+                    )
+                    busy = false
+                    delay(150)
+                    assertTrue(spoken.isEmpty())
+                    current = !invalidate
+                    navigation.value = navigation.value.copy(
+                        navigation = NavigationAudioFixture.state(
+                            NavigationState.Phase.GUIDING,
+                            false,
+                        ),
+                    )
+                    withTimeout(1_000) { while (speech.hasPendingReply) delay(20) }
+                    assertEquals(if (invalidate) emptyList<Boolean>() else listOf(false), spoken)
+                } finally {
+                    speech.stop()
+                    scope.cancel()
+                }
+            }
+        }
+    }
+
     // 내비 재생 신호는 고정 입력, 차량 수신·오디오 포커스·TTS 중지는 실제 서비스로 확인한다.
     // 호스트에서 P/0 또는 D 입력과 차량 권한을 준비하고 -e verifyVehiclePlayback true로 실행한다.
     @Test

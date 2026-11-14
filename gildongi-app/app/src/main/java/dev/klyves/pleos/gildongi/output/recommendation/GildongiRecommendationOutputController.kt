@@ -68,6 +68,7 @@ internal class GildongiRecommendationOutputController(
             result.status
         }
         if (place != null) {
+            memory.rememberPlace(input.session, completed.prepared.destination, place.place.id)
             add(
                 RecommendationCardEntry(
                     input.requestId,
@@ -82,8 +83,11 @@ internal class GildongiRecommendationOutputController(
         } else {
             show(finishedStatus)
         }
-        if (input.source == GildongiRequestSource.GLEO && completed.voiceAllowed) {
-            val reply = RecommendationVoiceReply(finishedStatus, place) {
+        val automatic = input.source == GildongiRequestSource.AUTOMATIC
+        val shouldRead = input.source == GildongiRequestSource.GLEO ||
+            (automatic && place != null && memory.claimAutomaticSpeech(place.place.id))
+        if (shouldRead && completed.voiceAllowed) {
+            val reply = RecommendationVoiceReply(finishedStatus, place, automatic) {
                 canInteract(snapshot()) &&
                     isResultCurrent(completed) &&
                     memory.sequence == input.requestId &&

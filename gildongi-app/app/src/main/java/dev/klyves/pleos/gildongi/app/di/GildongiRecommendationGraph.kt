@@ -6,9 +6,12 @@ import dev.klyves.pleos.gildongi.agent.commute.GildongiCommuteAgent
 import dev.klyves.pleos.gildongi.agent.contract.GildongiClock
 import dev.klyves.pleos.gildongi.agent.contract.GildongiRecommendationModelProvider
 import dev.klyves.pleos.gildongi.agent.contract.GildongiRecommendationModelSession
+import dev.klyves.pleos.gildongi.agent.contract.GildongiRequestSource
+import dev.klyves.pleos.gildongi.agent.contract.PlaceRequest
 import dev.klyves.pleos.gildongi.agent.routing.GildongiJourneyRouter
 import dev.klyves.pleos.gildongi.agent.runtime.RecommendationEngine
 import dev.klyves.pleos.gildongi.agent.travel.GildongiTravelAgent
+import dev.klyves.pleos.gildongi.app.recommendation.GildongiParkedRecommendations
 import dev.klyves.pleos.gildongi.app.recommendation.GildongiRecommendationReadiness
 import dev.klyves.pleos.gildongi.app.recommendation.GildongiRecommendationRunner
 import dev.klyves.pleos.gildongi.app.recommendation.GildongiRecommendations
@@ -76,6 +79,14 @@ internal fun createGildongiRecommendations(
         router,
         output::showStatus,
         output::accept,
+        memory::recentPlaceIds,
     )
-    return GildongiRecommendations(runner, output)
+    val automatic = GildongiParkedRecommendations(
+        clock,
+        { revision ->
+            runner.start(PlaceRequest.CONTEXTUAL, revision, GildongiRequestSource.AUTOMATIC)
+        },
+        output::showStatus,
+    )
+    return GildongiRecommendations(runner, output, automatic)
 }

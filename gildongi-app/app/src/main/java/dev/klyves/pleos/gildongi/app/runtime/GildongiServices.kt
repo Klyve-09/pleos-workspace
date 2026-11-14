@@ -23,7 +23,7 @@ import dev.klyves.pleos.vehicle.VehicleSnapshot
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
-/** Owns foreground vehicle subscriptions and explicitly requested speech output. */
+/** Owns foreground vehicle subscriptions, audio focus and guarded speech playback. */
 internal class GildongiServices(
     context: Context,
     onVehicleObservation: (VehicleSnapshot) -> Unit,
@@ -33,6 +33,7 @@ internal class GildongiServices(
     private val context = context.applicationContext
     private val mutableState = MutableStateFlow(GildongiServiceState())
     val state = mutableState.asStateFlow()
+    override val isSpeechBusy: Boolean get() = state.value.playback.isBusy
     private var started = false
     private val audio = this.context.getSystemService(AudioManager::class.java)
     private val speechAttributes = AudioAttributes.Builder()

@@ -73,7 +73,7 @@ internal class RecommendationEngine(
             }
             val policy = prepared.policy
             val radius = policy.searchRadiusMeters
-            val nearby = shortlist(results, center, radius)
+            val nearby = shortlist(results, center, radius, input.recentPlaceIds)
             val lookedUpAt = elapsed()
             Timber.tag(
                 "GildongiRecommendation",
@@ -165,7 +165,13 @@ internal class RecommendationEngine(
                 }
                 return@withTimeoutOrNull RecommendationResult(status)
             }
-            val ordered = GildongiSelectionPolicy.orderedCandidates(verified)
+            val contextual = if (input.recentPlaceIds.isEmpty()) {
+                verified
+            } else {
+                verified.filter { it.matchesContext }.ifEmpty { verified }
+            }
+            val fresh = contextual.filter { it.place.id !in input.recentPlaceIds }
+            val ordered = GildongiSelectionPolicy.orderedCandidates(fresh.ifEmpty { contextual })
 
             val modelStart = elapsed()
             val selection = GildongiSelectionPolicy.request(kind, ordered)
@@ -214,16 +220,23 @@ internal class RecommendationEngine(
         results: List<SearchResults>,
         center: PlacePoint,
         radius: Int,
+        recentPlaceIds: Set<String>,
     ): List<NearbyPlace> = results.flatMap { (category, places) ->
         places.distinctBy { it.id }
             .map { NearbyPlace(it, category, center.distanceTo(it.point)) }
             .filter { it.distance <= radius }
-            .sortedWith(compareBy({ it.place.tour?.event?.daysUntilStart ?: 0 }, { it.distance }))
+            .sortedWith(
+                compareBy(
+                    { it.place.id in recentPlaceIds },
+                    { it.place.tour?.event?.daysUntilStart ?: 0 },
+                    { it.distance },
+                ),
+            )
             .take(MAX_ROUTE_CANDIDATES)
             .mapIndexed { index, place -> index to place }
     }
         // Reserve the first route checks for the best candidate from each available category.
-        .sortedBy { it.first }
+        .sortedWith(compareBy({ it.second.place.id in recentPlaceIds }, { it.first }))
         .map { it.second }
         .distinctBy { it.place.id }
         .take(MAX_ROUTE_CANDIDATES)

@@ -4,7 +4,7 @@ import dev.klyves.pleos.gildongi.context.event.TripEvent
 import dev.klyves.pleos.gildongi.context.model.TripSnapshot
 import dev.klyves.pleos.gildongi.context.model.TripTime
 
-internal enum class GildongiRequestSource { SCREEN, GLEO }
+internal enum class GildongiRequestSource { SCREEN, GLEO, AUTOMATIC }
 
 internal data class GildongiJourneySession(
     val journey: String,
@@ -36,6 +36,7 @@ internal data class GildongiAgentInput(
     val observedAt: TripTime,
     val events: List<TripEvent> = emptyList(),
     val discardedThrough: Long = 0,
+    val recentPlaceIds: Set<String> = emptySet(),
 )
 
 internal data class GildongiPreparedRecommendation(

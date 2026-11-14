@@ -6,5 +6,6 @@ import dev.klyves.pleos.gildongi.agent.contract.VerifiedPlace
 internal data class RecommendationVoiceReply(
     val status: RecommendationStatus,
     val place: VerifiedPlace?,
+    val automatic: Boolean = false,
     val isCurrent: () -> Boolean,
 )

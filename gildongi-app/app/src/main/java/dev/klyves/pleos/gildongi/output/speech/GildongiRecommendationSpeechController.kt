@@ -10,9 +10,11 @@ import dev.klyves.pleos.gildongi.output.recommendation.RecommendationOutput
 import dev.klyves.pleos.kakaonavi.NavigationState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 
@@ -27,6 +29,7 @@ internal class GildongiRecommendationSpeechController(
     private val speech: GildongiSpeechOutput,
 ) {
     private var voiceReplyJob: Job? = null
+    val hasPendingReply: Boolean get() = voiceReplyJob?.isActive == true
 
     fun cancelPendingReply() {
         voiceReplyJob?.cancel()
@@ -61,11 +64,22 @@ internal class GildongiRecommendationSpeechController(
         voiceReplyJob?.cancel()
         voiceReplyJob = scope.launch {
             // Let an already playing navigation prompt finish, but never queue a stale reply.
-            withTimeoutOrNull(3_000L) {
-                combine(navigation, trip, recommendationOutput()) { _, _, _ -> Unit }
-                    .first { !reply.isCurrent() || canReadVoiceReply() }
+            withTimeoutOrNull(if (reply.automatic) 8_000L else 3_000L) {
+                combine(
+                    navigation,
+                    trip,
+                    recommendationOutput(),
+                    flow {
+                        while (true) {
+                            emit(Unit)
+                            delay(100L)
+                        }
+                    },
+                ) { _, _, _, _ -> Unit }
+                    .first { !reply.isCurrent() || (canReadVoiceReply() && !speech.isSpeechBusy) }
             } ?: return@launch
-            speech.speakRecommendation(context.voiceReplyText(reply), fromGleo = true) {
+            if (!reply.isCurrent()) return@launch
+            speech.speakRecommendation(context.voiceReplyText(reply), fromGleo = !reply.automatic) {
                 reply.isCurrent() && canReadVoiceReply()
             }
         }

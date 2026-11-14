@@ -8,7 +8,7 @@
 |---|---|---|
 | 앱 진입 | Gleo 이동 상황 접수, 최근 이동 한 건·24시간 미만, 계속하기·명시적 종료·복원 | [ADR 0007·0013](../../docs/adr/README.md#adr-0013) |
 | 여정 상태 | 차량·위치·Kakao 안내 취합, 출처·신선도·불일치와 이벤트 감지 | [ADR 0014](../../docs/adr/README.md#adr-0014) |
-| 장소 추천 | 정차 중 명시 요청, Travel·Commute, Kakao·TourAPI 조회·경로 검증·Jev 선택·Claude 조회 보조 | [ADR 0015](../../docs/adr/README.md#adr-0015) |
+| 장소 추천 | 정차 중 자동 갱신·Gleo 명시 요청, Travel·Commute, Kakao·TourAPI 조회·경로 검증·Jev 선택·Claude 조회 보조 | [ADR 0015](../../docs/adr/README.md#adr-0015) |
 | 공통 출력 | A2UI 카드·원격 사진·출처·TTS, 차량 제한과 결과 수명 검사 | [ADR 0016·0018](../../docs/adr/README.md#adr-0016) |
 | 지도 연계 | 카드·핀 선택, 정차 중 목적지 명시 확인 후 내장형 길안내 시작 | [ADR 0017](../../docs/adr/README.md#adr-0017) |
 | 실행 구조 | 요청 Runner·출력 Controller·공통 Agent 입력/결과, Travel·Commute Agent 등록·선택 | [ADR 0019·0020](../../docs/adr/README.md#adr-0020) |

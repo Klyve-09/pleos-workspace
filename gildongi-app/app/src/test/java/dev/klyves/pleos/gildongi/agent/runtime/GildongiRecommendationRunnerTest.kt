@@ -43,6 +43,42 @@ import org.junit.Test
 
 // 범위: 실제 Runner·Router·Agent에 수동 스냅샷과 대기 가능한 가짜 실행기를 연결한다. HTTP·SDK·카드·실제 TTS는 실행하지 않는다.
 class GildongiRecommendationRunnerTest {
+    @Test
+    fun automaticSearchIsCancelledOnDepartureAndCannotPublishALateResult() {
+        val fixture = Fixture()
+        try {
+            assertEquals(
+                RecommendationStart.STARTED,
+                fixture.start(GildongiRequestSource.AUTOMATIC),
+            )
+            fixture.parked = false
+            fixture.context = fixture.context.copy(
+                snapshot = fixture.context.snapshot.copy(motion = TripMotion.SIGNAL_WAIT),
+            )
+            fixture.runner.onTripUpdated()
+            assertFalse(fixture.runner.isRunning)
+            assertTrue(fixture.cancelled)
+            fixture.gate.complete(RecommendationResult(RecommendationStatus.DEFERRED))
+            assertTrue(fixture.results.isEmpty())
+        } finally {
+            fixture.close()
+        }
+    }
+
+    @Test
+    fun anExplicitRequestReplacesAnAutomaticSearch() {
+        val fixture = Fixture()
+        try {
+            fixture.start(GildongiRequestSource.AUTOMATIC)
+            assertEquals(RecommendationStart.STARTED, fixture.start(GildongiRequestSource.GLEO))
+            assertEquals(2L, fixture.sequence)
+            fixture.gate.complete(RecommendationResult(RecommendationStatus.DEFERRED))
+            assertEquals(GildongiRequestSource.GLEO, fixture.results.single().input.source)
+        } finally {
+            fixture.close()
+        }
+    }
+
     // 검증: 진행 중 중복 요청은 BUSY로 반환하고, 위치 품질이 사라지면 작업을 취소하여 뒤늦은 결과를 전달하지 않는다.
     @Test
     fun oneFlightSharesTheContextAndCancelsWhenLocationEvidenceIsLost() {

@@ -1,6 +1,6 @@
 {
-  "schema_version": 3,
-  "name": "일산역 → 서울역 · 커피 휴식 포함 50분",
+  "schema_version": 4,
+  "name": "일산역 → 서울역 · 4X 30초 간격 피드 데모 50분",
   "duration_seconds": 3000,
   "sample_interval_seconds": 1,
   "gpx_start_time": "2026-11-13T08:00:00+09:00",
@@ -11,8 +11,8 @@
     "commute": [
       {
         "id": "commute_energy",
-        "start_seconds": 180,
-        "end_seconds": 300,
+        "start_seconds": 190,
+        "end_seconds": 230,
         "label": "출근 · 충전·주유 확인",
         "battery_percent": 18
       }
@@ -20,8 +20,8 @@
     "travel": [
       {
         "id": "travel_indoor_break",
-        "start_seconds": 120,
-        "end_seconds": 240,
+        "start_seconds": 70,
+        "end_seconds": 110,
         "label": "여행 · 실내 휴식",
         "front_wiper": "Low"
       }
@@ -31,137 +31,448 @@
     {
       "id": "departure",
       "start_seconds": 0,
-      "end_seconds": 45,
+      "end_seconds": 60,
       "gear": "Park",
       "distance_fraction": 0,
       "label": "출발 전 · 피드 확인",
       "feed_window": true
     },
     {
-      "id": "depart_wait",
-      "start_seconds": 45,
-      "end_seconds": 50,
+      "id": "drive_01",
+      "start_seconds": 60,
+      "end_seconds": 120,
       "gear": "Drive",
-      "distance_fraction": 0,
-      "label": "출발 대기 · D/0",
+      "distance_fraction": 0.041666666666666664,
+      "label": "다음 정차로 이동 · 01/24",
       "feed_window": false
     },
     {
-      "id": "urban_drive",
-      "start_seconds": 50,
+      "id": "feed_01",
+      "start_seconds": 120,
+      "end_seconds": 180,
+      "gear": "Park",
+      "distance_fraction": 0,
+      "label": "데모 정차 01 · 피드 확인",
+      "feed_window": true
+    },
+    {
+      "id": "drive_02",
+      "start_seconds": 180,
+      "end_seconds": 240,
+      "gear": "Drive",
+      "distance_fraction": 0.041666666666666664,
+      "label": "다음 정차로 이동 · 02/24",
+      "feed_window": false
+    },
+    {
+      "id": "feed_02",
+      "start_seconds": 240,
+      "end_seconds": 300,
+      "gear": "Park",
+      "distance_fraction": 0,
+      "label": "데모 정차 02 · 피드 확인",
+      "feed_window": true
+    },
+    {
+      "id": "drive_03",
+      "start_seconds": 300,
+      "end_seconds": 360,
+      "gear": "Drive",
+      "distance_fraction": 0.041666666666666664,
+      "label": "다음 정차로 이동 · 03/24",
+      "feed_window": false
+    },
+    {
+      "id": "feed_03",
+      "start_seconds": 360,
+      "end_seconds": 420,
+      "gear": "Park",
+      "distance_fraction": 0,
+      "label": "데모 정차 03 · 피드 확인",
+      "feed_window": true
+    },
+    {
+      "id": "drive_04",
+      "start_seconds": 420,
       "end_seconds": 480,
       "gear": "Drive",
-      "distance_fraction": 0.18,
-      "label": "일산 시내 이동",
+      "distance_fraction": 0.041666666666666664,
+      "label": "다음 정차로 이동 · 04/24",
       "feed_window": false
     },
     {
-      "id": "urban_stop",
+      "id": "feed_04",
       "start_seconds": 480,
-      "end_seconds": 525,
-      "gear": "Park",
-      "distance_fraction": 0,
-      "label": "시내 별도 정차 45초 · 피드 확인",
-      "feed_window": true
-    },
-    {
-      "id": "traffic_queue_1",
-      "start_seconds": 525,
       "end_seconds": 540,
-      "gear": "Drive",
+      "gear": "Park",
       "distance_fraction": 0,
-      "label": "차량 정체 가정 · D/0 · 추천 제한",
-      "feed_window": false
+      "label": "데모 정차 04 · 피드 확인",
+      "feed_window": true
     },
     {
-      "id": "coffee_approach",
+      "id": "drive_05",
       "start_seconds": 540,
-      "end_seconds": 1650,
+      "end_seconds": 600,
       "gear": "Drive",
-      "distance_fraction": 0.64,
-      "label": "커피 휴식 지점으로 이동",
+      "distance_fraction": 0.041666666666666664,
+      "label": "다음 정차로 이동 · 05/24",
       "feed_window": false
     },
     {
-      "id": "coffee_break",
-      "start_seconds": 1650,
-      "end_seconds": 1950,
+      "id": "feed_05",
+      "start_seconds": 600,
+      "end_seconds": 660,
       "gear": "Park",
       "distance_fraction": 0,
-      "label": "커피 휴식 5분 · 피드 확인",
+      "label": "데모 정차 05 · 피드 확인",
       "feed_window": true
     },
     {
-      "id": "coffee_depart_wait",
-      "start_seconds": 1950,
-      "end_seconds": 1965,
+      "id": "drive_06",
+      "start_seconds": 660,
+      "end_seconds": 720,
       "gear": "Drive",
-      "distance_fraction": 0,
-      "label": "휴식 후 출발 대기 · D/0",
+      "distance_fraction": 0.041666666666666664,
+      "label": "다음 정차로 이동 · 06/24",
       "feed_window": false
     },
     {
-      "id": "seoul_approach",
-      "start_seconds": 1965,
-      "end_seconds": 2250,
-      "gear": "Drive",
-      "distance_fraction": 0.1,
-      "label": "서울 방향 이동",
-      "feed_window": false
-    },
-    {
-      "id": "seoul_stop",
-      "start_seconds": 2250,
-      "end_seconds": 2295,
+      "id": "feed_06",
+      "start_seconds": 720,
+      "end_seconds": 780,
       "gear": "Park",
       "distance_fraction": 0,
-      "label": "서울 진입 전 별도 정차 45초 · 피드 확인",
+      "label": "데모 정차 06 · 피드 확인",
       "feed_window": true
     },
     {
-      "id": "traffic_queue_2",
-      "start_seconds": 2295,
+      "id": "drive_07",
+      "start_seconds": 780,
+      "end_seconds": 840,
+      "gear": "Drive",
+      "distance_fraction": 0.041666666666666664,
+      "label": "다음 정차로 이동 · 07/24",
+      "feed_window": false
+    },
+    {
+      "id": "feed_07",
+      "start_seconds": 840,
+      "end_seconds": 900,
+      "gear": "Park",
+      "distance_fraction": 0,
+      "label": "데모 정차 07 · 피드 확인",
+      "feed_window": true
+    },
+    {
+      "id": "drive_08",
+      "start_seconds": 900,
+      "end_seconds": 960,
+      "gear": "Drive",
+      "distance_fraction": 0.041666666666666664,
+      "label": "다음 정차로 이동 · 08/24",
+      "feed_window": false
+    },
+    {
+      "id": "feed_08",
+      "start_seconds": 960,
+      "end_seconds": 1020,
+      "gear": "Park",
+      "distance_fraction": 0,
+      "label": "데모 정차 08 · 피드 확인",
+      "feed_window": true
+    },
+    {
+      "id": "drive_09",
+      "start_seconds": 1020,
+      "end_seconds": 1080,
+      "gear": "Drive",
+      "distance_fraction": 0.041666666666666664,
+      "label": "다음 정차로 이동 · 09/24",
+      "feed_window": false
+    },
+    {
+      "id": "feed_09",
+      "start_seconds": 1080,
+      "end_seconds": 1140,
+      "gear": "Park",
+      "distance_fraction": 0,
+      "label": "데모 정차 09 · 피드 확인",
+      "feed_window": true
+    },
+    {
+      "id": "drive_10",
+      "start_seconds": 1140,
+      "end_seconds": 1200,
+      "gear": "Drive",
+      "distance_fraction": 0.041666666666666664,
+      "label": "다음 정차로 이동 · 10/24",
+      "feed_window": false
+    },
+    {
+      "id": "feed_10",
+      "start_seconds": 1200,
+      "end_seconds": 1260,
+      "gear": "Park",
+      "distance_fraction": 0,
+      "label": "데모 정차 10 · 피드 확인",
+      "feed_window": true
+    },
+    {
+      "id": "drive_11",
+      "start_seconds": 1260,
+      "end_seconds": 1320,
+      "gear": "Drive",
+      "distance_fraction": 0.041666666666666664,
+      "label": "다음 정차로 이동 · 11/24",
+      "feed_window": false
+    },
+    {
+      "id": "feed_11",
+      "start_seconds": 1320,
+      "end_seconds": 1380,
+      "gear": "Park",
+      "distance_fraction": 0,
+      "label": "데모 정차 11 · 피드 확인",
+      "feed_window": true
+    },
+    {
+      "id": "drive_12",
+      "start_seconds": 1380,
+      "end_seconds": 1440,
+      "gear": "Drive",
+      "distance_fraction": 0.041666666666666664,
+      "label": "다음 정차로 이동 · 12/24",
+      "feed_window": false
+    },
+    {
+      "id": "feed_12",
+      "start_seconds": 1440,
+      "end_seconds": 1500,
+      "gear": "Park",
+      "distance_fraction": 0,
+      "label": "데모 정차 12 · 피드 확인",
+      "feed_window": true
+    },
+    {
+      "id": "drive_13",
+      "start_seconds": 1500,
+      "end_seconds": 1560,
+      "gear": "Drive",
+      "distance_fraction": 0.041666666666666664,
+      "label": "다음 정차로 이동 · 13/24",
+      "feed_window": false
+    },
+    {
+      "id": "feed_13",
+      "start_seconds": 1560,
+      "end_seconds": 1620,
+      "gear": "Park",
+      "distance_fraction": 0,
+      "label": "데모 정차 13 · 피드 확인",
+      "feed_window": true
+    },
+    {
+      "id": "drive_14",
+      "start_seconds": 1620,
+      "end_seconds": 1680,
+      "gear": "Drive",
+      "distance_fraction": 0.041666666666666664,
+      "label": "다음 정차로 이동 · 14/24",
+      "feed_window": false
+    },
+    {
+      "id": "feed_14",
+      "start_seconds": 1680,
+      "end_seconds": 1740,
+      "gear": "Park",
+      "distance_fraction": 0,
+      "label": "데모 정차 14 · 피드 확인",
+      "feed_window": true
+    },
+    {
+      "id": "drive_15",
+      "start_seconds": 1740,
+      "end_seconds": 1800,
+      "gear": "Drive",
+      "distance_fraction": 0.041666666666666664,
+      "label": "다음 정차로 이동 · 15/24",
+      "feed_window": false
+    },
+    {
+      "id": "feed_15",
+      "start_seconds": 1800,
+      "end_seconds": 1860,
+      "gear": "Park",
+      "distance_fraction": 0,
+      "label": "데모 정차 15 · 피드 확인",
+      "feed_window": true
+    },
+    {
+      "id": "drive_16",
+      "start_seconds": 1860,
+      "end_seconds": 1920,
+      "gear": "Drive",
+      "distance_fraction": 0.041666666666666664,
+      "label": "다음 정차로 이동 · 16/24",
+      "feed_window": false
+    },
+    {
+      "id": "feed_16",
+      "start_seconds": 1920,
+      "end_seconds": 1980,
+      "gear": "Park",
+      "distance_fraction": 0,
+      "label": "데모 정차 16 · 피드 확인",
+      "feed_window": true
+    },
+    {
+      "id": "drive_17",
+      "start_seconds": 1980,
+      "end_seconds": 2040,
+      "gear": "Drive",
+      "distance_fraction": 0.041666666666666664,
+      "label": "다음 정차로 이동 · 17/24",
+      "feed_window": false
+    },
+    {
+      "id": "feed_17",
+      "start_seconds": 2040,
+      "end_seconds": 2100,
+      "gear": "Park",
+      "distance_fraction": 0,
+      "label": "데모 정차 17 · 피드 확인",
+      "feed_window": true
+    },
+    {
+      "id": "drive_18",
+      "start_seconds": 2100,
+      "end_seconds": 2160,
+      "gear": "Drive",
+      "distance_fraction": 0.041666666666666664,
+      "label": "다음 정차로 이동 · 18/24",
+      "feed_window": false
+    },
+    {
+      "id": "feed_18",
+      "start_seconds": 2160,
+      "end_seconds": 2220,
+      "gear": "Park",
+      "distance_fraction": 0,
+      "label": "데모 정차 18 · 피드 확인",
+      "feed_window": true
+    },
+    {
+      "id": "drive_19",
+      "start_seconds": 2220,
+      "end_seconds": 2280,
+      "gear": "Drive",
+      "distance_fraction": 0.041666666666666664,
+      "label": "다음 정차로 이동 · 19/24",
+      "feed_window": false
+    },
+    {
+      "id": "feed_19",
+      "start_seconds": 2280,
       "end_seconds": 2340,
-      "gear": "Drive",
+      "gear": "Park",
       "distance_fraction": 0,
-      "label": "차량 정체 가정 45초 · D/0 · 추천 제한",
+      "label": "데모 정차 19 · 피드 확인",
+      "feed_window": true
+    },
+    {
+      "id": "drive_20",
+      "start_seconds": 2340,
+      "end_seconds": 2400,
+      "gear": "Drive",
+      "distance_fraction": 0.041666666666666664,
+      "label": "다음 정차로 이동 · 20/24",
       "feed_window": false
     },
     {
-      "id": "arrival_approach",
-      "start_seconds": 2340,
+      "id": "feed_20",
+      "start_seconds": 2400,
+      "end_seconds": 2460,
+      "gear": "Park",
+      "distance_fraction": 0,
+      "label": "데모 정차 20 · 피드 확인",
+      "feed_window": true
+    },
+    {
+      "id": "drive_21",
+      "start_seconds": 2460,
       "end_seconds": 2520,
       "gear": "Drive",
-      "distance_fraction": 0.04,
-      "label": "서울역 주변으로 이동",
+      "distance_fraction": 0.041666666666666664,
+      "label": "다음 정차로 이동 · 21/24",
       "feed_window": false
     },
     {
-      "id": "before_arrival",
+      "id": "feed_21",
       "start_seconds": 2520,
-      "end_seconds": 2640,
+      "end_seconds": 2580,
       "gear": "Park",
       "distance_fraction": 0,
-      "label": "도착 전 별도 정차 장면 · 피드 확인",
+      "label": "데모 정차 21 · 피드 확인",
       "feed_window": true
     },
     {
-      "id": "last_mile",
-      "start_seconds": 2640,
-      "end_seconds": 2940,
+      "id": "drive_22",
+      "start_seconds": 2580,
+      "end_seconds": 2640,
       "gear": "Drive",
-      "distance_fraction": 0.04,
-      "label": "서울역 주변 서행",
+      "distance_fraction": 0.041666666666666664,
+      "label": "다음 정차로 이동 · 22/24",
+      "feed_window": false
+    },
+    {
+      "id": "feed_22",
+      "start_seconds": 2640,
+      "end_seconds": 2700,
+      "gear": "Park",
+      "distance_fraction": 0,
+      "label": "데모 정차 22 · 피드 확인",
+      "feed_window": true
+    },
+    {
+      "id": "drive_23",
+      "start_seconds": 2700,
+      "end_seconds": 2760,
+      "gear": "Drive",
+      "distance_fraction": 0.041666666666666664,
+      "label": "다음 정차로 이동 · 23/24",
+      "feed_window": false
+    },
+    {
+      "id": "feed_23",
+      "start_seconds": 2760,
+      "end_seconds": 2820,
+      "gear": "Park",
+      "distance_fraction": 0,
+      "label": "데모 정차 23 · 피드 확인",
+      "feed_window": true
+    },
+    {
+      "id": "drive_24",
+      "start_seconds": 2820,
+      "end_seconds": 2880,
+      "gear": "Drive",
+      "distance_fraction": 0.041666666666666664,
+      "label": "다음 정차로 이동 · 24/24",
       "feed_window": false
     },
     {
       "id": "arrival",
-      "start_seconds": 2940,
+      "start_seconds": 2880,
       "end_seconds": 3000,
       "gear": "Park",
       "distance_fraction": 0,
-      "label": "도착 · 피드 확인 · 이동 마치기",
+      "label": "서울역 도착 · 피드 확인 · 이동 마치기",
       "feed_window": true
     }
-  ]
+  ],
+  "feed_cadence": {
+    "reference_rate": 4,
+    "interval_seconds": 120,
+    "park_seconds": 60
+  }
 }

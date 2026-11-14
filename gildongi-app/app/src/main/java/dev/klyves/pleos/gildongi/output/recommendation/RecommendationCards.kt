@@ -70,6 +70,32 @@ internal class RecommendationMemory : ViewModel() {
     var cardsForRecreation: List<RecommendationCardEntry> = emptyList()
     var currentId: Long? = null
     var sequence = 0L
+    private var recentContext: Triple<String, Long, PlacePoint?>? = null
+    private val recentPlaces = mutableListOf<String>()
+    private var lastAutomaticSpeechId: String? = null
+
+    fun recentPlaceIds(session: GildongiJourneySession, destination: PlacePoint?): Set<String> {
+        val key = Triple(session.journey, session.revision, destination)
+        if (recentContext != key) {
+            recentContext = key
+            recentPlaces.clear()
+            lastAutomaticSpeechId = null
+        }
+        return recentPlaces.toSet()
+    }
+
+    fun rememberPlace(session: GildongiJourneySession, destination: PlacePoint?, id: String) {
+        recentPlaceIds(session, destination)
+        recentPlaces.remove(id)
+        recentPlaces += id
+        if (recentPlaces.size > 3) recentPlaces.removeAt(0)
+    }
+
+    fun claimAutomaticSpeech(id: String): Boolean {
+        if (lastAutomaticSpeechId == id) return false
+        lastAutomaticSpeechId = id
+        return true
+    }
 
     fun nextId(): Long = ++sequence
 

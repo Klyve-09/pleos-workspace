@@ -46,6 +46,59 @@ import org.junit.runner.RunWith
 class RecommendationCandidateSearchTest {
     private val origin = PlacePoint(35.991, 126.712)
 
+    @Test
+    fun recentPlacesDoNotOccupyTheFirstBatchWhenFreshPlacesAreAvailable() = runBlocking {
+        val candidates = (0..3).map { place(it) }
+        val fixture = Fixture(
+            origin,
+            mapOf(PlaceRequest.CAFE to candidates),
+            recentPlaceIds = setOf(candidates[0].id),
+        )
+        val result = fixture.run()
+        assertEquals(candidates[1], result.selected?.place)
+        assertEquals(candidates.drop(1).map { it.approach }, fixture.routes.map { it.destination })
+    }
+
+    @Test
+    fun aFreshVerifiedPlaceIsPreferredOverARepeatedShorterRoute() = runBlocking {
+        val candidates = (0..1).map { place(it) }
+        val fixture = Fixture(
+            origin,
+            mapOf(PlaceRequest.CAFE to candidates),
+            recentPlaceIds = setOf(candidates[0].id),
+        ) { query ->
+            if (query.destination ==
+                candidates[0].approach
+            ) {
+                RoadEstimate(10, 10)
+            } else {
+                RoadEstimate(500, 60)
+            }
+        }
+        val result = fixture.run()
+        assertEquals(candidates[1], result.selected?.place)
+        assertEquals(1, fixture.selections.single().options.size)
+    }
+
+    @Test
+    fun recentPlacesRemainEligibleWhenEveryFreshPlaceFailsValidation() = runBlocking {
+        val candidates = (0..1).map { place(it) }
+        val fixture = Fixture(
+            origin,
+            mapOf(PlaceRequest.CAFE to candidates),
+            recentPlaceIds = setOf(candidates[0].id),
+        ) { query ->
+            if (query.destination ==
+                candidates[0].approach
+            ) {
+                RoadEstimate(500, 60)
+            } else {
+                RoadEstimate(4_001, 60)
+            }
+        }
+        assertEquals(candidates[0], fixture.run().selected?.place)
+    }
+
     // 검증: 첫 세 후보가 경로 없음·거리 초과·시간 초과로 탈락하면 네 번째 검증 후보를 선택한다.
     @Test
     fun aFourthCandidateCanBeSelectedAfterThreeRejectedRoutes() = runBlocking {
@@ -261,6 +314,7 @@ class RecommendationCandidateSearchTest {
         private val plan: JourneyRecommendationPlan? = null,
         private val destination: PlacePoint? = null,
         private val choice: GildongiModelChoice = GildongiModelChoice("p0", 1.0),
+        private val recentPlaceIds: Set<String> = emptySet(),
         private val road: suspend (GildongiRouteQuery) -> RoadEstimate? = { RoadEstimate(500, 60) },
     ) {
         val queries = mutableListOf<GildongiPlaceQuery>()
@@ -303,6 +357,7 @@ class RecommendationCandidateSearchTest {
                         TripJourney.from(JourneyEntryState().openSituation("검증 이동", 1, "fixture")),
                     ),
                     TripTime(SystemClock.elapsedRealtime(), System.currentTimeMillis()),
+                    recentPlaceIds = recentPlaceIds,
                 ),
                 GildongiPreparedRecommendation(origin, destination, policy, plan),
             )

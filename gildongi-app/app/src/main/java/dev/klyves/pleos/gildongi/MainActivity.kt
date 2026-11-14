@@ -63,6 +63,7 @@ import dev.klyves.pleos.gildongi.ui.composition.LocalGildongiVehicleRecommendati
 import dev.klyves.pleos.gildongi.ui.composition.LocalNavigationPermission
 import dev.klyves.pleos.gildongi.ui.contract.GildongiRecommendationUi
 import dev.klyves.pleos.gildongi.ui.theme.GildongiTheme
+import dev.klyves.pleos.kakaonavi.NavigationState
 import dev.klyves.pleos.location.LocationState
 import dev.klyves.pleos.location.PleosLocationClient
 import dev.klyves.pleos.vehicle.VehicleMonitor
@@ -251,6 +252,26 @@ class MainActivity : ComponentActivity() {
                 LaunchedEffect(appSplashFinished) {
                     if (appSplashFinished && BuildConfig.DEBUG) {
                         lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+                            try {
+                                while (true) {
+                                    recommendations.updateAutomatic(
+                                        trip.state.value.snapshot,
+                                        allowed = isParked() &&
+                                            gleoNavigationRequests == 0 &&
+                                            navigation.state.value.navigation.phase !=
+                                            NavigationState.Phase.STARTING,
+                                    )
+                                    delay(500L)
+                                }
+                            } finally {
+                                recommendations.pauseAutomatic()
+                            }
+                        }
+                    }
+                }
+                LaunchedEffect(appSplashFinished) {
+                    if (appSplashFinished && BuildConfig.DEBUG) {
+                        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
                             combine(
                                 vehicleRecommendations.state,
                                 navigation.state,
@@ -269,7 +290,7 @@ class MainActivity : ComponentActivity() {
                                         output,
                                         // A voice guidance request is about to replace route advice.
                                         canSpeak =
-                                        !busy &&
+                                        !busy && !recommendationSpeech.hasPendingReply &&
                                             gleoNavigationRequests == 0 &&
                                             recommendationSpeech.canAnnounceVehicleAdvice(),
                                     ) {

@@ -13,6 +13,7 @@ import dev.klyves.pleos.gildongi.ui.contract.GildongiRecommendationUi
 internal class GildongiRecommendations(
     private val runner: GildongiRecommendationRunner,
     private val output: GildongiRecommendationOutputController,
+    private val automatic: GildongiParkedRecommendations? = null,
 ) : GildongiRecommendationUi {
     override val state get() = output.state
 
@@ -47,6 +48,16 @@ internal class GildongiRecommendations(
     }
 
     fun canContinueSpeech(id: Long): Boolean = output.canContinueSpeech(id)
+
+    fun updateAutomatic(snapshot: TripSnapshot, allowed: Boolean) {
+        if (!allowed && runner.cancelAutomatic()) automatic?.pause(retry = true)
+        automatic?.update(snapshot, allowed, state.value)
+    }
+
+    fun pauseAutomatic() {
+        val cancelled = runner.cancelAutomatic()
+        automatic?.pause(retry = cancelled)
+    }
 
     fun clear(keepForRecreation: Boolean = false) {
         runner.clear()

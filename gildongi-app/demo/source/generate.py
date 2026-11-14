@@ -38,6 +38,13 @@ def read_scenario():
     assert end == scenario["duration_seconds"] == 3000
     assert scenario["sample_interval_seconds"] == 1
     assert math.isclose(sum(p["distance_fraction"] for p in scenario["phases"]), 1)
+    cadence = scenario["feed_cadence"]
+    interval, parked = cadence["interval_seconds"], cadence["park_seconds"]
+    assert 0 < parked < interval and cadence["reference_rate"] > 0
+    stops = [p for p in scenario["phases"] if p["feed_window"]]
+    assert [p["start_seconds"] for p in stops] == list(range(0, end, interval))
+    assert all(p["end_seconds"] - p["start_seconds"] == parked for p in stops[:-1])
+    assert stops[-1]["end_seconds"] == end
     return scenario
 
 

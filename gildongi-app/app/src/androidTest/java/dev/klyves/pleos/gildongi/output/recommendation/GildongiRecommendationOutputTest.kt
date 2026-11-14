@@ -30,6 +30,7 @@ import dev.klyves.pleos.gildongi.context.model.TripTime
 import dev.klyves.pleos.gildongi.output.navigation.GildongiNavigationState
 import dev.klyves.pleos.gildongi.output.navigation.GildongiRecommendationNavigation
 import dev.klyves.pleos.gildongi.output.policy.VehiclePresentation
+import dev.klyves.pleos.gildongi.output.speech.RecommendationVoiceReply
 import dev.klyves.pleos.kakaonavi.MapMarker
 import dev.klyves.pleos.kakaonavi.NavigationDestination
 import dev.klyves.pleos.kakaonavi.NavigationState
@@ -53,6 +54,22 @@ import org.junit.runner.RunWith
 // 여정·정차 여부·시계·추천 결과·지도 포트를 직접 주입하며 SDK 수집·Runner·화면·TTS 연결은 검증하지 않는다.
 @RunWith(AndroidJUnit4::class)
 class GildongiRecommendationOutputTest {
+    @Test
+    fun automaticCardsSpeakOncePerConsecutivePlaceAndRememberTheirIds() = withFixture { fixture ->
+        fixture.addPlace("a", source = GildongiRequestSource.AUTOMATIC)
+        fixture.addPlace("a", source = GildongiRequestSource.AUTOMATIC)
+        fixture.addPlace("b", source = GildongiRequestSource.AUTOMATIC)
+        assertEquals(2, fixture.replies.size)
+        assertTrue(fixture.replies.all { it.automatic })
+        assertEquals(
+            setOf("a", "b"),
+            fixture.memory.recentPlaceIds(GildongiJourneySession.from(fixture.trip)!!, null),
+        )
+        fixture.addPlace("b", source = GildongiRequestSource.GLEO)
+        assertEquals(3, fixture.replies.size)
+        assertEquals(false, fixture.replies.last().automatic)
+    }
+
     // 검증: ETA 갱신 공백만으로 검증된 카드를 지우지 않으며, 목적지 변경·안내 종료는 무효화한다.
     @Test
     fun commuteCardSurvivesAnEtaGapButNotAChangedOrStoppedDestination() = withFixture { fixture ->
@@ -223,6 +240,7 @@ class GildongiRecommendationOutputTest {
         var now = TripTime(10_000, 10_000)
         var parked = true
         val memory = RecommendationMemory()
+        val replies = mutableListOf<RecommendationVoiceReply>()
         var navigation = Navigation()
         var trip = TripSnapshot(
             TripJourney(JourneyEntryPhase.ACTIVE, "fixture", JourneyContext("여행 중", 1), 1, null),
@@ -239,7 +257,9 @@ class GildongiRecommendationOutputTest {
 
         private fun createOutput() = GildongiRecommendationOutputController(
             // 범위: 음성 허용은 true, 실행 중 여부는 false로 고정하고 결과 유효성은 세션 일치만 검사한다.
-            scope, memory, { trip }, { parked }, navigation, { true }, {}, {}, {}, { false },
+            scope, memory, {
+                trip
+            }, { parked }, navigation, { true }, {}, replies::add, {}, { false },
             { it.input.session == GildongiJourneySession.from(trip) },
             object : GildongiClock {
                 override fun now() = this@Fixture.now
@@ -268,6 +288,7 @@ class GildongiRecommendationOutputTest {
         fun addPlace(
             placeId: String? = null,
             destination: PlacePoint? = null,
+            source: GildongiRequestSource = GildongiRequestSource.SCREEN,
         ): RecommendationCardEntry {
             val id = memory.nextId()
             val identity = placeId ?: "fixture:$id"
@@ -283,7 +304,7 @@ class GildongiRecommendationOutputTest {
             val input = GildongiAgentInput(
                 id,
                 requireNotNull(GildongiJourneySession.from(trip)),
-                GildongiRequestSource.SCREEN,
+                source,
                 PlaceRequest.CAFE,
                 trip,
                 now,

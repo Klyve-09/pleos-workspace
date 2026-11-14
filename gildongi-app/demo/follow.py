@@ -217,6 +217,21 @@ class Target:
     voice_scene: str = ""
 
 
+def feed_windows(samples, rate):
+    """Project the CSV's actual parked windows to wall time at the selected GPX speed."""
+    windows = []
+    start = None
+    for sample in samples:
+        if sample.gear == "Park" and start is None:
+            start = sample.elapsed
+        if start is not None and (sample.gear != "Park" or sample is samples[-1]):
+            windows.append({"from": clock(start), "to": clock(sample.elapsed),
+                            "playback_start_seconds": start / rate,
+                            "playback_duration_seconds": (sample.elapsed - start) / rate})
+            start = None
+    return windows
+
+
 def target_for(sample, playing, scenes=()):
     # A paused or stopped route holds the current gear at 0 km/h (D/0 is shown as signal wait).
     scene = next((s for s in scenes if s["start_seconds"] <= sample.elapsed < s["end_seconds"]), {})
@@ -325,6 +340,11 @@ class Follower(route_replay.Replay):
             if not self.ready.wait(15):
                 raise RuntimeError("Virtual Console did not accept vehicle inputs")
             print("Extended Controls의 GPS를 따라갑니다. Ctrl+C로 끝내면 차량값을 되돌립니다.", flush=True)
+            windows = feed_windows(self.samples, args.rate)
+            interval = windows[1]["playback_start_seconds"] - windows[0]["playback_start_seconds"]
+            print(f"{args.rate:g}X 기준: {interval:g}초마다 정차 · "
+                  f"회당 {windows[0]['playback_duration_seconds']:g}초 피드 확인 "
+                  f"(도착 {windows[-1]['playback_duration_seconds']:g}초).", flush=True)
             last_line = None
             stale_seen = False
             while not self.stop.is_set():
@@ -391,7 +411,7 @@ class Follower(route_replay.Replay):
         return 1 if result.get("error") or restore_errors else 0
 
 
-def check(samples, situation, scenes):
+def check(samples, situation, scenes, rate=1):
     tracker = Tracker(samples)
     stops = []
     index = 0
@@ -402,6 +422,7 @@ def check(samples, situation, scenes):
             stops.append({"from": clock(index), "to": clock(end + 1), "gears": gears})
         index = end + 1
     print(json.dumps({"samples": len(samples), "duration": clock(samples[-1].elapsed),
+                      "playback_rate": rate, "feed_windows": feed_windows(samples, rate),
                       "situation": situation, "voice_scenes": scenes,
                       "stops": stops}, ensure_ascii=False, indent=2))
 
@@ -426,7 +447,7 @@ def main():
     samples = load_samples()
     scenes = load_voice_scenes(args.situation, samples)
     if args.check:
-        check(samples, args.situation, scenes)
+        check(samples, args.situation, scenes, args.rate)
         return 0
     if not args.serial.startswith("emulator-"):
         parser.error("This tool only changes an Android emulator")
