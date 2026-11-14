@@ -2,6 +2,14 @@
 
 2026-11-14 기준으로 앱 실행 구조와 SDK 연동의 검증 범위를 기록합니다. 이름·아이콘·레이아웃 변경 과정은 Git 이력에서 확인합니다.
 
+## APK에 기간 제한 데모 설정 포함 — 2026-11-14
+
+사용자 요청으로 추천 설정 주입 도구 `RecommendationConfig.java`를 제거하고, debug·diagnostics 빌드가 Git 제외 `local.properties`에서 모델·TourAPI 설정 다섯 항목만 생성 assets에 포함하도록 바꿨습니다. 앱은 APK의 설정을 읽으며 이전 비백업 저장소 설정에는 의존하지 않습니다. 직접 빌드할 때만 테스터에게 키를 별도로 전달합니다([ADR 0015](../../docs/adr/README.md#adr-0015)).
+
+`assembleDebug`, `lintDebug`, `assembleDebugAndroidTest`, `spotlessCheck`, `mergeReleaseAssets`가 통과했습니다. APK의 추천 설정이 로컬 원본의 선택 항목과 일치하고 전체 `local.properties`는 포함되지 않으며 release assets에는 추천 데모 설정이 없음을 확인했습니다. 사용자 10의 에뮬레이터에 앱·계측 APK를 설치하고 `RecommendationSettingsTest` 1개를 통과했습니다. 앱 전용 설정 파일 접근을 차단한 Context에서도 패키지의 설정을 읽었으며 MainActivity 실행을 확인했습니다. 이번 검증에서 실제 추천 API 응답·키 만료 여부·Gleo 발화 인식은 재검사하지 않았습니다.
+
+최종 debug APK SHA-256: `b5cff5fe7bc9071a5d3386bd0dbafcdc93429fd4940c360a5b8b33fd22310e9c`.
+
 ## 데모 폴더 정리와 `follow.py` — 2026-11-14
 
 녹화 절차를 Extended Controls GPX 재생 + Gleo 발화로 바꾸며 `gildongi-app/demo/`를 README·GPX·CSV·`follow.py`·`source/`로 정리했습니다. `replay.py`·`test_replay.py`·`SCENARIO.md`를 삭제하고, 데모 검증 기록은 아래 [데모 재생기 기록](#demo-replay-records)으로 옮겼습니다. `scenario.json`에서는 삭제한 재생기만 쓰던 발췌 구간·맥락 문장·장면 메모를 뺐으며 GPX·CSV 값은 같습니다(GPX 생성기 표기 한 줄만 변경).

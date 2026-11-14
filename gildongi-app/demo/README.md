@@ -2,8 +2,11 @@
 
 같은 50분 주행 파일을 **출근 중**과 **여행 중**으로 한 번씩 재생하고, 추천이 어떻게 달라지는지 녹화한다. 위치는 Extended Controls가 GPX로 움직이고, 기어·차속·주행 가능 거리는 `follow.py`가 맞춰 넣는다. 앱 조작은 Gleo 발화로만 한다.
 
+처음 테스트한다면 [테스트 매뉴얼](MANUAL.md)부터 따라 한다.
+
 | 파일 | 용도 |
 |---|---|
+| `MANUAL.md` | 일반 테스터용 짧은 실행 매뉴얼 |
 | `ilsan-seoul-50min.gpx` | Extended Controls에 넣는 주행 파일. 1초 간격 3,001개 지점, 50분 |
 | `vehicle.csv` | GPX와 같은 초의 기어·차속·배터리·주행 가능 거리 |
 | `follow.py` | 에뮬레이터 GPS 위치로 GPX의 현재 초를 찾아 `vehicle.csv` 값을 Virtual Console에 넣음 |
@@ -46,7 +49,7 @@
 
 ## 준비 (한 번)
 
-1. 에뮬레이터 실행·앱 설치
+1. 에뮬레이터 실행·앱 설치. 직접 빌드할 때는 담당자에게 받은 지도·추천 데모 키를 Git 제외 `gildongi-app/local.properties`에 둔다. APK를 받았다면 빌드는 생략하고 설치 경로를 받은 파일로 바꾼다.
 
    ```sh
    source scripts/env.sh
@@ -55,11 +58,7 @@
    adb -s emulator-5554 install -r gildongi-app/app/build/outputs/apk/debug/app-debug.apk
    ```
 
-2. 앱에서 차량 정보·위치 권한을 허용하고 추천 설정을 넣는다. 앱을 다시 설치하거나 계측 테스트가 앱을 지운 뒤에는 둘 다 다시 해야 한다. 추천 설정이 없으면 추천 요청이 `NEEDS_KEY`로 끝난다.
-
-   ```sh
-   java gildongi-app/tools/RecommendationConfig.java 10 gildongi-app/local.properties
-   ```
+2. 앱에서 차량 정보·위치 권한을 허용한다. 추천 데모 설정은 debug APK에 포함되어 별도 명령이 필요 없다. 앱 데이터를 지웠다면 권한을 다시 허용한다. 직접 빌드할 때 추천 키가 빠지면 추천 요청이 `NEEDS_KEY`로 끝나므로 `local.properties`를 확인한 뒤 다시 빌드한다.
 
 3. Extended Controls → Location → Routes → GPX 가져오기 → `ilsan-seoul-50min.gpx`. 재생 속도는 1X로 두고 **아직 Play하지 않는다.**
 4. 시작 위치(일산역)를 넣는다. 좌표 순서는 경도·위도다.

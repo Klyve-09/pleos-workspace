@@ -61,12 +61,11 @@ Pleos 에뮬레이터에서는 **GPX → 에뮬레이터 GPS → Pleos FusedLoca
 
 ## 정차 중 추천 시연
 
-샘플의 데모용 `TYPESAFE_API_KEY`, `TYPESAFE_MODEL`, `ANTHROPIC_API_KEY` 설정을 Git 제외 `gildongi-app/local.properties`에 옮깁니다. 같은 파일에 국문 관광정보 서비스에서 발급받은 일반 인증키(Decoding)를 `TOUR_API_KEY`로 추가합니다. debug APK를 설치한 뒤 저장소 루트에서 대상 Android 사용자의 앱 전용 저장소에 설정합니다. [TourAPI 발급 페이지](https://www.data.go.kr/data/15101578/openapi.do)
+담당자에게 받은 debug APK에는 기간 제한이 있는 추천 데모 설정이 포함되어 있습니다. APK를 설치하면 별도 설정 명령 없이 추천을 사용할 수 있습니다.
 
-```sh
-source scripts/env.sh
-java gildongi-app/tools/RecommendationConfig.java 10 gildongi-app/local.properties
-```
+직접 빌드할 때는 담당자에게 별도로 전달받은 `TYPESAFE_API_KEY`, `TYPESAFE_MODEL`, `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL`, `TOUR_API_KEY`를 Git 제외 `gildongi-app/local.properties`에 설정합니다. 지도용 `kakao.nativeAppKey`도 같은 파일에 둡니다. 국문 관광정보 서비스의 `TOUR_API_KEY`는 일반 인증키(Decoding)를 사용합니다. [TourAPI 발급 페이지](https://www.data.go.kr/data/15101578/openapi.do)
+
+debug·diagnostics 빌드는 추천 설정 다섯 항목만 APK에 포함합니다. `local.properties` 전체와 서명 설정은 포함하지 않습니다. 키가 바뀌면 다시 빌드·전달합니다. release 빌드에는 추천 데모 설정을 포함하지 않습니다([ADR 0015](../docs/adr/README.md#adr-0015)).
 
 Gleo로 **가족과 군산으로 1박 2일 여행 중**처럼 이동 상황을 전달합니다. 정차 상태에서 **길동이 앱으로 추천해줘**라고 말합니다. 앱이 여러 유형을 조회하고 이 예에서는 숙박 후보를 우선합니다. 당일치기 여행은 관광명소와 행사를 조회합니다. 출퇴근 이동은 확정 목적지와 최신 ETA가 있을 때 주변 주차장과 편의점을 조회합니다. 화면의 추천 받기·추천 옵션 버튼은 제거했습니다.
 
@@ -74,7 +73,7 @@ Gleo로 요청하면 앱이 카드와 같은 장소 이름과 추천 이유를 �
 
 추천 카드는 장소명·주소·경로/우회·행사 기간 등 핵심 정보 위주로 짧게 표시합니다. 긴 이동 상황 제목은 한 줄로 표시하고, 정차 중 더보기에서 전체 문장을 확인합니다. [추천 Agent 정책](../docs/adr/README.md#adr-0015)
 
-TourAPI 카드에는 제공된 주소·설명·문의처와 행사 기간 또는 숙박 체크인·체크아웃을 표시합니다. TourAPI와 Wikimedia에서 장소와 이용 조건을 확인한 사진은 출처와 함께 표시합니다. 사진이 없으면 텍스트 카드로 볼 수 있습니다. 시험 설정을 제거하려면 위 명령의 마지막 인수를 `--clear`로 바꿉니다. [사진 연동 정책](../docs/adr/README.md#adr-0018)
+TourAPI 카드에는 제공된 주소·설명·문의처와 행사 기간 또는 숙박 체크인·체크아웃을 표시합니다. TourAPI와 Wikimedia에서 장소와 이용 조건을 확인한 사진은 출처와 함께 표시합니다. 사진이 없으면 텍스트 카드로 볼 수 있습니다. [사진 연동 정책](../docs/adr/README.md#adr-0018)
 
 ## 코드와 공통 모듈
 

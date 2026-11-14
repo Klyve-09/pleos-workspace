@@ -12,8 +12,7 @@ internal suspend fun loadRecommendationSettings(context: Context): Properties? =
         if (!BuildConfig.DEBUG) return@withContext null
         try {
             Properties().apply {
-                context.noBackupFilesDir.resolve("recommendation.properties")
-                    .inputStream().use(::load)
+                context.assets.open("recommendation.properties").use(::load)
             }
         } catch (_: IOException) {
             null

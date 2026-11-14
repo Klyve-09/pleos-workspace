@@ -48,6 +48,8 @@ Git 제외 `gildongi-app/local.properties`에 `kakao.nativeAppKey=발급받은_�
 
 앱의 지도·길안내는 Kakao 내장형 SDK가 담당하며 NaviHelper·Pleos 기본 Navigation 앱을 사용하지 않습니다. GPX는 에뮬레이터 GPS → Pleos FusedLocation → Kakao 외부 GPS로 전달합니다. 일산–군산 재생은 `./scripts/replay-gildongi-route.py --duration 120` 또는 Extended Controls의 GPX 가져오기를 사용합니다. 차량 차속·기어는 별도 콘솔 입력입니다. 자세한 절차는 [경로 데이터 안내](../testdata/routes/ilsan-gunsan/README.md)에 있습니다.
 
+받은 debug APK에는 기간 제한 추천 데모 설정이 포함되어 별도 주입 명령이 필요 없습니다. 직접 빌드할 때만 담당자에게 별도 전달받은 추천 키를 Git 제외 `gildongi-app/local.properties`에 설정합니다. 항목은 [추천 시연 안내](../gildongi-app/README.md#정차-중-추천-시연)를 봅니다. 키를 갱신하면 APK를 다시 빌드합니다.
+
 Gleo 이동 상황 접수와 차량 정보 TTS에는 Jev 설정이 필요하지 않습니다. 직접 STT는 앱에서 사용하지 않습니다([ADR 0011](adr/README.md#adr-0011)).
 
 ## 길동이앱 차량·음성 연동 검증

@@ -110,7 +110,7 @@ Jev는 검증 후보 선택·추천 없음·보류만 반환한다. Claude는 �
 
 2026-11-14. 혼합 여행 선택의 낮은 확신도 사례를 점검해 후보 정렬과 Jev 비교 지침을 같은 정책으로 모았다. 관심 유형 일치 → 행사 비교 우선순위 → 이동 시간 → 거리 순으로 비교하고 앞의 값이 다르면 뒤의 값은 비교하지 않는다. 완전 동률은 임시 ID의 숫자가 작은 후보를 고른다. 출근은 검증된 추가 우회 시간 → 거리 → 임시 ID 순이다. 행사 비교의 `eventDayPriority`는 비행사·현재 진행 행사 0, 예정 행사는 시작까지 남은 날짜 수이며 실제 행사 날짜와 구분한다. 모델이 해당 값을 비교하는 요청에는 이 필드를 항상 넣고, 후보별 수치·유형은 `state`에서 한 번 전달한다. 선택지 설명은 임시 후보 ID와 비교 결과의 연결만 담당한다. 후보 수·확신도 0.70·추천 없음/보류·모델 연결 실패 정책을 유지하며 미조회 취향·실시간 이용 가능성을 비교 조건으로 추가하지 않는다. 진단 로그는 허용한 임시 선택 ID와 0~1 범위 확률만 남긴다.
 
-Jev·Claude는 앱이 HTTPS로 직접 호출한다. debug 키는 Git 제외 설정에서 비백업 저장소로 런타임 주입하고 저장소·APK·BuildConfig·assets·로그에 넣지 않는다. 샘플 설정을 키 원본으로 사용해도 샘플 모듈에 의존하지 않는다.
+Jev·Claude는 앱이 HTTPS로 직접 호출한다. 2026-11-14 사용자 요청으로 기간 제한 데모 키 배포 방식을 변경했다. debug·diagnostics 빌드는 Git 제외 `gildongi-app/local.properties`에서 추천 모델·TourAPI 설정 다섯 항목만 생성 assets에 넣어 APK에 포함한다. 설치 후 런타임 주입은 하지 않는다. 직접 빌드하는 테스터에게는 키를 별도로 전달하며 키 값은 소스·문서·로그에 기록하지 않는다. release에는 추천 데모 설정을 포함하지 않는다. 기존 비백업 저장소 주입·APK 포함 금지 정책은 이 데모 배포에 대해 대체한다. 샘플 모듈에는 의존하지 않는다.
 `RECOMMEND_CURRENT_JOURNEY`는 인수 없이 현재 revision의 정차 중 추천을 요청한다. 복귀 준비를 최대 4.5초 기다리며 차량 제한·새 여정/수집 때 취소한다. 검색 시작 Callback은 `success`·`searching`·`mode="silent"`, 입력 부족은 `asking`, 시작 불가는 `fail`이다. 접수와 비동기 추천 완료는 분리한다. Gleo 검색 결과만 현재 정차·결과가 유효할 때 한 번 읽고 화면 요청은 읽기 동작 때 발화한다.
 
 <a id="adr-0016"></a>
@@ -140,7 +140,7 @@ Kakao 사진 필드는 실측에서 비어 있어 공급원으로 사용하지 �
 대체 공급원은 한국어 위키백과/Commons다. 정규화 제목·100m 이내 문서 좌표가 한 곳에 일치할 때만 대표 파일을 사용한다. CC BY 4.0·CC BY-SA 4.0·CC0와 출처·저작자·이용 조건을 함께 표시한다. 연결이 불명확하거나 조회가 실패하면 텍스트 카드로 표시하고 추천 순위는 바꾸지 않는다. 내장 예시 사진은 제거했다.
 `data/photo`가 조회·매칭·권리·통신을, UI 호스트가 현재 카드 수명을, Coil `AsyncImage`가 요청·디코딩·취소·메모리 캐시를 소유한다. A2UI에는 사진 키만 전달한다. 카드·세션·장소·제한 상태가 바뀌면 이전 사진 작업을 취소하고 사진 완료로 추천·TTS·만료를 갱신하지 않는다.
 메타데이터는 공급원별 최대 두 요청·3초(순차 최대 6초), 본문 64 KiB다. 이미지 전체 5초·2 MiB, 원본 한 변 4096px·1600만 픽셀, 표시 960px·동시 한 건·메모리 4 MiB이며 디스크 캐시·영구 저장·자동 재시도·미리 받기는 없다. 실제 읽은 바이트를 제한한다.
-HTTPS 호스트는 메타데이터 `apis.data.go.kr`·`ko.wikipedia.org`·`commons.wikimedia.org`, 이미지 `tong.visitkorea.or.kr`·`upload.wikimedia.org`·`thumb.wikimedia.org`만 허용한다. TourAPI 인증 리다이렉트를 따르지 않고 이미지 호스트로 키·모델 인증을 보내지 않는다. TourAPI의 해당 HTTP 이미지 URL은 HTTPS로 요청한다. JPEG(`image/jpg` 포함)·PNG·WebP를 허용한다. `TOUR_API_KEY`도 debug 비백업 저장소로 주입한다.
+HTTPS 호스트는 메타데이터 `apis.data.go.kr`·`ko.wikipedia.org`·`commons.wikimedia.org`, 이미지 `tong.visitkorea.or.kr`·`upload.wikimedia.org`·`thumb.wikimedia.org`만 허용한다. TourAPI 인증 리다이렉트를 따르지 않고 이미지 호스트로 키·모델 인증을 보내지 않는다. TourAPI의 해당 HTTP 이미지 URL은 HTTPS로 요청한다. JPEG(`image/jpg` 포함)·PNG·WebP를 허용한다. `TOUR_API_KEY`도 0015의 기간 제한 데모 설정과 함께 debug·diagnostics APK에 포함한다.
 
 <a id="adr-0019"></a>
 ## 0019 · 실제 패키지 경계

@@ -2,6 +2,8 @@ import com.google.android.gms.oss.licenses.plugin.LicensesTask
 import groovy.json.JsonOutput
 import java.util.Properties
 import org.gradle.api.artifacts.component.ModuleComponentIdentifier
+import org.gradle.api.file.DirectoryProperty
+import org.gradle.api.provider.MapProperty
 
 plugins {
     alias(libs.plugins.android.application)
@@ -11,7 +13,7 @@ plugins {
     alias(libs.plugins.google.oss.licenses)
 }
 
-// Secrets stay in the workspace-level, gitignored file, never in BuildConfig or assets.
+// Signing credentials stay in the workspace-level, gitignored file.
 val signingPropertiesFile = rootProject.file("../keystore.properties")
 val signingProperties = Properties().apply {
     if (signingPropertiesFile.isFile) signingPropertiesFile.inputStream().use(::load)
@@ -21,6 +23,32 @@ val localProperties = Properties().apply {
     rootProject.file("local.properties").takeIf { it.isFile }?.inputStream()?.use(::load)
 }
 val kakaoNativeAppKey = localProperties.getProperty("kakao.nativeAppKey", "")
+val demoRecommendationSettings = listOf(
+    "TYPESAFE_API_KEY",
+    "TYPESAFE_MODEL",
+    "ANTHROPIC_API_KEY",
+    "ANTHROPIC_MODEL",
+    "TOUR_API_KEY",
+).associateWith { localProperties.getProperty(it, "").trim() }.filterValues(String::isNotEmpty)
+abstract class GenerateDemoRecommendationSettings : DefaultTask() {
+    @get:Input abstract val settings: MapProperty<String, String>
+
+    @get:OutputDirectory abstract val outputDirectory: DirectoryProperty
+
+    @TaskAction
+    fun generate() {
+        val properties = Properties().apply { putAll(settings.get()) }
+        val output = outputDirectory.get().file("recommendation.properties").asFile
+        output.parentFile.mkdirs()
+        output.outputStream().use { properties.store(it, "Time-limited demo settings") }
+    }
+}
+val generateDemoRecommendationSettings = tasks.register<GenerateDemoRecommendationSettings>(
+    "generateDemoRecommendationSettings",
+) {
+    settings.set(demoRecommendationSettings)
+    outputDirectory.set(layout.buildDirectory.dir("generated/demoRecommendationAssets"))
+}
 
 android {
     namespace = "dev.klyves.pleos.gildongi"
@@ -200,6 +228,10 @@ tasks.named("preBuild").configure { dependsOn(verifyPackageBoundaries) }
 // extractor the resolved runtime coordinates for our debug submission and diagnostic APKs.
 androidComponents.onVariants { variant ->
     if (variant.buildType in setOf("debug", "diagnostics")) {
+        variant.sources.assets?.addGeneratedSourceDirectory(
+            generateDemoRecommendationSettings,
+            GenerateDemoRecommendationSettings::outputDirectory,
+        )
         val runtimeArtifacts = variant.runtimeConfiguration.incoming.artifactView {
             componentFilter { it is ModuleComponentIdentifier }
         }.artifacts.resolvedArtifacts

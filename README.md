@@ -21,8 +21,7 @@ gildongi-app/       # 길동이앱 Android 프로젝트
 │       ├── output/   # 카드·지도·음성 출력 제어
 │       ├── data/     # 장소·모델·사진·저장 연동
 │       └── app/      # 의존성 조립·요청 연결·SDK 수명
-├── docs/           # 개발 현황·검증 기록·후속 계획
-└── tools/          # 추천 API·모델 설정 전달 도구
+└── docs/           # 개발 현황·검증 기록·후속 계획
 pleos/              # 디자인·A2UI·차량·음성·위치·지도 공통 모듈
 docs/               # 개발 환경·설계 결정·기술 조사
 scripts/            # 에뮬레이터 실행·검증·경로 재생
@@ -66,9 +65,10 @@ adb -s emulator-5554 shell am start --user current -n dev.klyves.pleos.gildongi/
 | UI | Compose · Pleos 디자인 시스템 · A2UI alpha02 / v0.9.1 |
 | 권한 | 차량 정보 접근·위치 사용 허용 |
 | 지도·경로 | 네트워크·Kakao 네이티브 앱 키·패키지/서명 키 해시 등록 |
-| 장소 추천 | debug 앱에 모델 설정 주입. 행사·숙박·관광정보는 `TOUR_API_KEY` 추가 |
+| 장소 추천 | 기간 제한 데모 설정이 debug APK에 포함. 직접 빌드할 때는 별도 전달받은 키 설정 |
 
 - Kakao 키: Git 제외 `gildongi-app/local.properties`에 `kakao.nativeAppKey=발급받은_네이티브_앱_키`.
+- 추천 데모 키: 직접 빌드할 때만 담당자에게 받은 키를 같은 `local.properties`에 설정. 받은 APK는 별도 키 주입 없이 설치·실행.
 - 기본 실행·차량 정보·TTS: Jev 설정 불필요.
 - 조작 허용: **P·유효 차속 0·플랫폼 UX 제한 없음**.
 - 주행·신호 대기·상태 미확인: 읽기 전용 지도·안내.
