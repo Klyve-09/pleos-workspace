@@ -1,11 +1,14 @@
 # 개발 환경 설정
 
+**개발·빌드·Pleos 에뮬레이터 실행은 macOS에서만 가능합니다.** 아래 명령은 macOS의 Bash 환경 기준입니다.
+
 저장소 전체를 체크아웃한 뒤 Android Studio에서 `gildongi-app/`을 엽니다. 명령은 저장소 루트에서 실행합니다. 기능·구조는 [앱 안내](../../gildongi-app/README.md)를 봅니다.
 
 ## SDK·JDK
 
 | 항목 | 설정 |
 |---|---|
+| 개발 장비 | Mac mini M1 · 메모리 16GB에서 빌드·테스트·실행 |
 | Android SDK | Platform 37.1 · Build Tools 36.0.0 |
 | 빌드 | Gradle 9.8.0 · AGP 9.4.1 · Kotlin 2.4.20 |
 | JDK | Launcher 17 · Daemon 25 · 바이트코드 타깃 17 |
@@ -17,7 +20,7 @@
 source scripts/env.sh
 ```
 
-SDK 경로는 `ANDROID_HOME` 또는 Git 제외 `gildongi-app/local.properties`의 `sdk.dir`로 지정합니다. 기본값은 macOS `~/Library/Android/sdk`, Linux `~/Android/Sdk`입니다. `env.sh`는 기존 설정을 유지하고 macOS의 JDK 17을 자동 탐색합니다.
+SDK 경로는 `ANDROID_HOME` 또는 Git 제외 `gildongi-app/local.properties`의 `sdk.dir`로 지정합니다. macOS 기본값은 `~/Library/Android/sdk`입니다. `env.sh`는 기존 설정을 유지하고 macOS의 JDK 17을 자동 탐색합니다.
 
 ## 실행
 

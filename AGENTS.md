@@ -3,6 +3,7 @@
 - 용도: 현대자동차그룹 차량용 앱 개발 공모전 심사 제출 저장소.
 - 앱: 이동 상황별 차량용 맞춤 추천. 1차 범위는 **여행 중·출근 중**.
 - 개발 기반: 기존 프로토타입·환경·기술 검토 활용, 기능별 단계 개발.
+- 개발·빌드·Pleos 에뮬레이터 실행: macOS에서만 가능. 실행 명령은 macOS Bash 기준.
 - 환경·에뮬레이터: [설정 안내](docs/setup/README.md).
 
 ## 이름
@@ -47,7 +48,7 @@
 
 - `OPEN_JOURNEY_CONTEXT`: 필수 `situationText`를 제목·추천 맥락에 함께 사용.
 - `situationText`: Gleo 전달 문장. STT 발화 원문 보장 없음.
-- 상황 접수 자체에 추천 생성·목적지 추출·경로 변경을 포함하지 않음([ADR 0007](docs/adr/README.md#adr-0007)).
+- 상황 접수 시 기존 목적지·경로 초기화. 접수 자체는 추천 생성·목적지 추출·새 길안내 시작을 포함하지 않음([ADR 0007](docs/adr/README.md#adr-0007)).
 - 예외: 같은 발화에서 안내를 요청하면 Gleo가 선택 `destinationName`을 전달. 접수 후 정차 중에만 안내 시작. 예: “길동이앱으로 서울역까지 출근중 안내해”([ADR 0009](docs/adr/README.md#adr-0009)).
 - 아이콘 새 실행: 최근 이동 확인·시작 TTS.
 - 최근 이동: 사용자별 한 건·24시간 미만. `CONTINUE_JOURNEY_CONTEXT`는 맥락 재활성화([ADR 0013](docs/adr/README.md#adr-0013)).
