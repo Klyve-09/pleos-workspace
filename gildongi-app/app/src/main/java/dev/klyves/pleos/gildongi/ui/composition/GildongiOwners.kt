@@ -12,7 +12,6 @@ internal val LocalGildongiRecommendations =
 internal val LocalGildongiVehicleRecommendations =
     staticCompositionLocalOf<GildongiVehicleRecommendationUi?> { null }
 val LocalGildongiNavigation = staticCompositionLocalOf<GildongiNavigationUi?> { null }
-val LocalNavigationPermission = staticCompositionLocalOf<() -> Unit> { {} }
 
 internal val LocalGildongiPlaceContent = staticCompositionLocalOf<GildongiPlaceContent?> { null }
 internal val LocalGildongiPhotoImages = staticCompositionLocalOf<GildongiPhotoImages?> { null }

@@ -17,17 +17,28 @@ import dev.klyves.pleos.designsystem.components.actions.PleosButton
 import dev.klyves.pleos.designsystem.theme.PleosTheme
 import dev.klyves.pleos.gildongi.R
 import dev.klyves.pleos.gildongi.output.policy.VehiclePresentation
-import dev.klyves.pleos.gildongi.output.presentation.label
 import dev.klyves.pleos.gildongi.output.status.GildongiServiceState
 import dev.klyves.pleos.gildongi.ui.components.HomeGlyph
 import dev.klyves.pleos.gildongi.ui.components.HomeGlyphType
 import dev.klyves.pleos.tts.PlaybackPhase
 import dev.klyves.pleos.vehicle.SignalStatus
-import dev.klyves.pleos.vehicle.VehicleGear
 import dev.klyves.pleos.vehicle.VehicleSignal
 
 @Composable
 internal fun VehicleStatusPanel(state: GildongiServiceState, modifier: Modifier) {
+    val sceneLabel = when (state.presentation) {
+        VehiclePresentation.PARKED -> R.string.vehicle_parked
+        VehiclePresentation.MOVING -> R.string.vehicle_moving
+        VehiclePresentation.SIGNAL_WAIT -> R.string.vehicle_signal_wait
+        VehiclePresentation.RESTRICTED -> R.string.vehicle_restricted
+        VehiclePresentation.UNKNOWN -> {
+            if (state.vehicle.speedMetersPerSecond.status == SignalStatus.PERMISSION_REQUIRED) {
+                R.string.vehicle_speed_permission_needed
+            } else {
+                R.string.vehicle_unknown
+            }
+        }
+    }
     FlowRow(
         modifier.testTag("vehicle-status"),
         horizontalArrangement = Arrangement.spacedBy(28.dp),
@@ -35,15 +46,7 @@ internal fun VehicleStatusPanel(state: GildongiServiceState, modifier: Modifier)
         itemVerticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
-            stringResource(
-                when (state.presentation) {
-                    VehiclePresentation.PARKED -> R.string.vehicle_parked
-                    VehiclePresentation.MOVING -> R.string.vehicle_moving
-                    VehiclePresentation.SIGNAL_WAIT -> R.string.vehicle_signal_wait
-                    VehiclePresentation.RESTRICTED -> R.string.vehicle_restricted
-                    VehiclePresentation.UNKNOWN -> R.string.vehicle_unknown
-                },
-            ),
+            stringResource(sceneLabel),
             style = MaterialTheme.typography.titleMedium,
             modifier = Modifier.testTag("vehicle-scene"),
         )
@@ -76,22 +79,7 @@ internal fun VehicleEnergyMetrics(state: GildongiServiceState) {
 }
 
 @Composable
-internal fun VehicleStatusActions(
-    state: GildongiServiceState,
-    onPermission: () -> Unit,
-    onStop: () -> Unit,
-) {
-    val vehicle = state.vehicle
-    // Speed permission is itself needed to confirm PARKED. Use the other platform signals
-    // for this recovery action, and hide it if either one is unavailable or restrictive.
-    val canRequestPermission = vehicle.gear.availableValue() == VehicleGear.PARK &&
-        vehicle.uxRestrictions.availableValue()?.let {
-            !it.requiresOptimization && it.activeRestrictions == 0
-        } == true &&
-        (
-            vehicle.speedMetersPerSecond.status == SignalStatus.PERMISSION_REQUIRED ||
-                vehicle.rangeMeters.status == SignalStatus.PERMISSION_REQUIRED
-            )
+internal fun VehicleStatusActions(state: GildongiServiceState, onStop: () -> Unit) {
     val speechStatus = if (state.presentation == VehiclePresentation.PARKED) {
         when (state.playback.phase) {
             PlaybackPhase.INITIALIZING, PlaybackPhase.SYNTHESIZING -> R.string.voice_preparing
@@ -103,7 +91,7 @@ internal fun VehicleStatusActions(
         null
     }
     val canStopSpeech = state.presentation == VehiclePresentation.PARKED && state.playback.isBusy
-    if (!canRequestPermission && !canStopSpeech && speechStatus == null) return
+    if (!canStopSpeech && speechStatus == null) return
 
     FlowRow(
         Modifier.fillMaxWidth(),
@@ -111,13 +99,6 @@ internal fun VehicleStatusActions(
         verticalArrangement = Arrangement.spacedBy(8.dp),
         itemVerticalAlignment = Alignment.CenterVertically,
     ) {
-        if (canRequestPermission) {
-            PleosButton(
-                text = stringResource(R.string.vehicle_permission),
-                onClick = onPermission,
-                modifier = Modifier.testTag("vehicle-permission"),
-            )
-        }
         if (canStopSpeech) {
             PleosButton(
                 text = stringResource(R.string.voice_stop),

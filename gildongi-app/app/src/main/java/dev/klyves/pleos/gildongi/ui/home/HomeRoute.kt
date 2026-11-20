@@ -15,7 +15,6 @@ fun HomeRoute(
     onEndJourney: () -> Unit = {},
     viewModel: HomeViewModel = viewModel(),
     services: GildongiServiceState = GildongiServiceState(),
-    onVehiclePermission: () -> Unit = {},
     onReadVehicle: () -> Unit = {},
     onStopSpeech: () -> Unit = {},
 ) {
@@ -25,7 +24,6 @@ fun HomeRoute(
         onRepeatEntryGuidance = onRepeatEntryGuidance,
         onEndJourney = onEndJourney,
         onAboutClick = onAboutClick,
-        onVehiclePermission = onVehiclePermission,
         onReadVehicle = onReadVehicle,
         onStopSpeech = onStopSpeech,
         onNextRecommendation = viewModel::nextRecommendation,

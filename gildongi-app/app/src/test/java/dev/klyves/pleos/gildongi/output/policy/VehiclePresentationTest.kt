@@ -10,7 +10,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-// 범위: 직접 만든 VehicleSnapshot으로 화면 제한 분류 함수만 확인한다. 실제 차량 콜백과 카드·지도 UI의 표시/숨김은 확인하지 않는다.
+// 범위: 직접 만든 VehicleSnapshot으로 화면 제한과 권한창 표시 조건을 확인한다.
 class VehiclePresentationTest {
     private val now = 10_000L
     private val parked = VehicleSnapshot(
@@ -129,6 +129,55 @@ class VehiclePresentationTest {
             assertEquals(
                 VehiclePresentation.UNKNOWN,
                 vehiclePresentation(parked.copy(speedMetersPerSecond = signal), now),
+            )
+        }
+    }
+
+    @Test
+    fun missingSpeedPermissionAllowsThePromptInUnrestrictedPark() {
+        val missingSpeed = parked.copy(
+            speedMetersPerSecond = VehicleSignal(status = SignalStatus.PERMISSION_REQUIRED),
+        )
+        assertTrue(startupPermissionPromptAllowed(missingSpeed, now))
+        assertEquals(VehiclePresentation.UNKNOWN, vehiclePresentation(missingSpeed, now))
+        for (gear in VehicleGear.entries.filter { it != VehicleGear.PARK }) {
+            assertFalse(
+                startupPermissionPromptAllowed(
+                    missingSpeed.copy(gear = VehicleSignal.received(gear, now)),
+                    now,
+                ),
+            )
+        }
+        assertFalse(startupPermissionPromptAllowed(missingSpeed.copy(gear = VehicleSignal()), now))
+        assertFalse(
+            startupPermissionPromptAllowed(
+                missingSpeed.copy(uxRestrictions = VehicleSignal()),
+                now,
+            ),
+        )
+        for (restrictions in listOf(
+            VehicleUxRestrictions(true, 0),
+            VehicleUxRestrictions(false, 80),
+        )) {
+            assertFalse(
+                startupPermissionPromptAllowed(
+                    missingSpeed.copy(uxRestrictions = VehicleSignal.received(restrictions, now)),
+                    now,
+                ),
+            )
+        }
+    }
+
+    @Test
+    fun availableSpeedMustBeFreshAndZeroToShowThePermissionPrompt() {
+        assertTrue(startupPermissionPromptAllowed(parked, now))
+        assertFalse(startupPermissionPromptAllowed(parked, now + 3_001))
+        for (speed in listOf(0.1f, -2f)) {
+            assertFalse(
+                startupPermissionPromptAllowed(
+                    parked.copy(speedMetersPerSecond = VehicleSignal.received(speed, now)),
+                    now,
+                ),
             )
         }
     }

@@ -5,9 +5,9 @@
     <string name="vehicle_signal_wait">신호 대기</string>
     <string name="vehicle_restricted">차량 화면 사용 제한</string>
     <string name="vehicle_unknown">차량 확인 중</string>
+    <string name="vehicle_speed_permission_needed">차속 권한 필요</string>
     <string name="vehicle_kilometers">%1$.0f km</string>
     <string name="vehicle_percent">%1$d%%</string>
-    <string name="vehicle_permission">차량 정보 접근 허용</string>
     <string name="vehicle_cards_restricted">추천 · 정차 시</string>
     <string name="vehicle_read">차량 정보 읽기</string>
     <string name="voice_stop">음성 중지</string>

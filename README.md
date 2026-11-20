@@ -64,7 +64,7 @@ adb -s emulator-5554 shell am start --user current -n dev.klyves.pleos.gildongi/
 | JDK | Launcher 17 · Daemon 25 · Java/Kotlin 타깃 17 |
 | Android SDK | minSdk 28 · compileSdk 37.1 · targetSdk 35 · Build Tools 36.0.0 |
 | UI | Compose · Pleos 디자인 시스템 · A2UI alpha02 / v0.9.1 |
-| 권한 | 차량 정보 접근·위치 사용 허용 |
+| 권한 | 첫 실행 중 정차 시 시스템 권한창에서 차량 정보·지도 위치 허용 |
 | 지도·경로 | 네트워크·Kakao 네이티브 앱 키·패키지/서명 키 해시 등록 |
 | 장소 추천 | 기간 제한 데모 설정이 debug·공모전 release APK에 포함. 직접 빌드할 때는 별도 전달받은 키 설정 |
 

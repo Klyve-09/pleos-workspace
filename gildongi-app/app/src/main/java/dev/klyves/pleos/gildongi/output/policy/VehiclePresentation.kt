@@ -4,6 +4,7 @@ import dev.klyves.pleos.vehicle.SignalStatus
 import dev.klyves.pleos.vehicle.VEHICLE_SPEED_MAX_AGE_MILLIS
 import dev.klyves.pleos.vehicle.VehicleGear
 import dev.klyves.pleos.vehicle.VehicleSnapshot
+import dev.klyves.pleos.vehicle.VehicleUxRestrictions
 
 enum class VehiclePresentation { UNKNOWN, PARKED, SIGNAL_WAIT, MOVING, RESTRICTED }
 
@@ -24,15 +25,26 @@ fun vehiclePresentation(vehicle: VehicleSnapshot, nowMillis: Long): VehiclePrese
     if (metersPerSecond != 0f) return VehiclePresentation.MOVING
     if (gear.value == VehicleGear.DRIVE) return VehiclePresentation.SIGNAL_WAIT
     val restrictions = ux.value ?: return VehiclePresentation.UNKNOWN
-    return if (gear.value == VehicleGear.PARK &&
-        !restrictions.requiresOptimization &&
-        restrictions.activeRestrictions == 0
-    ) {
+    return if (gear.value == VehicleGear.PARK && restrictions.isUnrestricted) {
         VehiclePresentation.PARKED
     } else {
         VehiclePresentation.RESTRICTED
     }
 }
+
+internal fun startupPermissionPromptAllowed(vehicle: VehicleSnapshot, nowMillis: Long): Boolean {
+    if (vehicle.speedMetersPerSecond.status != SignalStatus.PERMISSION_REQUIRED) {
+        return vehiclePresentation(vehicle, nowMillis) == VehiclePresentation.PARKED
+    }
+    // Before AAOS can supply speed, the permission dialog uses gear and platform UX restrictions.
+    return vehicle.gear.status == SignalStatus.AVAILABLE &&
+        vehicle.gear.value == VehicleGear.PARK &&
+        vehicle.uxRestrictions.status == SignalStatus.AVAILABLE &&
+        vehicle.uxRestrictions.value?.isUnrestricted == true
+}
+
+private val VehicleUxRestrictions.isUnrestricted: Boolean
+    get() = !requiresOptimization && activeRestrictions == 0
 
 /** Voice-only advice can continue in Drive; this never enables a screen or navigation action. */
 internal fun vehicleAdviceAllowed(vehicle: VehicleSnapshot, nowMillis: Long): Boolean =

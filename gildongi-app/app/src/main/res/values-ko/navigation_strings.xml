@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="navigation_waiting">지도 준비 중</string>
-    <string name="navigation_permission">위치 사용 허용</string>
     <string name="navigation_permission_needed">위치 권한 필요</string>
     <string name="navigation_location_stale">위치 갱신 중</string>
     <string name="navigation_location_waiting">위치 수신 대기</string>

@@ -51,7 +51,6 @@ import dev.klyves.pleos.gildongi.output.presentation.label
 import dev.klyves.pleos.gildongi.ui.components.HomeGlyph
 import dev.klyves.pleos.gildongi.ui.components.HomeGlyphType
 import dev.klyves.pleos.gildongi.ui.composition.LocalGildongiNavigation
-import dev.klyves.pleos.gildongi.ui.composition.LocalNavigationPermission
 import dev.klyves.pleos.kakaonavi.NavigationDestination
 import dev.klyves.pleos.kakaonavi.NavigationState
 import dev.klyves.pleos.location.LocationState
@@ -79,7 +78,6 @@ internal fun ColumnScope.JourneyNavigationPanel(
     }
     val state by owner.state.collectAsStateWithLifecycle()
     val navigation = state.navigation
-    val requestPermission = LocalNavigationPermission.current
     val generation = state.journeyGeneration
     var dialog by remember(generation, navigation.mapGeneration, interactionAllowed) {
         mutableStateOf<NavigationDialog?>(null)
@@ -206,13 +204,8 @@ internal fun ColumnScope.JourneyNavigationPanel(
                     }
                 }
             }
-            if (interactionAllowed) {
+            if (interactionAllowed && !needsPermission) {
                 when {
-                    needsPermission -> NavigationActionButton(
-                        R.string.navigation_permission,
-                        requestPermission,
-                        Modifier.testTag("navigation-permission"),
-                    )
                     routing -> NavigationActionButton(
                         R.string.navigation_cancel_route,
                         owner::stopGuidance,
@@ -239,7 +232,7 @@ internal fun ColumnScope.JourneyNavigationPanel(
             }
         }
     }
-    if (!interactionAllowed) return
+    if (!interactionAllowed || needsPermission) return
     when (dialog) {
         NavigationDialog.DESTINATION -> DestinationDialog(
             onDismiss = { dialog = null },

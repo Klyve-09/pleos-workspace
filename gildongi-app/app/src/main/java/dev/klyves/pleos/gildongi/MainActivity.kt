@@ -1,8 +1,10 @@
 package dev.klyves.pleos.gildongi
 
-import android.animation.ValueAnimator
+import android.Manifest
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.os.Bundle
+import android.os.SystemClock
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -11,9 +13,6 @@ import androidx.activity.viewModels
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.DEFAULT_ARGS_KEY
 import androidx.lifecycle.Lifecycle
@@ -37,8 +36,6 @@ import dev.klyves.pleos.gildongi.app.recommendation.GildongiRecommendations
 import dev.klyves.pleos.gildongi.app.recommendation.GildongiVehicleRecommendations
 import dev.klyves.pleos.gildongi.app.runtime.GildongiNavigation
 import dev.klyves.pleos.gildongi.app.runtime.GildongiServices
-import dev.klyves.pleos.gildongi.app.startup.AppSplashScreen
-import dev.klyves.pleos.gildongi.app.startup.StartupViewModel
 import dev.klyves.pleos.gildongi.context.journey.JourneyEntryPhase
 import dev.klyves.pleos.gildongi.context.journey.JourneyEntryState
 import dev.klyves.pleos.gildongi.context.model.TripTime
@@ -49,6 +46,7 @@ import dev.klyves.pleos.gildongi.input.command.NavigationStart
 import dev.klyves.pleos.gildongi.input.command.RecommendationStart
 import dev.klyves.pleos.gildongi.input.gleo.JourneyGleoAction
 import dev.klyves.pleos.gildongi.output.policy.VehiclePresentation
+import dev.klyves.pleos.gildongi.output.policy.startupPermissionPromptAllowed
 import dev.klyves.pleos.gildongi.output.presentation.speech
 import dev.klyves.pleos.gildongi.output.recommendation.RecommendationMemory
 import dev.klyves.pleos.gildongi.output.speech.GildongiRecommendationSpeechController
@@ -60,7 +58,6 @@ import dev.klyves.pleos.gildongi.ui.composition.LocalGildongiPhotoImages
 import dev.klyves.pleos.gildongi.ui.composition.LocalGildongiPlaceContent
 import dev.klyves.pleos.gildongi.ui.composition.LocalGildongiRecommendations
 import dev.klyves.pleos.gildongi.ui.composition.LocalGildongiVehicleRecommendations
-import dev.klyves.pleos.gildongi.ui.composition.LocalNavigationPermission
 import dev.klyves.pleos.gildongi.ui.contract.GildongiRecommendationUi
 import dev.klyves.pleos.gildongi.ui.theme.GildongiTheme
 import dev.klyves.pleos.kakaonavi.NavigationState
@@ -81,6 +78,8 @@ import timber.log.Timber
 private const val GLEO_NAVIGATION_REPLY_MILLIS = 5_500L
 private const val NAVIGATION_READY_MILLIS = 15_000L
 private const val DESTINATION_SEARCH_MILLIS = 3_000L
+private val vehicleRuntimePermissions =
+    listOf(VehicleMonitor.SPEED_PERMISSION, VehicleMonitor.ENERGY_PERMISSION)
 
 class MainActivity : ComponentActivity() {
     private lateinit var trip: GildongiTripContext
@@ -163,15 +162,15 @@ class MainActivity : ComponentActivity() {
 
     // Main thread only: Gleo guidance requests still looking up or starting a route.
     private var gleoNavigationRequests = 0
-    private val locationPermissions =
-        registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
-            navigation.permissionsChanged()
+    private val startupPermissions =
+        registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { grants ->
+            if (vehicleRuntimePermissions.any { grants[it] == true }) services.permissionsChanged()
+            if (grants[Manifest.permission.ACCESS_FINE_LOCATION] == true ||
+                grants[PleosLocationClient.PERMISSION] == true
+            ) {
+                navigation.permissionsChanged()
+            }
         }
-    private val vehiclePermissions =
-        registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
-            services.permissionsChanged()
-        }
-    private val startupViewModel: StartupViewModel by viewModels()
     private val journeyContext: JourneyContextViewModel by viewModels(
         factoryProducer = {
             object : ViewModelProvider.Factory {
@@ -221,143 +220,147 @@ class MainActivity : ComponentActivity() {
                 services.checkRecommendationSpeech()
             }
         }
-        // ViewModel survives rotation, while a restored task in a new process gets a new splash.
-        val freshLaunch = startupViewModel.beginLaunch()
-        val animateLaunch = freshLaunch && ValueAnimator.areAnimatorsEnabled()
         enableEdgeToEdge()
-        // The starting window is background-only. Reveal the full Compose lockup immediately;
-        // it also renders on embedded launchers that omit the system splash callback.
         splashScreen.setOnExitAnimationListener { splash -> splash.remove() }
         setContent {
             GildongiTheme {
                 val journey by journeyContext.state.collectAsStateWithLifecycle()
                 val entryRevision = journey.revision
                 val observedServices by serviceState.collectAsStateWithLifecycle()
-                var appSplashFinished by remember {
-                    mutableStateOf(!animateLaunch)
+                LaunchedEffect(Unit) {
+                    lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+                        requestInitialPermissions()
+                    }
                 }
-                LaunchedEffect(appSplashFinished) {
-                    if (appSplashFinished) {
-                        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
-                            journeyContext.state.collect {
-                                journeyContext.claimStartupPrompt()?.let { prompt ->
-                                    services.speakEntryGuidance(entryGuidance(prompt))
-                                }
+                LaunchedEffect(Unit) {
+                    lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+                        journeyContext.state.collect {
+                            journeyContext.claimStartupPrompt()?.let { prompt ->
+                                services.speakEntryGuidance(entryGuidance(prompt))
                             }
                         }
                     }
                 }
-                LaunchedEffect(appSplashFinished) {
-                    if (appSplashFinished) {
-                        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
-                            try {
+                LaunchedEffect(Unit) {
+                    lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+                        try {
+                            while (true) {
+                                recommendations.updateAutomatic(
+                                    trip.state.value.snapshot,
+                                    allowed = isParked() &&
+                                        gleoNavigationRequests == 0 &&
+                                        navigation.state.value.navigation.phase !=
+                                        NavigationState.Phase.STARTING,
+                                )
+                                delay(500L)
+                            }
+                        } finally {
+                            recommendations.pauseAutomatic()
+                        }
+                    }
+                }
+                LaunchedEffect(Unit) {
+                    lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+                        combine(
+                            vehicleRecommendations.state,
+                            navigation.state,
+                            services.state,
+                            flow {
                                 while (true) {
-                                    recommendations.updateAutomatic(
-                                        trip.state.value.snapshot,
-                                        allowed = isParked() &&
-                                            gleoNavigationRequests == 0 &&
-                                            navigation.state.value.navigation.phase !=
-                                            NavigationState.Phase.STARTING,
-                                    )
+                                    emit(Unit)
                                     delay(500L)
                                 }
-                            } finally {
-                                recommendations.pauseAutomatic()
-                            }
+                            },
+                        ) { _, _, service, _ ->
+                            vehicleRecommendations.automaticAdvice to service.playback.isBusy
                         }
-                    }
-                }
-                LaunchedEffect(appSplashFinished) {
-                    if (appSplashFinished) {
-                        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
-                            combine(
-                                vehicleRecommendations.state,
-                                navigation.state,
-                                services.state,
-                                flow {
-                                    while (true) {
-                                        emit(Unit)
-                                        delay(500L)
-                                    }
-                                },
-                            ) { _, _, service, _ ->
-                                vehicleRecommendations.automaticAdvice to service.playback.isBusy
-                            }
-                                .collect { (output, busy) ->
-                                    vehicleSpeech.update(
-                                        output,
-                                        // A voice guidance request is about to replace route advice.
-                                        canSpeak =
-                                        !busy &&
-                                            !recommendationSpeech.hasPendingReply &&
-                                            gleoNavigationRequests == 0 &&
-                                            recommendationSpeech.canAnnounceVehicleAdvice(),
-                                    ) {
-                                        lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) &&
-                                            vehicleRecommendations.canAnnounce(output) &&
-                                            recommendationSpeech.canAnnounceVehicleAdvice()
-                                    }
-                                }
-                        }
-                    }
-                }
-                if (!appSplashFinished) {
-                    AppSplashScreen(
-                        animate = animateLaunch,
-                        onFinished = { appSplashFinished = true },
-                    )
-                } else {
-                    CompositionLocalProvider(
-                        LocalGildongiNavigation provides navigation,
-                        LocalGildongiRecommendations provides
-                            recommendations,
-                        LocalGildongiVehicleRecommendations provides
-                            vehicleRecommendations,
-                        LocalGildongiPlaceContent provides placeContent,
-                        LocalGildongiPhotoImages provides GildongiCoilPhotoImages,
-                        LocalNavigationPermission provides {
-                            locationPermissions.launch(
-                                arrayOf(
-                                    android.Manifest.permission.ACCESS_FINE_LOCATION,
-                                    android.Manifest.permission.ACCESS_COARSE_LOCATION,
-                                    PleosLocationClient.PERMISSION,
-                                ),
-                            )
-                        },
-                    ) {
-                        GildongiApp(
-                            entry = journey,
-                            onRepeatEntryGuidance = {
-                                if (isParked() &&
-                                    journeyContext.state.value.active == null
+                            .collect { (output, busy) ->
+                                vehicleSpeech.update(
+                                    output,
+                                    // A voice guidance request is about to replace route advice.
+                                    canSpeak =
+                                    !busy &&
+                                        !recommendationSpeech.hasPendingReply &&
+                                        gleoNavigationRequests == 0 &&
+                                        recommendationSpeech.canAnnounceVehicleAdvice(),
                                 ) {
-                                    services.speakEntryGuidance(
-                                        entryGuidance(journeyContext.state.value),
-                                    )
+                                    lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) &&
+                                        vehicleRecommendations.canAnnounce(output) &&
+                                        recommendationSpeech.canAnnounceVehicleAdvice()
                                 }
-                            },
-                            onEndJourney = {
-                                if (isParked() && journeyContext.endJourney(entryRevision)) {
-                                    stopSpeech()
-                                    onJourneyChanged()
-                                }
-                            },
-                            services = observedServices,
-                            onVehiclePermission = {
-                                vehiclePermissions.launch(
-                                    arrayOf(
-                                        VehicleMonitor.SPEED_PERMISSION,
-                                        VehicleMonitor.ENERGY_PERMISSION,
-                                    ),
-                                )
-                            },
-                            onReadVehicle = services::readVehicleStatus,
-                            onStopSpeech = { if (isParked()) stopSpeech() },
-                        )
+                            }
                     }
+                }
+                CompositionLocalProvider(
+                    LocalGildongiNavigation provides navigation,
+                    LocalGildongiRecommendations provides
+                        recommendations,
+                    LocalGildongiVehicleRecommendations provides
+                        vehicleRecommendations,
+                    LocalGildongiPlaceContent provides placeContent,
+                    LocalGildongiPhotoImages provides GildongiCoilPhotoImages,
+                ) {
+                    GildongiApp(
+                        entry = journey,
+                        onRepeatEntryGuidance = {
+                            if (isParked() &&
+                                journeyContext.state.value.active == null
+                            ) {
+                                services.speakEntryGuidance(
+                                    entryGuidance(journeyContext.state.value),
+                                )
+                            }
+                        },
+                        onEndJourney = {
+                            if (isParked() && journeyContext.endJourney(entryRevision)) {
+                                stopSpeech()
+                                onJourneyChanged()
+                            }
+                        },
+                        services = observedServices,
+                        onReadVehicle = services::readVehicleStatus,
+                        onStopSpeech = { if (isParked()) stopSpeech() },
+                    )
                 }
             }
         }
+    }
+
+    private suspend fun requestInitialPermissions() {
+        // Keep the preference file so upgrades remember prior vehicle permission requests.
+        val history = getSharedPreferences("vehicle_permission_requests", MODE_PRIVATE)
+        fun isGranted(permission: String): Boolean =
+            checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED
+        fun needsInitialRequest(permission: String): Boolean =
+            !history.getBoolean(permission, false) &&
+                !isGranted(permission) &&
+                !shouldShowRequestPermissionRationale(permission)
+        fun missingPermissions(): List<String> = buildList {
+            addAll(vehicleRuntimePermissions.filter(::needsInitialRequest))
+            val fineLocation = Manifest.permission.ACCESS_FINE_LOCATION
+            val requestLocation = needsInitialRequest(fineLocation)
+            if (requestLocation) {
+                // Android requires precise and approximate location in the same request.
+                add(fineLocation)
+                add(Manifest.permission.ACCESS_COARSE_LOCATION)
+            }
+            if ((requestLocation || isGranted(fineLocation)) &&
+                needsInitialRequest(PleosLocationClient.PERMISSION)
+            ) {
+                add(PleosLocationClient.PERMISSION)
+            }
+        }
+        if (missingPermissions().isEmpty()) return
+
+        services.state.first {
+            startupPermissionPromptAllowed(it.vehicle, SystemClock.elapsedRealtime())
+        }
+        val missing = missingPermissions()
+        if (missing.isEmpty()) return
+        startupPermissions.launch(missing.toTypedArray())
+        history.edit().apply {
+            missing.forEach { putBoolean(it, true) }
+        }.apply()
     }
 
     override fun onNewIntent(intent: Intent) {

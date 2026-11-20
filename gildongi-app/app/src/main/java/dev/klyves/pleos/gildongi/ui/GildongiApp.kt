@@ -15,7 +15,6 @@ fun GildongiApp(
     onRepeatEntryGuidance: () -> Unit = {},
     onEndJourney: () -> Unit = {},
     services: GildongiServiceState = GildongiServiceState(),
-    onVehiclePermission: () -> Unit = {},
     onReadVehicle: () -> Unit = {},
     onStopSpeech: () -> Unit = {},
 ) {
@@ -25,7 +24,6 @@ fun GildongiApp(
             onRepeatEntryGuidance = onRepeatEntryGuidance,
             onEndJourney = onEndJourney,
             services = services,
-            onVehiclePermission = onVehiclePermission,
             onReadVehicle = onReadVehicle,
             onStopSpeech = onStopSpeech,
         )

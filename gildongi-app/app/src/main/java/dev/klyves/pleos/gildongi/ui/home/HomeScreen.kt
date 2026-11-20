@@ -57,7 +57,6 @@ fun HomeScreen(
     modifier: Modifier = Modifier,
     onRepeatEntryGuidance: () -> Unit = {},
     onEndJourney: () -> Unit = {},
-    onVehiclePermission: () -> Unit = {},
     onReadVehicle: () -> Unit = {},
     onStopSpeech: () -> Unit = {},
 ) = HomeReadingTheme {
@@ -101,7 +100,7 @@ fun HomeScreen(
                 if (!inlineStatus) {
                     VehicleStatusPanel(state.services, Modifier.fillMaxWidth())
                 }
-                VehicleStatusActions(state.services, onVehiclePermission, onStopSpeech)
+                VehicleStatusActions(state.services, onStopSpeech)
             }
             if (!parked) {
                 Text(

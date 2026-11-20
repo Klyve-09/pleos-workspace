@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="navigation_waiting">Preparing map</string>
-    <string name="navigation_permission">Allow location</string>
     <string name="navigation_permission_needed">Location access required</string>
     <string name="navigation_location_stale">Updating location</string>
     <string name="navigation_location_waiting">Waiting for location</string>

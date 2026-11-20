@@ -62,22 +62,24 @@ internal class GildongiNavigation(
     fun start() {
         if (active) return
         active = true
-        location.startUpdates()
-        location.getLastKnownLocation()
-        if (hasPlatformPermission()) {
-            navigator.start()
-        } else {
-            onNavigation(navigator.state, false)
-        }
+        startLocationAndMap()
     }
 
     fun permissionsChanged() {
         if (!active) return
         location.release()
+        navigator.stop()
+        startLocationAndMap()
+    }
+
+    private fun startLocationAndMap() {
+        if (!hasPlatformPermission()) {
+            onNavigation(navigator.state, false)
+            return
+        }
         location.startUpdates()
         location.getLastKnownLocation()
-        navigator.stop()
-        if (hasPlatformPermission()) navigator.start()
+        navigator.start()
     }
 
     fun setInteractionAllowed(allowed: Boolean) {

@@ -28,7 +28,6 @@ fun MainNavigation(
     onRepeatEntryGuidance: () -> Unit = {},
     onEndJourney: () -> Unit = {},
     services: GildongiServiceState = GildongiServiceState(),
-    onVehiclePermission: () -> Unit = {},
     onReadVehicle: () -> Unit = {},
     onStopSpeech: () -> Unit = {},
 ) {
@@ -84,7 +83,6 @@ fun MainNavigation(
                     onRepeatEntryGuidance = onRepeatEntryGuidance,
                     onEndJourney = onEndJourney,
                     services = services,
-                    onVehiclePermission = onVehiclePermission,
                     onReadVehicle = onReadVehicle,
                     onStopSpeech = onStopSpeech,
                 )

@@ -5,9 +5,9 @@
     <string name="vehicle_signal_wait">Waiting in drive</string>
     <string name="vehicle_restricted">Vehicle screen restricted</string>
     <string name="vehicle_unknown">Checking vehicle</string>
+    <string name="vehicle_speed_permission_needed">Speed access required</string>
     <string name="vehicle_kilometers">%1$.0f km</string>
     <string name="vehicle_percent">%1$d%%</string>
-    <string name="vehicle_permission">Allow vehicle information</string>
     <string name="vehicle_cards_restricted">Recommendations · Parked only</string>
     <string name="vehicle_read">Read vehicle information</string>
     <string name="voice_stop">Stop speech</string>
