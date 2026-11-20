@@ -11,26 +11,26 @@
 
 ```text
 gildongi-app/       # 길동이앱 Android 프로젝트
-└── app/            # 앱 소스·리소스·테스트
-    └── src/main/java/dev/klyves/pleos/gildongi/
-        ├── input/    # Gleo 입력·명령·Callback
-        ├── ui/       # 화면·상태·사용자 조작
-        ├── context/  # 여정 상태·이벤트 감지
-        ├── agent/    # 추천 계약·정책·실행
-        ├── a2ui/     # 앱 전용 카드 렌더링
-        ├── output/   # 카드·지도·음성 출력 제어
-        ├── data/     # 장소·모델·사진·저장 연동
-        └── app/      # 의존성 조립·요청 연결·SDK 수명
+├── app/            # 앱 소스·리소스·테스트
+│   └── src/main/java/dev/klyves/pleos/gildongi/
+│       ├── input/    # Gleo 입력·명령·Callback
+│       ├── ui/       # 화면·상태·사용자 조작
+│       ├── context/  # 여정 상태·이벤트 감지
+│       ├── agent/    # 추천 계약·정책·실행
+│       ├── a2ui/     # 앱 전용 카드 렌더링
+│       ├── output/   # 카드·지도·음성 출력 제어
+│       ├── data/     # 장소·모델·사진·저장 연동
+│       └── app/      # 의존성 조립·요청 연결·SDK 수명
+└── pleos/          # 디자인·A2UI·차량·음성·위치·지도 공통 모듈
 apk/                # 배포·데모 자료
 └── demo-drive-replayer/ # GPS·차량 입력·주행 재생기
-pleos/              # 디자인·A2UI·차량·음성·위치·지도 공통 모듈
 docs/               # 환경·개발·검증·설계·제출 문서
 scripts/            # 환경 설정·에뮬레이터 실행
 ```
 
 ## 실행 방법
 
-1. 저장소 전체 체크아웃. `pleos/` 공통 모듈 필수.
+1. 저장소 전체 체크아웃.
 2. Android Studio에서 `gildongi-app/` 열기.
 3. 루트에서 에뮬레이터 실행. 해당 터미널 유지.
 

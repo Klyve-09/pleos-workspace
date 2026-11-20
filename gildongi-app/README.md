@@ -6,7 +6,7 @@
 
 ## 빌드·실행
 
-저장소 전체를 체크아웃한 뒤 Android Studio에서 이 폴더를 엽니다. 공통 모듈 `../pleos/`가 필요하며 앱이 사용하는 브랜드 벡터는 `app/src/main/res/drawable/`에 포함합니다. SDK·JDK·에뮬레이터 설정은 [개발 환경 안내](../docs/setup/README.md)를 봅니다.
+저장소 전체를 체크아웃한 뒤 Android Studio에서 이 폴더를 엽니다. `app/`과 공통 모듈 `pleos/`가 함께 동기화됩니다. 앱이 사용하는 브랜드 벡터는 `app/src/main/res/drawable/`에 포함합니다. SDK·JDK·에뮬레이터 설정은 [개발 환경 안내](../docs/setup/README.md)를 봅니다.
 
 저장소 루트에서 실행합니다.
 
@@ -125,7 +125,7 @@ Gleo는 `GildongiJourneyInput`, UI는 `ui/contract`의 화면 상태·명령·�
 
 앱이 사용하는 공통 모듈은 `designsystem`, `a2ui`, `gleo`, `vehicle`, `tts`, `location`, `kakaonavi`입니다. STT 검토 코드는 STT 샘플 내부에서만 관리합니다. 앱은 `sample/`에 직접 의존하지 않습니다. 소유 범위는 [ADR 0006](../docs/adr/README.md#adr-0006), A2UI 계약은 [ADR 0010](../docs/adr/README.md#adr-0010)을 따릅니다.
 
-공통 모듈 산출물은 이 프로젝트의 `build/pleos/` 아래에 생성합니다. 디자인 토큰·컴포넌트·폰트는 [디자인 시스템](../pleos/designsystem/README.md), A2UI alpha02·v0.9.1 렌더링은 [A2UI 모듈](../pleos/a2ui/README.md)에서 관리합니다.
+공통 모듈 산출물은 이 프로젝트의 `build/pleos/` 아래에 생성합니다. 디자인 토큰·컴포넌트·폰트는 [디자인 시스템](pleos/designsystem/README.md), A2UI alpha02·v0.9.1 렌더링은 [A2UI 모듈](pleos/a2ui/README.md)에서 관리합니다.
 
 ## 검증·진단
 

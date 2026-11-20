@@ -13,7 +13,7 @@
 기준 패키지: `dev.klyves.pleos.designsystem.components`
 
 ```text
-pleos/designsystem/src/main/java/dev/klyves/pleos/designsystem/components/  # 저장소 루트 기준
+gildongi-app/pleos/designsystem/src/main/java/dev/klyves/pleos/designsystem/components/  # 저장소 루트 기준
 ├── actions/
 │   ├── PleosButton.kt          # Basic button + PleosButtonStyle
 │   ├── PleosIconButton.kt      # 아이콘 전용 동작과 선택 상태

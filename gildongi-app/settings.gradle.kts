@@ -26,16 +26,13 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "gildongi-app"
+
 include(":app")
+
 include(":pleos:designsystem")
 include(":pleos:gleo")
 include(":pleos:a2ui")
-project(":pleos").projectDir = file("../pleos")
-project(":pleos:designsystem").projectDir = file("../pleos/designsystem")
-project(":pleos:gleo").projectDir = file("../pleos/gleo")
-project(":pleos:a2ui").projectDir = file("../pleos/a2ui")
-
-for (name in listOf("vehicle", "tts", "location", "kakaonavi")) {
-    include(":pleos:$name")
-    project(":pleos:$name").projectDir = file("../pleos/$name")
-}
+include(":pleos:vehicle")
+include(":pleos:tts")
+include(":pleos:location")
+include(":pleos:kakaonavi")

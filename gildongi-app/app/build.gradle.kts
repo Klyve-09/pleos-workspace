@@ -343,7 +343,7 @@ tasks.register<Sync>("prepareSubmissionDebug") {
     into(layout.buildDirectory.dir("outputs/submission/debug"))
     from(layout.buildDirectory.file("outputs/apk/debug/app-debug.apk"))
     from(layout.buildDirectory.file("spdx/debug.spdx.json"))
-    from(rootProject.file("../pleos/designsystem/src/main/assets/licenses")) {
+    from(rootProject.file("pleos/designsystem/src/main/assets/licenses")) {
         into("licenses")
     }
     from(generatedDebugNotices) {

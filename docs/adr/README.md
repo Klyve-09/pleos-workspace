@@ -30,7 +30,7 @@
 <a id="adr-0006"></a>
 ## 0006 · Pleos 공통 모듈
 
-`pleos/`의 `designsystem`·`a2ui`·`gleo`·`vehicle`·`tts`·`location`·`kakaonavi`는 독립 라이브러리입니다. 앱·샘플→공통 모듈 방향으로만 의존합니다. 공통 namespace는 `dev.klyves.pleos.*`이며 디자인 시스템은 Vehicle·A2UI에 의존하지 않습니다.
+`gildongi-app/pleos/`의 `designsystem`·`a2ui`·`gleo`·`vehicle`·`tts`·`location`·`kakaonavi`는 독립 라이브러리입니다. Android Studio의 `Project` 보기에서 앱과 공통 모듈을 한 트리로 탐색할 수 있도록 두 폴더를 같은 Gradle 루트에 둡니다. 앱·샘플→공통 모듈 방향으로만 의존합니다. 공통 namespace는 `dev.klyves.pleos.*`이며 디자인 시스템은 Vehicle·A2UI에 의존하지 않습니다.
 
 여정·이벤트·추천 정책은 앱 소유입니다. 저장소 전체를 체크아웃하고 빌드 산출물은 소비 프로젝트별로 분리합니다. 공통 디자인 변경은 앱·카탈로그에서 검증합니다.
 
@@ -59,7 +59,7 @@ TTS는 Pleos 3.3.1·ON_DEVICE·ko-KR입니다. 화면 이탈 시 음성·차량 
 <a id="adr-0009"></a>
 ## 0009 · 위치·내장형 지도 수명
 
-`pleos/location`은 FusedLocation 1.1.3, `pleos/kakaonavi`는 Kakao 1.12.8-hotfix05의 수명을 소유합니다. 위치 스트림은 하나이며 호스트는 기본/with UI SDK 중 하나만 runtime으로 제공합니다.
+`:pleos:location`은 FusedLocation 1.1.3, `:pleos:kakaonavi`는 Kakao 1.12.8-hotfix05의 수명을 소유합니다. 위치 스트림은 하나이며 호스트는 기본/with UI SDK 중 하나만 runtime으로 제공합니다.
 
 목적지는 정차 중 화면 확인 또는 명시적 Gleo 안내 요청으로 설정합니다. 음성은 같은 revision·유효 위치·지도 준비에서 현재 위치 기준 키워드 검색의 첫 유효 결과와 접근 좌표를 사용하며 별도 재확인 대화는 없습니다. 검색 후에도 조건을 재검사합니다.
 

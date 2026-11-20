@@ -18,7 +18,7 @@
 
 ## 구조·의존성
 
-- 앱 고유 기능: `gildongi-app/`. 재사용 코드: `pleos/`의 독립 라이브러리.
+- 앱 고유 기능: `gildongi-app/app/`. 재사용 코드: `gildongi-app/pleos/`의 독립 라이브러리.
 - 샘플의 기술·디자인·기능은 선별 활용. 앱 → 샘플·실험 코드 직접 의존 금지.
 - 의존 방향: 앱·샘플 → 공통 모듈([ADR 0006](docs/adr/README.md#adr-0006)).
 - 공통 모듈: `designsystem` · `a2ui` · `gleo` · `vehicle` · `tts` · `location` · `kakaonavi`.
@@ -41,7 +41,7 @@
 - GPX와 차량 차속·기어 입력은 별개([ADR 0012](docs/adr/README.md#adr-0012)).
 - 음성 입력: Gleo만 사용. 직접 STT 코드는 STT 샘플에만 유지. TTS 출력 유지([ADR 0011](docs/adr/README.md#adr-0011)).
 - Gleo 공통 모듈: Intent 해석·Action 정규화·Callback 전송 공유.
-- A2UI: alpha02 / v0.9.1. 공통 렌더러는 `pleos/a2ui`, 앱 카드·이벤트 정책은 앱 소유([ADR 0010](docs/adr/README.md#adr-0010)).
+- A2UI: alpha02 / v0.9.1. 공통 렌더러는 `gildongi-app/pleos/a2ui`, 앱 카드·이벤트 정책은 앱 소유([ADR 0010](docs/adr/README.md#adr-0010)).
 
 ## Gleo 진입 계약
 

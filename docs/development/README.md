@@ -13,7 +13,7 @@
 
 ## 구조
 
-앱 코드는 `gildongi-app/`, 재사용 라이브러리는 `pleos/`에 둡니다. 앱은 샘플에 의존하지 않습니다.
+앱 코드는 `gildongi-app/app/`, 재사용 라이브러리는 `gildongi-app/pleos/`에 둡니다. 앱은 샘플에 의존하지 않습니다.
 
 - `input`·`ui`·`context`: Gleo 입력·화면·통합 여정 상태.
 - `agent`: Travel·Commute 정책과 공통 엔진. 요청별 한 Agent 선택.

@@ -52,12 +52,10 @@ PleosTheme {
 
 ## 앱에서 사용하기
 
-두 앱의 `settings.gradle.kts`는 같은 소스 폴더를 `:pleos:designsystem`으로 포함합니다. 다음은 `gildongi-app/` 기준이며, 디자인 샘플은 상대 경로를 `../../pleos`로 사용합니다.
+길동이앱은 Gradle 루트 아래의 `pleos/designsystem/`를 `:pleos:designsystem`으로 포함합니다. 디자인 샘플도 `gildongi-app/pleos/designsystem/`의 소스를 사용합니다.
 
 ```kotlin
 include(":pleos:designsystem")
-project(":pleos").projectDir = file("../pleos")
-project(":pleos:designsystem").projectDir = file("../pleos/designsystem")
 ```
 
 각 앱 모듈의 의존성은 `implementation(project(":pleos:designsystem"))`입니다. 공통 API 패키지는 `dev.klyves.pleos.designsystem`입니다. 저장소 전체가 있어야 빌드할 수 있으며, 현재 Maven 배포는 설정하지 않았습니다.
