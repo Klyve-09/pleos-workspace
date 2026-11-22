@@ -1,6 +1,6 @@
 # 현재 구현
 
-계약은 [ADR](../adr/README.md), 확인 범위는 [검증 기록](../verification/README.md)을 따릅니다.
+계약은 [ADR](adr.md), 확인 범위는 [검증 기록](verification.md)을 따릅니다.
 
 | 영역 | 구현 범위 |
 |---|---|
@@ -20,7 +20,7 @@
 - `app`·`output`·`data`·`a2ui`: 실행 연결·출력 정책·외부 어댑터·렌더링.
 - Runner는 요청·취소, 출력 Controller는 카드·지도·음성 수명을 관리합니다.
 
-상세 패키지는 [앱 README](../../gildongi-app/README.md#코드와-공통-모듈), 의존 경계는 [ADR 0019·0020](../adr/README.md#adr-0019)을 봅니다.
+상세 패키지는 [앱 README](../gildongi-app/README.md#코드와-공통-모듈), 의존 경계는 [ADR 0019·0020](adr.md#adr-0019)을 봅니다.
 
 ## 차량 Agent 행동 추천
 
@@ -31,7 +31,7 @@
 - 반복 억제: 같은 여정·맥락의 같은 제안.
 - 중단: 후진·음수 차속·신호 미확인·화면 이탈.
 
-상세 조건은 [ADR 0022](../adr/README.md#adr-0022)를 따릅니다.
+상세 조건은 [ADR 0022](adr.md#adr-0022)를 따릅니다.
 
 ## 후속 범위
 
@@ -43,10 +43,10 @@
 | 시나리오 | 여행 출발 전→주행→경유지 정차→도착, 출근 전체 여정·기한·신호 대기 전달 정책 |
 | Agent | [다중 Agent 조율·복합 추천](agent-coordination.md), Daily·Business 역할 |
 
-기능 변경 후 빌드·Lint·관련 검사와 에뮬레이터 실행 결과를 [검증 기록](../verification/README.md)에 남깁니다.
+기능 변경 후 빌드·Lint·관련 검사와 에뮬레이터 실행 결과를 [검증 기록](verification.md)에 남깁니다.
 
 ```sh
 ./gildongi-app/gradlew -p gildongi-app :app:assembleDebug :app:lintDebug
 ```
 
-실행은 [환경 설정](../setup/README.md), GPS·차량 입력은 [데모 안내](../../apk/데모_주행_매뉴얼.md)를 따릅니다. 직접 STT·주행 중 장소 자동 추천·경유지 추가·길안내 자동 재개는 현재 범위 밖입니다.
+실행은 [환경 설정](setup.md), GPS·차량 입력은 [데모 안내](../apk/데모_주행_매뉴얼.md)를 따릅니다. 직접 STT·주행 중 장소 자동 추천·경유지 추가·길안내 자동 재개는 현재 범위 밖입니다.

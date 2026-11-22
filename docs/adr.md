@@ -1,6 +1,6 @@
 # 설계 결정
 
-현재 계약만 요약하며 기존 참조용 ADR 번호를 유지합니다. [환경](../setup/README.md)·[구현](../development/README.md)·[검증](../verification/README.md)은 별도 문서를 따릅니다.
+현재 계약만 요약하며 기존 참조용 ADR 번호를 유지합니다. [환경](setup.md)·[구현](development.md)·[검증](verification.md)은 별도 문서를 따릅니다.
 
 <a id="adr-0001"></a>
 ## 0001 · 규칙 검증 → Jev 선택 → 앱 조립
@@ -82,7 +82,7 @@ AndroidX `1.0.0-alpha02`·`v0.9.1`을 사용합니다. 공통 모듈은 디자�
 <a id="adr-0012"></a>
 ## 0012 · Kakao 단일 경로와 GPS 입력
 
-GPX→에뮬레이터 GPS→FusedLocation→검증한 LocationFix→Kakao 외부 GPS로 연결합니다. 앱은 NaviHelper·기본 Navigation 앱을 사용하지 않습니다. GPS와 기어·차속은 별도 입력입니다. 현재 재생 절차는 [데모 안내](../../apk/데모_주행_매뉴얼.md)를 따릅니다. 부분 재생을 전체 여정·도착·실차 검증으로 표시하지 않습니다.
+GPX→에뮬레이터 GPS→FusedLocation→검증한 LocationFix→Kakao 외부 GPS로 연결합니다. 앱은 NaviHelper·기본 Navigation 앱을 사용하지 않습니다. GPS와 기어·차속은 별도 입력입니다. 현재 재생 절차는 [데모 안내](../apk/데모_주행_매뉴얼.md)를 따릅니다. 부분 재생을 전체 여정·도착·실차 검증으로 표시하지 않습니다.
 
 <a id="adr-0013"></a>
 ## 0013 · 최근 이동과 계속하기
@@ -168,7 +168,7 @@ TourAPI 대표/detailImage2 우선, 이름·도로명/건물 번호·좌표 100m
 
 Runner는 요청 한 건·취소·늦은 응답 거절, Agent 입력/결과는 요청·여정·맥락·수집·경로·시각·준비 근거를 보존합니다. Router가 등록 Travel·Commute 중 하나를 고르고 각 Agent가 준비 조건·조회 계획을 공통 엔진에 전달합니다.
 
-출력 Controller는 카드·저장·만료·핀·목적지 확인, SpeechController는 음성 수명과 내비 조정을 소유합니다. `app/di`가 포트·구현을 조립하며 UI는 실행/데이터 구현을 생성·참조하지 않습니다. 공급자는 API 매핑, Agent는 검증/선택 정책, output/presentation은 표시 문구를 소유합니다. 다중 Agent 조율·복합 추천은 [후속 범위](../development/agent-coordination.md)입니다.
+출력 Controller는 카드·저장·만료·핀·목적지 확인, SpeechController는 음성 수명과 내비 조정을 소유합니다. `app/di`가 포트·구현을 조립하며 UI는 실행/데이터 구현을 생성·참조하지 않습니다. 공급자는 API 매핑, Agent는 검증/선택 정책, output/presentation은 표시 문구를 소유합니다. 다중 Agent 조율·복합 추천은 [후속 범위](agent-coordination.md)입니다.
 
 <a id="adr-0021"></a>
 ## 0021 · 추천 중심 Home

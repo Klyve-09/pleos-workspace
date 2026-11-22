@@ -1,6 +1,6 @@
 # Pleos A2UI
 
-길동이앱과 컴포넌트 카탈로그가 함께 사용하는 Android 라이브러리입니다. AndroidX A2UI **1.0.0-alpha02**, JSON **v0.9.1**에 고정합니다. 공통 디자인 시스템에 의존하며 Vehicle SDK·Gleo·Jev·앱의 추천 기능은 참조하지 않습니다. 설계와 경계는 [ADR 0010](../../../docs/adr/README.md#adr-0010)을 봅니다.
+길동이앱과 컴포넌트 카탈로그가 함께 사용하는 Android 라이브러리입니다. AndroidX A2UI **1.0.0-alpha02**, JSON **v0.9.1**에 고정합니다. 공통 디자인 시스템에 의존하며 Vehicle SDK·Gleo·Jev·앱의 추천 기능은 참조하지 않습니다. 설계와 경계는 [ADR 0010](../../../docs/adr.md#adr-0010)을 봅니다.
 
 ## 빌드와 의존 관계
 
@@ -57,4 +57,4 @@ PleosA2uiContent(session, onAction = { event -> /* host validates and handles */
 
 ## 확인
 
-카탈로그의 `A2UI · Pleos` 항목은 실제 라이브러리를 사용합니다. `A2uiIntegrationTest`가 입력 검사·버튼·상대 경로 목록·탭·삭제/재생성·오류 복구·수명 종료·야간 및 좁은 창을 검사합니다. 앱의 Home·JourneyContext 테스트는 저장/다음/복원과 Gleo 경계를 검사합니다. 실행 결과는 [앱 검증](../../../docs/verification/README.md)에 기록합니다.
+카탈로그의 `A2UI · Pleos` 항목은 실제 라이브러리를 사용합니다. `A2uiIntegrationTest`가 입력 검사·버튼·상대 경로 목록·탭·삭제/재생성·오류 복구·수명 종료·야간 및 좁은 창을 검사합니다. 앱의 Home·JourneyContext 테스트는 저장/다음/복원과 Gleo 경계를 검사합니다. 실행 결과는 [앱 검증](../../../docs/verification.md)에 기록합니다.

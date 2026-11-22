@@ -1,6 +1,6 @@
 # 검증 기록
 
-공모전 release APK 기준 요약입니다. 시험별 원본 로그는 Git에 포함하지 않습니다. 재시험 절차는 [환경 설정](../setup/README.md)을 따릅니다.
+공모전 release APK 기준 요약입니다. 시험별 원본 로그는 Git에 포함하지 않습니다. 재시험 절차는 [환경 설정](setup.md)을 따릅니다.
 
 ## release APK
 

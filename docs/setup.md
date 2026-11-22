@@ -1,6 +1,6 @@
 # 개발 환경 설정
 
-저장소 전체를 체크아웃한 뒤 Android Studio에서 `gildongi-app/`을 엽니다. 명령은 저장소 루트에서 실행합니다. 기능·구조는 [앱 안내](../../gildongi-app/README.md)를 봅니다.
+저장소 전체를 체크아웃한 뒤 Android Studio에서 `gildongi-app/`을 엽니다. 명령은 저장소 루트에서 실행합니다. 기능·구조는 [앱 안내](../gildongi-app/README.md)를 봅니다.
 
 ## SDK·JDK
 
@@ -43,7 +43,7 @@ adb -s emulator-5554 forward tcp:8088 tcp:8088
 
 Virtual Console은 <http://127.0.0.1:8088/>입니다. 차량 상태 입력은 콘솔이나 별도 검증 도구로 변경하며 길동이앱은 차량 정보를 읽기만 합니다. 에뮬레이터를 다시 연결하면 포트 전달도 다시 설정합니다.
 
-GPS·차량 신호를 함께 재생하는 현재 절차는 [데모 안내](../../apk/데모_주행_매뉴얼.md)를 따릅니다. Extended Controls는 GPS를, `follow.py`는 기어·차속 등 차량값을 입력합니다.
+GPS·차량 신호를 함께 재생하는 현재 절차는 [데모 안내](../apk/데모_주행_매뉴얼.md)를 따릅니다. Extended Controls는 GPS를, `follow.py`는 기어·차속 등 차량값을 입력합니다.
 
 ## 앱 권한·지도 설정
 
@@ -58,9 +58,9 @@ Pleos Connect v2.1.0은 Pleos 위치 권한을 **알 수 없는 작업**으로 �
 
 지도·길안내는 Kakao 내장형 SDK를 사용합니다. GPX → 에뮬레이터 GPS → Pleos FusedLocation → Kakao 외부 GPS로 전달하며 차량 차속·기어와 별개입니다.
 
-받은 debug·공모전 release APK는 추천 설정이 포함돼 있습니다. 직접 빌드할 때는 받은 키를 `local.properties`에 넣습니다. 키를 바꾸면 다시 빌드합니다. 항목은 [추천 설정](../../gildongi-app/README.md#정차-중-추천-시연)을 봅니다.
+받은 debug·공모전 release APK는 추천 설정이 포함돼 있습니다. 직접 빌드할 때는 받은 키를 `local.properties`에 넣습니다. 키를 바꾸면 다시 빌드합니다. 항목은 [추천 설정](../gildongi-app/README.md#정차-중-추천-시연)을 봅니다.
 
-Gleo 이동 상황 접수와 차량 정보 TTS에는 Jev 설정이 필요하지 않습니다. 직접 STT는 앱에서 사용하지 않습니다([ADR 0011](../adr/README.md#adr-0011)).
+Gleo 이동 상황 접수와 차량 정보 TTS에는 Jev 설정이 필요하지 않습니다. 직접 STT는 앱에서 사용하지 않습니다([ADR 0011](adr.md#adr-0011)).
 
 ## 길동이앱 차량·음성 연동 검증
 
@@ -93,9 +93,9 @@ adb -s emulator-5554 shell am instrument --user current -w -r -e class dev.klyve
 
 debug와 release의 서명이 다르면 덮어 설치할 수 없습니다. 기존 에뮬레이터 앱 데이터를 백업한 뒤 앱·계측 APK를 교체합니다. 실제 장소 추천은 앞서 설명한 GPS·차량 입력·권한·Kakao 서명 키 해시 등록을 준비한 뒤 별도 실서비스 시험으로 확인합니다.
 
-차량값은 Virtual Console에서 직접 변경합니다. P/0·D/0·D/40·R/0에서 화면 제한을 확인하고 원래 값으로 복원합니다. 결과는 [검증 기록](../verification/README.md)에 남깁니다.
+차량값은 Virtual Console에서 직접 변경합니다. P/0·D/0·D/40·R/0에서 화면 제한을 확인하고 원래 값으로 복원합니다. 결과는 [검증 기록](verification.md)에 남깁니다.
 
-GPX·차량 입력은 [독립 데모 도구](../../apk/데모_주행_매뉴얼.md)를 사용합니다. 폼팩터 검증은 아래 공식 안내를 따릅니다.
+GPX·차량 입력은 [독립 데모 도구](../apk/데모_주행_매뉴얼.md)를 사용합니다. 폼팩터 검증은 아래 공식 안내를 따릅니다.
 
 ## 공식 자료
 

@@ -83,8 +83,8 @@ adb -s emulator-5554 shell am start --user current -n dev.klyves.pleos.gildongi/
 ## 상세 안내
 
 - [전체 문서](docs/README.md)
-- [환경·에뮬레이터 설정](docs/setup/README.md)
+- [환경·에뮬레이터 설정](docs/setup.md)
 - [배포·데모 자료](apk/README.md)
 - [추천 설정·시연](gildongi-app/README.md#정차-중-추천-시연)
 - [코드 구조·빌드 명령](gildongi-app/README.md#코드와-공통-모듈)
-- [검증 범위·한계](docs/verification/README.md)
+- [검증 범위·한계](docs/verification.md)
