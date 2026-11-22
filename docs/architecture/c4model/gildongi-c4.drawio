@@ -1,0 +1,503 @@
+<?xml version='1.0' encoding='utf-8'?>
+<mxfile host="Electron" type="device">
+  <diagram id="context" name="C1 시스템 컨텍스트">
+    <mxGraphModel grid="1" gridSize="10" page="1" pageScale="1" pageWidth="1160" pageHeight="730" background="#FFFFFF">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="title" value="C1 시스템 컨텍스트" vertex="1" parent="1" style="text;html=0;strokeColor=none;fillColor=none;fontFamily=Arial, Apple SD Gothic Neo, Malgun Gothic, sans-serif;fontColor=#14253D;fontSize=33;fontStyle=1;align=left;verticalAlign=middle;spacing=0;resizable=0;rotatable=0;">
+          <mxGeometry x="40" y="20" width="1080" height="42" as="geometry" />
+        </mxCell>
+        <mxCell id="subtitle" value="길동이앱과 운전자·외부 시스템의 관계" vertex="1" parent="1" style="text;html=0;strokeColor=none;fillColor=none;fontFamily=Arial, Apple SD Gothic Neo, Malgun Gothic, sans-serif;fontColor=#475B74;fontSize=16;fontStyle=0;align=left;verticalAlign=middle;spacing=0;resizable=0;rotatable=0;">
+          <mxGeometry x="40" y="65" width="1080" height="25" as="geometry" />
+        </mxCell>
+        <mxCell id="driver" value="" vertex="1" parent="1" style="rounded=1;arcSize=9;html=0;fillColor=#153858;strokeColor=#153858;strokeWidth=1.5;">
+          <mxGeometry x="458" y="108" width="244" height="93" as="geometry" />
+        </mxCell>
+        <mxCell id="driver-name" value="운전자" vertex="1" parent="driver" style="text;html=0;strokeColor=none;fillColor=none;fontFamily=Arial, Apple SD Gothic Neo, Malgun Gothic, sans-serif;fontColor=#FFFFFF;fontSize=19;fontStyle=1;align=center;verticalAlign=middle;spacing=0;resizable=0;rotatable=0;">
+          <mxGeometry x="8" y="12" width="228" height="29" as="geometry" />
+        </mxCell>
+        <mxCell id="driver-details" value="[사람]&#10;여행 중·출근 중 길동이앱 사용" vertex="1" parent="driver" style="text;html=0;strokeColor=none;fillColor=none;fontFamily=Arial, Apple SD Gothic Neo, Malgun Gothic, sans-serif;fontColor=#D8E8F6;fontSize=14;fontStyle=0;align=center;verticalAlign=middle;spacing=0;resizable=0;rotatable=0;">
+          <mxGeometry x="7" y="42" width="230" height="44" as="geometry" />
+        </mxCell>
+        <mxCell id="gleo" value="" vertex="1" parent="1" style="rounded=1;arcSize=9;html=0;fillColor=#F2F5F9;strokeColor=#8DA1B8;strokeWidth=1.5;">
+          <mxGeometry x="40" y="266" width="247" height="93" as="geometry" />
+        </mxCell>
+        <mxCell id="gleo-name" value="Gleo" vertex="1" parent="gleo" style="text;html=0;strokeColor=none;fillColor=none;fontFamily=Arial, Apple SD Gothic Neo, Malgun Gothic, sans-serif;fontColor=#14253D;fontSize=19;fontStyle=1;align=center;verticalAlign=middle;spacing=0;resizable=0;rotatable=0;">
+          <mxGeometry x="8" y="12" width="231" height="29" as="geometry" />
+        </mxCell>
+        <mxCell id="gleo-details" value="[외부 시스템]&#10;음성 입력과 명령 전달" vertex="1" parent="gleo" style="text;html=0;strokeColor=none;fillColor=none;fontFamily=Arial, Apple SD Gothic Neo, Malgun Gothic, sans-serif;fontColor=#475B74;fontSize=14;fontStyle=0;align=center;verticalAlign=middle;spacing=0;resizable=0;rotatable=0;">
+          <mxGeometry x="7" y="42" width="233" height="44" as="geometry" />
+        </mxCell>
+        <mxCell id="aaos" value="" vertex="1" parent="1" style="rounded=1;arcSize=9;html=0;fillColor=#F2F5F9;strokeColor=#8DA1B8;strokeWidth=1.5;">
+          <mxGeometry x="40" y="389" width="247" height="93" as="geometry" />
+        </mxCell>
+        <mxCell id="aaos-name" value="AAOS 차량 서비스" vertex="1" parent="aaos" style="text;html=0;strokeColor=none;fillColor=none;fontFamily=Arial, Apple SD Gothic Neo, Malgun Gothic, sans-serif;fontColor=#14253D;fontSize=19;fontStyle=1;align=center;verticalAlign=middle;spacing=0;resizable=0;rotatable=0;">
+          <mxGeometry x="8" y="12" width="231" height="29" as="geometry" />
+        </mxCell>
+        <mxCell id="aaos-details" value="[외부 시스템]&#10;차속·기어·주행 가능 거리·UX 제한" vertex="1" parent="aaos" style="text;html=0;strokeColor=none;fillColor=none;fontFamily=Arial, Apple SD Gothic Neo, Malgun Gothic, sans-serif;fontColor=#475B74;fontSize=14;fontStyle=0;align=center;verticalAlign=middle;spacing=0;resizable=0;rotatable=0;">
+          <mxGeometry x="7" y="42" width="233" height="44" as="geometry" />
+        </mxCell>
+        <mxCell id="pleos" value="" vertex="1" parent="1" style="rounded=1;arcSize=9;html=0;fillColor=#F2F5F9;strokeColor=#8DA1B8;strokeWidth=1.5;">
+          <mxGeometry x="40" y="512" width="247" height="93" as="geometry" />
+        </mxCell>
+        <mxCell id="pleos-name" value="Pleos 서비스" vertex="1" parent="pleos" style="text;html=0;strokeColor=none;fillColor=none;fontFamily=Arial, Apple SD Gothic Neo, Malgun Gothic, sans-serif;fontColor=#14253D;fontSize=19;fontStyle=1;align=center;verticalAlign=middle;spacing=0;resizable=0;rotatable=0;">
+          <mxGeometry x="8" y="12" width="231" height="29" as="geometry" />
+        </mxCell>
+        <mxCell id="pleos-details" value="[외부 시스템]&#10;잔량·위치·온디바이스 TTS" vertex="1" parent="pleos" style="text;html=0;strokeColor=none;fillColor=none;fontFamily=Arial, Apple SD Gothic Neo, Malgun Gothic, sans-serif;fontColor=#475B74;fontSize=14;fontStyle=0;align=center;verticalAlign=middle;spacing=0;resizable=0;rotatable=0;">
+          <mxGeometry x="7" y="42" width="233" height="44" as="geometry" />
+        </mxCell>
+        <mxCell id="kakao" value="" vertex="1" parent="1" style="rounded=1;arcSize=9;html=0;fillColor=#F2F5F9;strokeColor=#8DA1B8;strokeWidth=1.5;">
+          <mxGeometry x="873" y="266" width="247" height="93" as="geometry" />
+        </mxCell>
+        <mxCell id="kakao-name" value="Kakao" vertex="1" parent="kakao" style="text;html=0;strokeColor=none;fillColor=none;fontFamily=Arial, Apple SD Gothic Neo, Malgun Gothic, sans-serif;fontColor=#14253D;fontSize=19;fontStyle=1;align=center;verticalAlign=middle;spacing=0;resizable=0;rotatable=0;">
+          <mxGeometry x="8" y="12" width="231" height="29" as="geometry" />
+        </mxCell>
+        <mxCell id="kakao-details" value="[외부 시스템]&#10;지도·길안내·장소 검색·경로 조회" vertex="1" parent="kakao" style="text;html=0;strokeColor=none;fillColor=none;fontFamily=Arial, Apple SD Gothic Neo, Malgun Gothic, sans-serif;fontColor=#475B74;fontSize=14;fontStyle=0;align=center;verticalAlign=middle;spacing=0;resizable=0;rotatable=0;">
+          <mxGeometry x="7" y="42" width="233" height="44" as="geometry" />
+        </mxCell>
+        <mxCell id="tour" value="" vertex="1" parent="1" style="rounded=1;arcSize=9;html=0;fillColor=#F2F5F9;strokeColor=#8DA1B8;strokeWidth=1.5;">
+          <mxGeometry x="873" y="376" width="247" height="93" as="geometry" />
+        </mxCell>
+        <mxCell id="tour-name" value="TourAPI" vertex="1" parent="tour" style="text;html=0;strokeColor=none;fillColor=none;fontFamily=Arial, Apple SD Gothic Neo, Malgun Gothic, sans-serif;fontColor=#14253D;fontSize=19;fontStyle=1;align=center;verticalAlign=middle;spacing=0;resizable=0;rotatable=0;">
+          <mxGeometry x="8" y="12" width="231" height="29" as="geometry" />
+        </mxCell>
+        <mxCell id="tour-details" value="[외부 시스템]&#10;관광·행사 등 장소 데이터" vertex="1" parent="tour" style="text;html=0;strokeColor=none;fillColor=none;fontFamily=Arial, Apple SD Gothic Neo, Malgun Gothic, sans-serif;fontColor=#475B74;fontSize=14;fontStyle=0;align=center;verticalAlign=middle;spacing=0;resizable=0;rotatable=0;">
+          <mxGeometry x="7" y="42" width="233" height="44" as="geometry" />
+        </mxCell>
+        <mxCell id="jev" value="" vertex="1" parent="1" style="rounded=1;arcSize=9;html=0;fillColor=#F2F5F9;strokeColor=#8DA1B8;strokeWidth=1.5;">
+          <mxGeometry x="873" y="486" width="247" height="93" as="geometry" />
+        </mxCell>
+        <mxCell id="jev-name" value="Jev" vertex="1" parent="jev" style="text;html=0;strokeColor=none;fillColor=none;fontFamily=Arial, Apple SD Gothic Neo, Malgun Gothic, sans-serif;fontColor=#14253D;fontSize=19;fontStyle=1;align=center;verticalAlign=middle;spacing=0;resizable=0;rotatable=0;">
+          <mxGeometry x="8" y="12" width="231" height="29" as="geometry" />
+        </mxCell>
+        <mxCell id="jev-details" value="[외부 시스템]&#10;검증한 장소 후보 판단" vertex="1" parent="jev" style="text;html=0;strokeColor=none;fillColor=none;fontFamily=Arial, Apple SD Gothic Neo, Malgun Gothic, sans-serif;fontColor=#475B74;fontSize=14;fontStyle=0;align=center;verticalAlign=middle;spacing=0;resizable=0;rotatable=0;">
+          <mxGeometry x="7" y="42" width="233" height="44" as="geometry" />
+        </mxCell>
+        <mxCell id="claude" value="" vertex="1" parent="1" style="rounded=1;arcSize=9;html=0;fillColor=#F2F5F9;strokeColor=#8DA1B8;strokeWidth=1.5;">
+          <mxGeometry x="873" y="596" width="247" height="93" as="geometry" />
+        </mxCell>
+        <mxCell id="claude-name" value="Claude" vertex="1" parent="claude" style="text;html=0;strokeColor=none;fillColor=none;fontFamily=Arial, Apple SD Gothic Neo, Malgun Gothic, sans-serif;fontColor=#14253D;fontSize=19;fontStyle=1;align=center;verticalAlign=middle;spacing=0;resizable=0;rotatable=0;">
+          <mxGeometry x="8" y="12" width="231" height="29" as="geometry" />
+        </mxCell>
+        <mxCell id="claude-details" value="[외부 시스템]&#10;일부 요청의 조회 도구 선택 보조" vertex="1" parent="claude" style="text;html=0;strokeColor=none;fillColor=none;fontFamily=Arial, Apple SD Gothic Neo, Malgun Gothic, sans-serif;fontColor=#475B74;fontSize=14;fontStyle=0;align=center;verticalAlign=middle;spacing=0;resizable=0;rotatable=0;">
+          <mxGeometry x="7" y="42" width="233" height="44" as="geometry" />
+        </mxCell>
+        <mxCell id="app" value="" vertex="1" parent="1" style="rounded=1;arcSize=9;html=0;fillColor=#175B96;strokeColor=#175B96;strokeWidth=1.5;">
+          <mxGeometry x="428" y="276" width="304" height="397" as="geometry" />
+        </mxCell>
+        <mxCell id="app-name" value="길동이앱" vertex="1" parent="app" style="text;html=0;strokeColor=none;fillColor=none;fontFamily=Arial, Apple SD Gothic Neo, Malgun Gothic, sans-serif;fontColor=#FFFFFF;fontSize=27;fontStyle=1;align=center;verticalAlign=middle;spacing=0;resizable=0;rotatable=0;">
+          <mxGeometry x="8" y="143.5" width="288" height="29" as="geometry" />
+        </mxCell>
+        <mxCell id="app-details" value="[소프트웨어 시스템]&#10;여행 중·출근 중 맞춤 추천&#10;카드 · 지도 · 음성 출력" vertex="1" parent="app" style="text;html=0;strokeColor=none;fillColor=none;fontFamily=Arial, Apple SD Gothic Neo, Malgun Gothic, sans-serif;fontColor=#DFEDFA;fontSize=14;fontStyle=0;align=center;verticalAlign=middle;spacing=0;resizable=0;rotatable=0;">
+          <mxGeometry x="7" y="188.5" width="290" height="83" as="geometry" />
+        </mxCell>
+        <mxCell id="voice" value="음성 명령" edge="1" parent="1" source="driver" target="gleo" style="html=0;rounded=0;strokeColor=#465D77;strokeWidth=1.6;endArrow=block;endFill=1;endSize=7;fontFamily=Arial, Apple SD Gothic Neo, Malgun Gothic, sans-serif;fontSize=13;fontColor=#14253D;labelBackgroundColor=#FFFFFF;exitX=0;exitY=0.5;entryX=0.5;entryY=0;exitPerimeter=0;entryPerimeter=0;">
+          <mxGeometry x="-0.23" relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="164" y="154" />
+            </Array>
+            <mxPoint x="0" y="-12" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="use" value="추천 확인 · 화면 조작" edge="1" parent="1" source="driver" target="app" style="html=0;rounded=0;strokeColor=#465D77;strokeWidth=1.6;endArrow=block;endFill=1;endSize=7;fontFamily=Arial, Apple SD Gothic Neo, Malgun Gothic, sans-serif;fontSize=13;fontColor=#14253D;labelBackgroundColor=#FFFFFF;exitX=0.5;exitY=1;entryX=0.5;entryY=0;exitPerimeter=0;entryPerimeter=0;startArrow=block;startFill=1;startSize=7;">
+          <mxGeometry x="0" relative="1" as="geometry">
+            <mxPoint x="76" y="-4" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="command" value="명령 전달 · 응답" edge="1" parent="1" source="gleo" target="app" style="html=0;rounded=0;strokeColor=#465D77;strokeWidth=1.6;endArrow=block;endFill=1;endSize=7;fontFamily=Arial, Apple SD Gothic Neo, Malgun Gothic, sans-serif;fontSize=13;fontColor=#14253D;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.5;entryX=0;entryY=0.09193954659949623;exitPerimeter=0;entryPerimeter=0;startArrow=block;startFill=1;startSize=7;">
+          <mxGeometry x="0" relative="1" as="geometry">
+            <mxPoint x="0" y="-12" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="car" value="차량 신호 구독" edge="1" parent="1" source="app" target="aaos" style="html=0;rounded=0;strokeColor=#465D77;strokeWidth=1.6;endArrow=block;endFill=1;endSize=7;fontFamily=Arial, Apple SD Gothic Neo, Malgun Gothic, sans-serif;fontSize=13;fontColor=#14253D;labelBackgroundColor=#FFFFFF;exitX=0;exitY=0.4017632241813602;entryX=1;entryY=0.5;exitPerimeter=0;entryPerimeter=0;">
+          <mxGeometry x="0" relative="1" as="geometry">
+            <mxPoint x="0" y="-12" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="pleos-link" value="위치·잔량·TTS" edge="1" parent="1" source="app" target="pleos" style="html=0;rounded=0;strokeColor=#465D77;strokeWidth=1.6;endArrow=block;endFill=1;endSize=7;fontFamily=Arial, Apple SD Gothic Neo, Malgun Gothic, sans-serif;fontSize=13;fontColor=#14253D;labelBackgroundColor=#FFFFFF;exitX=0;exitY=0.7115869017632241;entryX=1;entryY=0.5;exitPerimeter=0;entryPerimeter=0;">
+          <mxGeometry x="0" relative="1" as="geometry">
+            <mxPoint x="0" y="-12" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="navi" value="지도·안내·조회" edge="1" parent="1" source="app" target="kakao" style="html=0;rounded=0;strokeColor=#465D77;strokeWidth=1.6;endArrow=block;endFill=1;endSize=7;fontFamily=Arial, Apple SD Gothic Neo, Malgun Gothic, sans-serif;fontSize=13;fontColor=#14253D;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.09193954659949623;entryX=0;entryY=0.5;exitPerimeter=0;entryPerimeter=0;">
+          <mxGeometry x="0" relative="1" as="geometry">
+            <mxPoint x="0" y="-12" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="tour-link" value="장소 조회" edge="1" parent="1" source="app" target="tour" style="html=0;rounded=0;strokeColor=#465D77;strokeWidth=1.6;endArrow=block;endFill=1;endSize=7;fontFamily=Arial, Apple SD Gothic Neo, Malgun Gothic, sans-serif;fontSize=13;fontColor=#14253D;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.3690176322418136;entryX=0;entryY=0.5;exitPerimeter=0;entryPerimeter=0;">
+          <mxGeometry x="0" relative="1" as="geometry">
+            <mxPoint x="0" y="-12" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="jev-link" value="후보 판단 요청" edge="1" parent="1" source="app" target="jev" style="html=0;rounded=0;strokeColor=#465D77;strokeWidth=1.6;endArrow=block;endFill=1;endSize=7;fontFamily=Arial, Apple SD Gothic Neo, Malgun Gothic, sans-serif;fontSize=13;fontColor=#14253D;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.646095717884131;entryX=0;entryY=0.5;exitPerimeter=0;entryPerimeter=0;">
+          <mxGeometry x="0" relative="1" as="geometry">
+            <mxPoint x="0" y="-12" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="claude-link" value="조회 도구 선택" edge="1" parent="1" source="app" target="claude" style="html=0;rounded=0;strokeColor=#465D77;strokeWidth=1.6;endArrow=block;endFill=1;endSize=7;fontFamily=Arial, Apple SD Gothic Neo, Malgun Gothic, sans-serif;fontSize=13;fontColor=#14253D;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.9231738035264484;entryX=0;entryY=0.5;exitPerimeter=0;entryPerimeter=0;">
+          <mxGeometry x="0" relative="1" as="geometry">
+            <mxPoint x="0" y="-12" as="offset" />
+          </mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="container" name="C2 컨테이너">
+    <mxGraphModel grid="1" gridSize="10" page="1" pageScale="1" pageWidth="1160" pageHeight="875" background="#FFFFFF">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="title" value="C2 컨테이너" vertex="1" parent="1" style="text;html=0;strokeColor=none;fillColor=none;fontFamily=Arial, Apple SD Gothic Neo, Malgun Gothic, sans-serif;fontColor=#14253D;fontSize=33;fontStyle=1;align=left;verticalAlign=middle;spacing=0;resizable=0;rotatable=0;">
+          <mxGeometry x="40" y="20" width="1080" height="42" as="geometry" />
+        </mxCell>
+        <mxCell id="subtitle" value="길동이앱의 AAOS 실행 단위와 앱 내부 저장" vertex="1" parent="1" style="text;html=0;strokeColor=none;fillColor=none;fontFamily=Arial, Apple SD Gothic Neo, Malgun Gothic, sans-serif;fontColor=#475B74;fontSize=16;fontStyle=0;align=left;verticalAlign=middle;spacing=0;resizable=0;rotatable=0;">
+          <mxGeometry x="40" y="65" width="1080" height="25" as="geometry" />
+        </mxCell>
+        <mxCell id="system-boundary" value="" vertex="1" parent="1" style="rounded=1;arcSize=5;fillColor=#F5FAFF;strokeColor=#5B92BF;strokeWidth=1.7;dashed=1;dashPattern=5 4;container=1;">
+          <mxGeometry x="405" y="234" width="350" height="575" as="geometry" />
+        </mxCell>
+        <mxCell id="boundary-name" value="길동이앱 [소프트웨어 시스템]" vertex="1" parent="system-boundary" style="text;html=0;strokeColor=none;fillColor=none;fontFamily=Arial, Apple SD Gothic Neo, Malgun Gothic, sans-serif;fontColor=#245987;fontSize=12;fontStyle=1;align=left;verticalAlign=middle;spacing=0;resizable=0;rotatable=0;">
+          <mxGeometry x="14" y="9" width="155" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="driver" value="" vertex="1" parent="1" style="rounded=1;arcSize=9;html=0;fillColor=#153858;strokeColor=#153858;strokeWidth=1.5;">
+          <mxGeometry x="458" y="108" width="244" height="93" as="geometry" />
+        </mxCell>
+        <mxCell id="driver-name" value="운전자" vertex="1" parent="driver" style="text;html=0;strokeColor=none;fillColor=none;fontFamily=Arial, Apple SD Gothic Neo, Malgun Gothic, sans-serif;fontColor=#FFFFFF;fontSize=19;fontStyle=1;align=center;verticalAlign=middle;spacing=0;resizable=0;rotatable=0;">
+          <mxGeometry x="8" y="12" width="228" height="29" as="geometry" />
+        </mxCell>
+        <mxCell id="driver-details" value="[사람]&#10;여행 중·출근 중 길동이앱 사용" vertex="1" parent="driver" style="text;html=0;strokeColor=none;fillColor=none;fontFamily=Arial, Apple SD Gothic Neo, Malgun Gothic, sans-serif;fontColor=#D8E8F6;fontSize=14;fontStyle=0;align=center;verticalAlign=middle;spacing=0;resizable=0;rotatable=0;">
+          <mxGeometry x="7" y="42" width="230" height="44" as="geometry" />
+        </mxCell>
+        <mxCell id="gleo" value="" vertex="1" parent="1" style="rounded=1;arcSize=9;html=0;fillColor=#F2F5F9;strokeColor=#8DA1B8;strokeWidth=1.5;">
+          <mxGeometry x="40" y="266" width="247" height="93" as="geometry" />
+        </mxCell>
+        <mxCell id="gleo-name" value="Gleo" vertex="1" parent="gleo" style="text;html=0;strokeColor=none;fillColor=none;fontFamily=Arial, Apple SD Gothic Neo, Malgun Gothic, sans-serif;fontColor=#14253D;fontSize=19;fontStyle=1;align=center;verticalAlign=middle;spacing=0;resizable=0;rotatable=0;">
+          <mxGeometry x="8" y="12" width="231" height="29" as="geometry" />
+        </mxCell>
+        <mxCell id="gleo-details" value="[외부 시스템]&#10;음성 입력과 명령 전달" vertex="1" parent="gleo" style="text;html=0;strokeColor=none;fillColor=none;fontFamily=Arial, Apple SD Gothic Neo, Malgun Gothic, sans-serif;fontColor=#475B74;fontSize=14;fontStyle=0;align=center;verticalAlign=middle;spacing=0;resizable=0;rotatable=0;">
+          <mxGeometry x="7" y="42" width="233" height="44" as="geometry" />
+        </mxCell>
+        <mxCell id="aaos" value="" vertex="1" parent="1" style="rounded=1;arcSize=9;html=0;fillColor=#F2F5F9;strokeColor=#8DA1B8;strokeWidth=1.5;">
+          <mxGeometry x="40" y="389" width="247" height="93" as="geometry" />
+        </mxCell>
+        <mxCell id="aaos-name" value="AAOS 차량 서비스" vertex="1" parent="aaos" style="text;html=0;strokeColor=none;fillColor=none;fontFamily=Arial, Apple SD Gothic Neo, Malgun Gothic, sans-serif;fontColor=#14253D;fontSize=19;fontStyle=1;align=center;verticalAlign=middle;spacing=0;resizable=0;rotatable=0;">
+          <mxGeometry x="8" y="12" width="231" height="29" as="geometry" />
+        </mxCell>
+        <mxCell id="aaos-details" value="[외부 시스템]&#10;차속·기어·주행 가능 거리·UX 제한" vertex="1" parent="aaos" style="text;html=0;strokeColor=none;fillColor=none;fontFamily=Arial, Apple SD Gothic Neo, Malgun Gothic, sans-serif;fontColor=#475B74;fontSize=14;fontStyle=0;align=center;verticalAlign=middle;spacing=0;resizable=0;rotatable=0;">
+          <mxGeometry x="7" y="42" width="233" height="44" as="geometry" />
+        </mxCell>
+        <mxCell id="pleos" value="" vertex="1" parent="1" style="rounded=1;arcSize=9;html=0;fillColor=#F2F5F9;strokeColor=#8DA1B8;strokeWidth=1.5;">
+          <mxGeometry x="40" y="512" width="247" height="93" as="geometry" />
+        </mxCell>
+        <mxCell id="pleos-name" value="Pleos 서비스" vertex="1" parent="pleos" style="text;html=0;strokeColor=none;fillColor=none;fontFamily=Arial, Apple SD Gothic Neo, Malgun Gothic, sans-serif;fontColor=#14253D;fontSize=19;fontStyle=1;align=center;verticalAlign=middle;spacing=0;resizable=0;rotatable=0;">
+          <mxGeometry x="8" y="12" width="231" height="29" as="geometry" />
+        </mxCell>
+        <mxCell id="pleos-details" value="[외부 시스템]&#10;잔량·위치·온디바이스 TTS" vertex="1" parent="pleos" style="text;html=0;strokeColor=none;fillColor=none;fontFamily=Arial, Apple SD Gothic Neo, Malgun Gothic, sans-serif;fontColor=#475B74;fontSize=14;fontStyle=0;align=center;verticalAlign=middle;spacing=0;resizable=0;rotatable=0;">
+          <mxGeometry x="7" y="42" width="233" height="44" as="geometry" />
+        </mxCell>
+        <mxCell id="kakao" value="" vertex="1" parent="1" style="rounded=1;arcSize=9;html=0;fillColor=#F2F5F9;strokeColor=#8DA1B8;strokeWidth=1.5;">
+          <mxGeometry x="873" y="266" width="247" height="93" as="geometry" />
+        </mxCell>
+        <mxCell id="kakao-name" value="Kakao" vertex="1" parent="kakao" style="text;html=0;strokeColor=none;fillColor=none;fontFamily=Arial, Apple SD Gothic Neo, Malgun Gothic, sans-serif;fontColor=#14253D;fontSize=19;fontStyle=1;align=center;verticalAlign=middle;spacing=0;resizable=0;rotatable=0;">
+          <mxGeometry x="8" y="12" width="231" height="29" as="geometry" />
+        </mxCell>
+        <mxCell id="kakao-details" value="[외부 시스템]&#10;지도·길안내·장소 검색·경로 조회" vertex="1" parent="kakao" style="text;html=0;strokeColor=none;fillColor=none;fontFamily=Arial, Apple SD Gothic Neo, Malgun Gothic, sans-serif;fontColor=#475B74;fontSize=14;fontStyle=0;align=center;verticalAlign=middle;spacing=0;resizable=0;rotatable=0;">
+          <mxGeometry x="7" y="42" width="233" height="44" as="geometry" />
+        </mxCell>
+        <mxCell id="tour" value="" vertex="1" parent="1" style="rounded=1;arcSize=9;html=0;fillColor=#F2F5F9;strokeColor=#8DA1B8;strokeWidth=1.5;">
+          <mxGeometry x="873" y="376" width="247" height="93" as="geometry" />
+        </mxCell>
+        <mxCell id="tour-name" value="TourAPI" vertex="1" parent="tour" style="text;html=0;strokeColor=none;fillColor=none;fontFamily=Arial, Apple SD Gothic Neo, Malgun Gothic, sans-serif;fontColor=#14253D;fontSize=19;fontStyle=1;align=center;verticalAlign=middle;spacing=0;resizable=0;rotatable=0;">
+          <mxGeometry x="8" y="12" width="231" height="29" as="geometry" />
+        </mxCell>
+        <mxCell id="tour-details" value="[외부 시스템]&#10;관광·행사 등 장소 데이터" vertex="1" parent="tour" style="text;html=0;strokeColor=none;fillColor=none;fontFamily=Arial, Apple SD Gothic Neo, Malgun Gothic, sans-serif;fontColor=#475B74;fontSize=14;fontStyle=0;align=center;verticalAlign=middle;spacing=0;resizable=0;rotatable=0;">
+          <mxGeometry x="7" y="42" width="233" height="44" as="geometry" />
+        </mxCell>
+        <mxCell id="jev" value="" vertex="1" parent="1" style="rounded=1;arcSize=9;html=0;fillColor=#F2F5F9;strokeColor=#8DA1B8;strokeWidth=1.5;">
+          <mxGeometry x="873" y="486" width="247" height="93" as="geometry" />
+        </mxCell>
+        <mxCell id="jev-name" value="Jev" vertex="1" parent="jev" style="text;html=0;strokeColor=none;fillColor=none;fontFamily=Arial, Apple SD Gothic Neo, Malgun Gothic, sans-serif;fontColor=#14253D;fontSize=19;fontStyle=1;align=center;verticalAlign=middle;spacing=0;resizable=0;rotatable=0;">
+          <mxGeometry x="8" y="12" width="231" height="29" as="geometry" />
+        </mxCell>
+        <mxCell id="jev-details" value="[외부 시스템]&#10;검증한 장소 후보 판단" vertex="1" parent="jev" style="text;html=0;strokeColor=none;fillColor=none;fontFamily=Arial, Apple SD Gothic Neo, Malgun Gothic, sans-serif;fontColor=#475B74;fontSize=14;fontStyle=0;align=center;verticalAlign=middle;spacing=0;resizable=0;rotatable=0;">
+          <mxGeometry x="7" y="42" width="233" height="44" as="geometry" />
+        </mxCell>
+        <mxCell id="claude" value="" vertex="1" parent="1" style="rounded=1;arcSize=9;html=0;fillColor=#F2F5F9;strokeColor=#8DA1B8;strokeWidth=1.5;">
+          <mxGeometry x="873" y="596" width="247" height="93" as="geometry" />
+        </mxCell>
+        <mxCell id="claude-name" value="Claude" vertex="1" parent="claude" style="text;html=0;strokeColor=none;fillColor=none;fontFamily=Arial, Apple SD Gothic Neo, Malgun Gothic, sans-serif;fontColor=#14253D;fontSize=19;fontStyle=1;align=center;verticalAlign=middle;spacing=0;resizable=0;rotatable=0;">
+          <mxGeometry x="8" y="12" width="231" height="29" as="geometry" />
+        </mxCell>
+        <mxCell id="claude-details" value="[외부 시스템]&#10;일부 요청의 조회 도구 선택 보조" vertex="1" parent="claude" style="text;html=0;strokeColor=none;fillColor=none;fontFamily=Arial, Apple SD Gothic Neo, Malgun Gothic, sans-serif;fontColor=#475B74;fontSize=14;fontStyle=0;align=center;verticalAlign=middle;spacing=0;resizable=0;rotatable=0;">
+          <mxGeometry x="7" y="42" width="233" height="44" as="geometry" />
+        </mxCell>
+        <mxCell id="app" value="" vertex="1" parent="system-boundary" style="rounded=1;arcSize=9;html=0;fillColor=#DCEEFF;strokeColor=#3378B2;strokeWidth=1.5;">
+          <mxGeometry x="23" y="42" width="304" height="397" as="geometry" />
+        </mxCell>
+        <mxCell id="app-name" value="AAOS 앱" vertex="1" parent="app" style="text;html=0;strokeColor=none;fillColor=none;fontFamily=Arial, Apple SD Gothic Neo, Malgun Gothic, sans-serif;fontColor=#14253D;fontSize=27;fontStyle=1;align=center;verticalAlign=middle;spacing=0;resizable=0;rotatable=0;">
+          <mxGeometry x="8" y="143.5" width="288" height="29" as="geometry" />
+        </mxCell>
+        <mxCell id="app-details" value="[컨테이너 · Kotlin / Android]&#10;여정 상태 취합 · 맞춤 추천&#10;카드 · 지도 · 음성 출력" vertex="1" parent="app" style="text;html=0;strokeColor=none;fillColor=none;fontFamily=Arial, Apple SD Gothic Neo, Malgun Gothic, sans-serif;fontColor=#254F70;fontSize=14;fontStyle=0;align=center;verticalAlign=middle;spacing=0;resizable=0;rotatable=0;">
+          <mxGeometry x="7" y="188.5" width="290" height="83" as="geometry" />
+        </mxCell>
+        <mxCell id="store" value="" vertex="1" parent="system-boundary" style="shape=cylinder3;size=11;html=0;fillColor=#E4F3F0;strokeColor=#46978A;strokeWidth=1.5;">
+          <mxGeometry x="37" y="467" width="276" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="store-name" value="최근 이동 저장" vertex="1" parent="store" style="text;html=0;strokeColor=none;fillColor=none;fontFamily=Arial, Apple SD Gothic Neo, Malgun Gothic, sans-serif;fontColor=#14253D;fontSize=19;fontStyle=1;align=center;verticalAlign=middle;spacing=0;resizable=0;rotatable=0;">
+          <mxGeometry x="8" y="23" width="260" height="29" as="geometry" />
+        </mxCell>
+        <mxCell id="store-details" value="[데이터 저장소 · Android AtomicFile]&#10;recent-journey.json · 앱 내부" vertex="1" parent="store" style="text;html=0;strokeColor=none;fillColor=none;fontFamily=Arial, Apple SD Gothic Neo, Malgun Gothic, sans-serif;fontColor=#235950;fontSize=14;fontStyle=0;align=center;verticalAlign=middle;spacing=0;resizable=0;rotatable=0;">
+          <mxGeometry x="7" y="47" width="262" height="43" as="geometry" />
+        </mxCell>
+        <mxCell id="voice" value="음성 명령" edge="1" parent="1" source="driver" target="gleo" style="html=0;rounded=0;strokeColor=#465D77;strokeWidth=1.6;endArrow=block;endFill=1;endSize=7;fontFamily=Arial, Apple SD Gothic Neo, Malgun Gothic, sans-serif;fontSize=13;fontColor=#14253D;labelBackgroundColor=#FFFFFF;exitX=0;exitY=0.5;entryX=0.5;entryY=0;exitPerimeter=0;entryPerimeter=0;">
+          <mxGeometry x="-0.23" relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="164" y="154" />
+            </Array>
+            <mxPoint x="0" y="-12" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="use" value="터치 · 화면 표시" edge="1" parent="1" source="driver" target="app" style="html=0;rounded=0;strokeColor=#465D77;strokeWidth=1.6;endArrow=block;endFill=1;endSize=7;fontFamily=Arial, Apple SD Gothic Neo, Malgun Gothic, sans-serif;fontSize=13;fontColor=#14253D;labelBackgroundColor=#FFFFFF;exitX=0.5;exitY=1;entryX=0.5;entryY=0;exitPerimeter=0;entryPerimeter=0;startArrow=block;startFill=1;startSize=7;">
+          <mxGeometry x="0" relative="1" as="geometry">
+            <mxPoint x="60" y="-4" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="command" value="Intent · Callback" edge="1" parent="1" source="gleo" target="app" style="html=0;rounded=0;strokeColor=#465D77;strokeWidth=1.6;endArrow=block;endFill=1;endSize=7;fontFamily=Arial, Apple SD Gothic Neo, Malgun Gothic, sans-serif;fontSize=13;fontColor=#14253D;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.5;entryX=0;entryY=0.09193954659949623;exitPerimeter=0;entryPerimeter=0;startArrow=block;startFill=1;startSize=7;">
+          <mxGeometry x="0" relative="1" as="geometry">
+            <mxPoint x="0" y="-12" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="car" value="차량 신호 구독&#10;Android Car API" edge="1" parent="1" source="app" target="aaos" style="html=0;rounded=0;strokeColor=#465D77;strokeWidth=1.6;endArrow=block;endFill=1;endSize=7;fontFamily=Arial, Apple SD Gothic Neo, Malgun Gothic, sans-serif;fontSize=13;fontColor=#14253D;labelBackgroundColor=#FFFFFF;exitX=0;exitY=0.4017632241813602;entryX=1;entryY=0.5;exitPerimeter=0;entryPerimeter=0;">
+          <mxGeometry x="0" relative="1" as="geometry">
+            <mxPoint x="0" y="-18" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="pleos-link" value="위치·잔량·TTS&#10;Pleos SDK" edge="1" parent="1" source="app" target="pleos" style="html=0;rounded=0;strokeColor=#465D77;strokeWidth=1.6;endArrow=block;endFill=1;endSize=7;fontFamily=Arial, Apple SD Gothic Neo, Malgun Gothic, sans-serif;fontSize=13;fontColor=#14253D;labelBackgroundColor=#FFFFFF;exitX=0;exitY=0.7115869017632241;entryX=1;entryY=0.5;exitPerimeter=0;entryPerimeter=0;">
+          <mxGeometry x="0" relative="1" as="geometry">
+            <mxPoint x="0" y="-18" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="navi" value="지도·안내·조회&#10;SDK · HTTPS" edge="1" parent="1" source="app" target="kakao" style="html=0;rounded=0;strokeColor=#465D77;strokeWidth=1.6;endArrow=block;endFill=1;endSize=7;fontFamily=Arial, Apple SD Gothic Neo, Malgun Gothic, sans-serif;fontSize=13;fontColor=#14253D;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.09193954659949623;entryX=0;entryY=0.5;exitPerimeter=0;entryPerimeter=0;">
+          <mxGeometry x="0" relative="1" as="geometry">
+            <mxPoint x="0" y="-18" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="tour-link" value="장소 조회&#10;HTTPS" edge="1" parent="1" source="app" target="tour" style="html=0;rounded=0;strokeColor=#465D77;strokeWidth=1.6;endArrow=block;endFill=1;endSize=7;fontFamily=Arial, Apple SD Gothic Neo, Malgun Gothic, sans-serif;fontSize=13;fontColor=#14253D;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.3690176322418136;entryX=0;entryY=0.5;exitPerimeter=0;entryPerimeter=0;">
+          <mxGeometry x="0" relative="1" as="geometry">
+            <mxPoint x="0" y="-18" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="jev-link" value="후보 판단 요청&#10;HTTPS" edge="1" parent="1" source="app" target="jev" style="html=0;rounded=0;strokeColor=#465D77;strokeWidth=1.6;endArrow=block;endFill=1;endSize=7;fontFamily=Arial, Apple SD Gothic Neo, Malgun Gothic, sans-serif;fontSize=13;fontColor=#14253D;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.646095717884131;entryX=0;entryY=0.5;exitPerimeter=0;entryPerimeter=0;">
+          <mxGeometry x="0" relative="1" as="geometry">
+            <mxPoint x="0" y="-18" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="claude-link" value="조회 도구 선택&#10;HTTPS" edge="1" parent="1" source="app" target="claude" style="html=0;rounded=0;strokeColor=#465D77;strokeWidth=1.6;endArrow=block;endFill=1;endSize=7;fontFamily=Arial, Apple SD Gothic Neo, Malgun Gothic, sans-serif;fontSize=13;fontColor=#14253D;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.9231738035264484;entryX=0;entryY=0.5;exitPerimeter=0;entryPerimeter=0;">
+          <mxGeometry x="0" relative="1" as="geometry">
+            <mxPoint x="0" y="-18" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="persist" value="사용자별 한 건 읽기·쓰기" edge="1" parent="system-boundary" source="app" target="store" style="html=0;rounded=0;strokeColor=#465D77;strokeWidth=1.6;endArrow=block;endFill=1;endSize=7;fontFamily=Arial, Apple SD Gothic Neo, Malgun Gothic, sans-serif;fontSize=13;fontColor=#14253D;labelBackgroundColor=#FFFFFF;exitX=0.5;exitY=1;entryX=0.5;entryY=0;exitPerimeter=0;entryPerimeter=0;">
+          <mxGeometry x="0" relative="1" as="geometry">
+            <mxPoint x="106" y="-2" as="offset" />
+          </mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="component" name="C3 컴포넌트">
+    <mxGraphModel grid="1" gridSize="10" page="1" pageScale="1" pageWidth="1340" pageHeight="860" background="#FFFFFF">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="title" value="C3 컴포넌트" vertex="1" parent="1" style="text;html=0;strokeColor=none;fillColor=none;fontFamily=Arial, Apple SD Gothic Neo, Malgun Gothic, sans-serif;fontColor=#14253D;fontSize=33;fontStyle=1;align=left;verticalAlign=middle;spacing=0;resizable=0;rotatable=0;">
+          <mxGeometry x="40" y="20" width="1260" height="42" as="geometry" />
+        </mxCell>
+        <mxCell id="subtitle" value="AAOS 앱의 Gleo 입력·통합 여정 상태·장소 추천·출력 연결" vertex="1" parent="1" style="text;html=0;strokeColor=none;fillColor=none;fontFamily=Arial, Apple SD Gothic Neo, Malgun Gothic, sans-serif;fontColor=#475B74;fontSize=16;fontStyle=0;align=left;verticalAlign=middle;spacing=0;resizable=0;rotatable=0;">
+          <mxGeometry x="40" y="65" width="1260" height="25" as="geometry" />
+        </mxCell>
+        <mxCell id="app-boundary" value="" vertex="1" parent="1" style="rounded=1;arcSize=3;fillColor=#F5FAFF;strokeColor=#5B92BF;strokeWidth=1.7;dashed=1;dashPattern=5 4;container=1;">
+          <mxGeometry x="40" y="204" width="1260" height="626" as="geometry" />
+        </mxCell>
+        <mxCell id="app-boundary-name" value="AAOS 앱 [컨테이너 · Kotlin / Android]" vertex="1" parent="app-boundary" style="text;html=0;strokeColor=none;fillColor=none;fontFamily=Arial, Apple SD Gothic Neo, Malgun Gothic, sans-serif;fontColor=#245987;fontSize=14;fontStyle=1;align=center;verticalAlign=middle;spacing=0;resizable=0;rotatable=0;">
+          <mxGeometry x="450" y="9" width="350" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="gleo-system" value="" vertex="1" parent="1" style="rounded=1;arcSize=9;html=0;fillColor=#F2F5F9;strokeColor=#8DA1B8;strokeWidth=1.5;">
+          <mxGeometry x="90" y="103" width="270" height="92" as="geometry" />
+        </mxCell>
+        <mxCell id="gleo-system-name" value="Gleo" vertex="1" parent="gleo-system" style="text;html=0;strokeColor=none;fillColor=none;fontFamily=Arial, Apple SD Gothic Neo, Malgun Gothic, sans-serif;fontColor=#14253D;fontSize=19;fontStyle=1;align=center;verticalAlign=middle;spacing=0;resizable=0;rotatable=0;">
+          <mxGeometry x="8" y="12" width="254" height="29" as="geometry" />
+        </mxCell>
+        <mxCell id="gleo-system-details" value="[외부 시스템]&#10;음성 명령 전달" vertex="1" parent="gleo-system" style="text;html=0;strokeColor=none;fillColor=none;fontFamily=Arial, Apple SD Gothic Neo, Malgun Gothic, sans-serif;fontColor=#475B74;fontSize=14;fontStyle=0;align=center;verticalAlign=middle;spacing=0;resizable=0;rotatable=0;">
+          <mxGeometry x="7" y="42" width="256" height="44" as="geometry" />
+        </mxCell>
+        <mxCell id="gleo-input" value="" vertex="1" parent="app-boundary" style="rounded=1;arcSize=10;html=0;fillColor=#DCEEFF;strokeColor=#3378B2;strokeWidth=1.5;">
+          <mxGeometry x="50" y="53" width="270" height="116" as="geometry" />
+        </mxCell>
+        <mxCell id="gleo-input-name" value="Gleo 입력" vertex="1" parent="gleo-input" style="text;html=0;strokeColor=none;fillColor=none;fontFamily=Arial, Apple SD Gothic Neo, Malgun Gothic, sans-serif;fontColor=#14253D;fontSize=20;fontStyle=1;align=center;verticalAlign=middle;spacing=0;resizable=0;rotatable=0;">
+          <mxGeometry x="10" y="12" width="250" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="gleo-input-package" value="[컴포넌트 · input/gleo]" vertex="1" parent="gleo-input" style="text;html=0;strokeColor=none;fillColor=none;fontFamily=Arial, Apple SD Gothic Neo, Malgun Gothic, sans-serif;fontColor=#245987;fontSize=13;fontStyle=0;align=center;verticalAlign=middle;spacing=0;resizable=0;rotatable=0;">
+          <mxGeometry x="8" y="41" width="254" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="gleo-input-description" value="Intent 해석·명령 정규화&#10;접수 Callback 전송" vertex="1" parent="gleo-input" style="text;html=0;strokeColor=none;fillColor=none;fontFamily=Arial, Apple SD Gothic Neo, Malgun Gothic, sans-serif;fontColor=#475B74;fontSize=15;fontStyle=0;align=center;verticalAlign=middle;spacing=0;resizable=0;rotatable=0;">
+          <mxGeometry x="9" y="65" width="252" height="41" as="geometry" />
+        </mxCell>
+        <mxCell id="orchestration" value="" vertex="1" parent="app-boundary" style="rounded=1;arcSize=10;html=0;fillColor=#FFFFFF;strokeColor=#8DA1B8;strokeWidth=1.5;">
+          <mxGeometry x="470" y="53" width="270" height="116" as="geometry" />
+        </mxCell>
+        <mxCell id="orchestration-name" value="앱 실행 연결" vertex="1" parent="orchestration" style="text;html=0;strokeColor=none;fillColor=none;fontFamily=Arial, Apple SD Gothic Neo, Malgun Gothic, sans-serif;fontColor=#14253D;fontSize=20;fontStyle=1;align=center;verticalAlign=middle;spacing=0;resizable=0;rotatable=0;">
+          <mxGeometry x="10" y="12" width="250" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="orchestration-package" value="[컴포넌트 · MainActivity · app]" vertex="1" parent="orchestration" style="text;html=0;strokeColor=none;fillColor=none;fontFamily=Arial, Apple SD Gothic Neo, Malgun Gothic, sans-serif;fontColor=#245987;fontSize=13;fontStyle=0;align=center;verticalAlign=middle;spacing=0;resizable=0;rotatable=0;">
+          <mxGeometry x="8" y="41" width="254" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="orchestration-description" value="Gleo 명시 요청 연결&#10;앞화면 정차 중 자동 조회 시작 조건 검사" vertex="1" parent="orchestration" style="text;html=0;strokeColor=none;fillColor=none;fontFamily=Arial, Apple SD Gothic Neo, Malgun Gothic, sans-serif;fontColor=#475B74;fontSize=15;fontStyle=0;align=center;verticalAlign=middle;spacing=0;resizable=0;rotatable=0;">
+          <mxGeometry x="9" y="65" width="252" height="41" as="geometry" />
+        </mxCell>
+        <mxCell id="runner" value="" vertex="1" parent="app-boundary" style="rounded=1;arcSize=10;html=0;fillColor=#DCEEFF;strokeColor=#3378B2;strokeWidth=1.5;">
+          <mxGeometry x="890" y="53" width="270" height="116" as="geometry" />
+        </mxCell>
+        <mxCell id="runner-name" value="Runner" vertex="1" parent="runner" style="text;html=0;strokeColor=none;fillColor=none;fontFamily=Arial, Apple SD Gothic Neo, Malgun Gothic, sans-serif;fontColor=#14253D;fontSize=20;fontStyle=1;align=center;verticalAlign=middle;spacing=0;resizable=0;rotatable=0;">
+          <mxGeometry x="10" y="12" width="250" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="runner-package" value="[컴포넌트 · app/recommendation]" vertex="1" parent="runner" style="text;html=0;strokeColor=none;fillColor=none;fontFamily=Arial, Apple SD Gothic Neo, Malgun Gothic, sans-serif;fontColor=#245987;fontSize=13;fontStyle=0;align=center;verticalAlign=middle;spacing=0;resizable=0;rotatable=0;">
+          <mxGeometry x="8" y="41" width="254" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="runner-description" value="요청 하나 실행·취소&#10;늦거나 무효한 응답 폐기" vertex="1" parent="runner" style="text;html=0;strokeColor=none;fillColor=none;fontFamily=Arial, Apple SD Gothic Neo, Malgun Gothic, sans-serif;fontColor=#475B74;fontSize=15;fontStyle=0;align=center;verticalAlign=middle;spacing=0;resizable=0;rotatable=0;">
+          <mxGeometry x="9" y="65" width="252" height="41" as="geometry" />
+        </mxCell>
+        <mxCell id="journey-input" value="" vertex="1" parent="app-boundary" style="rounded=1;arcSize=10;html=0;fillColor=#FFFFFF;strokeColor=#8DA1B8;strokeWidth=1.5;">
+          <mxGeometry x="50" y="250" width="270" height="116" as="geometry" />
+        </mxCell>
+        <mxCell id="journey-input-name" value="여정 입력" vertex="1" parent="journey-input" style="text;html=0;strokeColor=none;fillColor=none;fontFamily=Arial, Apple SD Gothic Neo, Malgun Gothic, sans-serif;fontColor=#14253D;fontSize=20;fontStyle=1;align=center;verticalAlign=middle;spacing=0;resizable=0;rotatable=0;">
+          <mxGeometry x="10" y="12" width="250" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="journey-input-package" value="[컴포넌트 · app/entry]" vertex="1" parent="journey-input" style="text;html=0;strokeColor=none;fillColor=none;fontFamily=Arial, Apple SD Gothic Neo, Malgun Gothic, sans-serif;fontColor=#245987;fontSize=13;fontStyle=0;align=center;verticalAlign=middle;spacing=0;resizable=0;rotatable=0;">
+          <mxGeometry x="8" y="41" width="254" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="journey-input-description" value="이동 상황 문장 접수&#10;최근 이동의 추천 맥락 재활성화" vertex="1" parent="journey-input" style="text;html=0;strokeColor=none;fillColor=none;fontFamily=Arial, Apple SD Gothic Neo, Malgun Gothic, sans-serif;fontColor=#475B74;fontSize=15;fontStyle=0;align=center;verticalAlign=middle;spacing=0;resizable=0;rotatable=0;">
+          <mxGeometry x="9" y="65" width="252" height="41" as="geometry" />
+        </mxCell>
+        <mxCell id="trip-context" value="" vertex="1" parent="app-boundary" style="rounded=1;arcSize=10;html=0;fillColor=#DCEEFF;strokeColor=#3378B2;strokeWidth=1.5;">
+          <mxGeometry x="470" y="250" width="270" height="116" as="geometry" />
+        </mxCell>
+        <mxCell id="trip-context-name" value="Trip Context Engine" vertex="1" parent="trip-context" style="text;html=0;strokeColor=none;fillColor=none;fontFamily=Arial, Apple SD Gothic Neo, Malgun Gothic, sans-serif;fontColor=#14253D;fontSize=20;fontStyle=1;align=center;verticalAlign=middle;spacing=0;resizable=0;rotatable=0;">
+          <mxGeometry x="10" y="12" width="250" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="trip-context-package" value="[컴포넌트 · context/engine]" vertex="1" parent="trip-context" style="text;html=0;strokeColor=none;fillColor=none;fontFamily=Arial, Apple SD Gothic Neo, Malgun Gothic, sans-serif;fontColor=#245987;fontSize=13;fontStyle=0;align=center;verticalAlign=middle;spacing=0;resizable=0;rotatable=0;">
+          <mxGeometry x="8" y="41" width="254" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="trip-context-description" value="차량·위치·Kakao 안내·여정 취합&#10;유효성·불일치 검사" vertex="1" parent="trip-context" style="text;html=0;strokeColor=none;fillColor=none;fontFamily=Arial, Apple SD Gothic Neo, Malgun Gothic, sans-serif;fontColor=#475B74;fontSize=15;fontStyle=0;align=center;verticalAlign=middle;spacing=0;resizable=0;rotatable=0;">
+          <mxGeometry x="9" y="65" width="252" height="41" as="geometry" />
+        </mxCell>
+        <mxCell id="agent" value="" vertex="1" parent="app-boundary" style="rounded=1;arcSize=10;html=0;fillColor=#DCEEFF;strokeColor=#3378B2;strokeWidth=1.5;">
+          <mxGeometry x="890" y="250" width="270" height="116" as="geometry" />
+        </mxCell>
+        <mxCell id="agent-name" value="추천 Agent" vertex="1" parent="agent" style="text;html=0;strokeColor=none;fillColor=none;fontFamily=Arial, Apple SD Gothic Neo, Malgun Gothic, sans-serif;fontColor=#14253D;fontSize=20;fontStyle=1;align=center;verticalAlign=middle;spacing=0;resizable=0;rotatable=0;">
+          <mxGeometry x="10" y="12" width="250" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="agent-package" value="[컴포넌트 · agent]" vertex="1" parent="agent" style="text;html=0;strokeColor=none;fillColor=none;fontFamily=Arial, Apple SD Gothic Neo, Malgun Gothic, sans-serif;fontColor=#245987;fontSize=13;fontStyle=0;align=center;verticalAlign=middle;spacing=0;resizable=0;rotatable=0;">
+          <mxGeometry x="8" y="41" width="254" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="agent-description" value="Travel·Commute 중 요청별 하나&#10;조회 계획·규칙 검증·Jev 판단 연결" vertex="1" parent="agent" style="text;html=0;strokeColor=none;fillColor=none;fontFamily=Arial, Apple SD Gothic Neo, Malgun Gothic, sans-serif;fontColor=#475B74;fontSize=15;fontStyle=0;align=center;verticalAlign=middle;spacing=0;resizable=0;rotatable=0;">
+          <mxGeometry x="9" y="65" width="252" height="41" as="geometry" />
+        </mxCell>
+        <mxCell id="home" value="" vertex="1" parent="app-boundary" style="rounded=1;arcSize=10;html=0;fillColor=#FFFFFF;strokeColor=#8DA1B8;strokeWidth=1.5;">
+          <mxGeometry x="470" y="447" width="270" height="116" as="geometry" />
+        </mxCell>
+        <mxCell id="home-name" value="Home" vertex="1" parent="home" style="text;html=0;strokeColor=none;fillColor=none;fontFamily=Arial, Apple SD Gothic Neo, Malgun Gothic, sans-serif;fontColor=#14253D;fontSize=20;fontStyle=1;align=center;verticalAlign=middle;spacing=0;resizable=0;rotatable=0;">
+          <mxGeometry x="10" y="12" width="250" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="home-package" value="[컴포넌트 · ui · A2UI]" vertex="1" parent="home" style="text;html=0;strokeColor=none;fillColor=none;fontFamily=Arial, Apple SD Gothic Neo, Malgun Gothic, sans-serif;fontColor=#245987;fontSize=13;fontStyle=0;align=center;verticalAlign=middle;spacing=0;resizable=0;rotatable=0;">
+          <mxGeometry x="8" y="41" width="254" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="home-description" value="추천 카드·상태 표시&#10;카드·지도 조작" vertex="1" parent="home" style="text;html=0;strokeColor=none;fillColor=none;fontFamily=Arial, Apple SD Gothic Neo, Malgun Gothic, sans-serif;fontColor=#475B74;fontSize=15;fontStyle=0;align=center;verticalAlign=middle;spacing=0;resizable=0;rotatable=0;">
+          <mxGeometry x="9" y="65" width="252" height="41" as="geometry" />
+        </mxCell>
+        <mxCell id="output" value="" vertex="1" parent="app-boundary" style="rounded=1;arcSize=10;html=0;fillColor=#DCEEFF;strokeColor=#3378B2;strokeWidth=1.5;">
+          <mxGeometry x="890" y="447" width="270" height="116" as="geometry" />
+        </mxCell>
+        <mxCell id="output-name" value="출력 Controller" vertex="1" parent="output" style="text;html=0;strokeColor=none;fillColor=none;fontFamily=Arial, Apple SD Gothic Neo, Malgun Gothic, sans-serif;fontColor=#14253D;fontSize=20;fontStyle=1;align=center;verticalAlign=middle;spacing=0;resizable=0;rotatable=0;">
+          <mxGeometry x="10" y="12" width="250" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="output-package" value="[컴포넌트 · output/recommendation]" vertex="1" parent="output" style="text;html=0;strokeColor=none;fillColor=none;fontFamily=Arial, Apple SD Gothic Neo, Malgun Gothic, sans-serif;fontColor=#245987;fontSize=13;fontStyle=0;align=center;verticalAlign=middle;spacing=0;resizable=0;rotatable=0;">
+          <mxGeometry x="8" y="41" width="254" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="output-description" value="카드 표시·보관·만료&#10;핀·목적지 확인·음성 응답 요청" vertex="1" parent="output" style="text;html=0;strokeColor=none;fillColor=none;fontFamily=Arial, Apple SD Gothic Neo, Malgun Gothic, sans-serif;fontColor=#475B74;fontSize=15;fontStyle=0;align=center;verticalAlign=middle;spacing=0;resizable=0;rotatable=0;">
+          <mxGeometry x="9" y="65" width="252" height="41" as="geometry" />
+        </mxCell>
+        <mxCell id="intent" value="Intent · 접수 Callback" edge="1" parent="1" source="gleo-system" target="gleo-input" style="html=0;rounded=0;strokeColor=#465D77;strokeWidth=1.6;endArrow=block;endFill=1;endSize=7;fontFamily=Arial, Apple SD Gothic Neo, Malgun Gothic, sans-serif;fontSize=13;fontColor=#14253D;labelBackgroundColor=#FFFFFF;exitX=0.5;exitY=1;entryX=0.5;entryY=0;exitPerimeter=0;entryPerimeter=0;startArrow=block;startFill=1;startSize=7;">
+          <mxGeometry x="0" relative="1" as="geometry">
+            <mxPoint x="78" y="0" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="explicit-request" value="명시 추천 요청" edge="1" parent="app-boundary" source="gleo-input" target="orchestration" style="html=0;rounded=0;strokeColor=#465D77;strokeWidth=1.6;endArrow=block;endFill=1;endSize=7;fontFamily=Arial, Apple SD Gothic Neo, Malgun Gothic, sans-serif;fontSize=13;fontColor=#14253D;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.5;entryX=0;entryY=0.5;exitPerimeter=0;entryPerimeter=0;">
+          <mxGeometry x="0" relative="1" as="geometry">
+            <mxPoint x="0" y="-12" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="recommendation-start" value="자동·명시 요청 실행" edge="1" parent="app-boundary" source="orchestration" target="runner" style="html=0;rounded=0;strokeColor=#465D77;strokeWidth=1.6;endArrow=block;endFill=1;endSize=7;fontFamily=Arial, Apple SD Gothic Neo, Malgun Gothic, sans-serif;fontSize=13;fontColor=#14253D;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.5;entryX=0;entryY=0.5;exitPerimeter=0;entryPerimeter=0;">
+          <mxGeometry x="0" relative="1" as="geometry">
+            <mxPoint x="0" y="-12" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="journey-command" value="이동 상황 접수&#10;이전 이동 계속" edge="1" parent="app-boundary" source="gleo-input" target="journey-input" style="html=0;rounded=0;strokeColor=#465D77;strokeWidth=1.6;endArrow=block;endFill=1;endSize=7;fontFamily=Arial, Apple SD Gothic Neo, Malgun Gothic, sans-serif;fontSize=13;fontColor=#14253D;labelBackgroundColor=#FFFFFF;exitX=0.5;exitY=1;entryX=0.5;entryY=0;exitPerimeter=0;entryPerimeter=0;">
+          <mxGeometry x="0" relative="1" as="geometry">
+            <mxPoint x="62" y="0" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="journey-state" value="활성 여정 상태" edge="1" parent="app-boundary" source="journey-input" target="trip-context" style="html=0;rounded=0;strokeColor=#465D77;strokeWidth=1.6;endArrow=block;endFill=1;endSize=7;fontFamily=Arial, Apple SD Gothic Neo, Malgun Gothic, sans-serif;fontSize=13;fontColor=#14253D;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.5;entryX=0;entryY=0.5;exitPerimeter=0;entryPerimeter=0;">
+          <mxGeometry x="0" relative="1" as="geometry">
+            <mxPoint x="0" y="-12" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="trip-for-request" value="통합 여정 상태" edge="1" parent="app-boundary" source="trip-context" target="runner" style="html=0;rounded=0;strokeColor=#465D77;strokeWidth=1.6;endArrow=block;endFill=1;endSize=7;fontFamily=Arial, Apple SD Gothic Neo, Malgun Gothic, sans-serif;fontSize=13;fontColor=#14253D;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.23;entryX=0.23;entryY=1;exitPerimeter=0;entryPerimeter=0;">
+          <mxGeometry x="0.36" relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="812" y="276.68" />
+              <mxPoint x="812" y="192" />
+              <mxPoint x="952.1" y="192" />
+            </Array>
+            <mxPoint x="4" y="-9" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="run-agent" value="추천 실행" edge="1" parent="app-boundary" source="runner" target="agent" style="html=0;rounded=0;strokeColor=#465D77;strokeWidth=1.6;endArrow=block;endFill=1;endSize=7;fontFamily=Arial, Apple SD Gothic Neo, Malgun Gothic, sans-serif;fontSize=13;fontColor=#14253D;labelBackgroundColor=#FFFFFF;exitX=0.44;exitY=1;entryX=0.44;entryY=0;exitPerimeter=0;entryPerimeter=0;">
+          <mxGeometry x="0" relative="1" as="geometry">
+            <mxPoint x="-36" y="0" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="return-agent-result" value="결과 반환" edge="1" parent="app-boundary" source="agent" target="runner" style="html=0;rounded=0;strokeColor=#465D77;strokeWidth=1.6;endArrow=block;endFill=1;endSize=7;fontFamily=Arial, Apple SD Gothic Neo, Malgun Gothic, sans-serif;fontSize=13;fontColor=#14253D;labelBackgroundColor=#FFFFFF;exitX=0.75;exitY=0;entryX=0.75;entryY=1;exitPerimeter=0;entryPerimeter=0;">
+          <mxGeometry x="0" relative="1" as="geometry">
+            <mxPoint x="37" y="0" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="output-result" value="상태·유효&#10;결과 전달" edge="1" parent="app-boundary" source="runner" target="output" style="html=0;rounded=0;strokeColor=#465D77;strokeWidth=1.6;endArrow=block;endFill=1;endSize=7;fontFamily=Arial, Apple SD Gothic Neo, Malgun Gothic, sans-serif;fontSize=13;fontColor=#14253D;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.5;entryX=1;entryY=0.5;exitPerimeter=0;entryPerimeter=0;">
+          <mxGeometry x="0" relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1206" y="111" />
+              <mxPoint x="1206" y="505" />
+            </Array>
+            <mxPoint x="0" y="0" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="trip-for-output" value="결과 재검증" edge="1" parent="app-boundary" source="trip-context" target="output" style="html=0;rounded=0;strokeColor=#465D77;strokeWidth=1.6;endArrow=block;endFill=1;endSize=7;fontFamily=Arial, Apple SD Gothic Neo, Malgun Gothic, sans-serif;fontSize=13;fontColor=#14253D;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.72;entryX=0;entryY=0.3;exitPerimeter=0;entryPerimeter=0;">
+          <mxGeometry x="0.68" relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="812" y="333.52" />
+              <mxPoint x="812" y="481.79999999999995" />
+            </Array>
+            <mxPoint x="0" y="-16" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="output-state" value="카드·상태 전달" edge="1" parent="app-boundary" source="output" target="home" style="html=0;rounded=0;strokeColor=#465D77;strokeWidth=1.6;endArrow=block;endFill=1;endSize=7;fontFamily=Arial, Apple SD Gothic Neo, Malgun Gothic, sans-serif;fontSize=13;fontColor=#14253D;labelBackgroundColor=#FFFFFF;exitX=0;exitY=0.68;entryX=1;entryY=0.68;exitPerimeter=0;entryPerimeter=0;">
+          <mxGeometry x="0" relative="1" as="geometry">
+            <mxPoint x="0" y="-12" as="offset" />
+          </mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+
+</mxfile>
