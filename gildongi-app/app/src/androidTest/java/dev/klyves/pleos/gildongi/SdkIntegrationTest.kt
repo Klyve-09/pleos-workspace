@@ -3,22 +3,18 @@ package dev.klyves.pleos.gildongi
 import android.os.Bundle
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
-import dev.klyves.pleos.tts.PlaybackPhase
-import dev.klyves.pleos.tts.PleosSpeechPlayer
 import dev.klyves.pleos.vehicle.SignalStatus
 import dev.klyves.pleos.vehicle.VehicleMonitor
 import dev.klyves.pleos.vehicle.VehicleSnapshot
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
-import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.BeforeClass
 import org.junit.Test
 import org.junit.runner.RunWith
 
-// 범위: 실제 Pleos 차량·TTS 서비스를 사용하는 계측이다. 차량 입력과 서비스 준비는 외부 환경에 의존한다.
-// 권한을 미리 부여하므로 최초 실행의 권한 요청·거부 흐름이나 실차 동작을 검증하는 시험은 아니다.
+// Pleos SDK의 차량 신호를 확인한다. 차량 입력과 서비스 준비는 외부 환경에 의존한다.
 @RunWith(AndroidJUnit4::class)
 class SdkIntegrationTest {
     private val instrumentation get() = InstrumentationRegistry.getInstrumentation()
@@ -122,44 +118,6 @@ class SdkIntegrationTest {
         }
     }
 
-    // 검증: 실제 TTS 완료 후 다음 발화가 PLAYING에 도달한 상태에서 중지하고, 새 발화도 완료되는지 확인한다.
-    // 범위: SDK 상태를 관측하며 실제 청취 품질과 앱의 오디오 포커스 정책은 별도 검증이다.
-    @Test
-    fun speechOutputCompletesAndCanRestartAfterStop() {
-        val values = LinkedBlockingQueue<PlaybackPhase>()
-        lateinit var player: PleosSpeechPlayer
-        instrumentation.runOnMainSync {
-            player = PleosSpeechPlayer(context) { values.offer(it.phase) }
-            player.speak("차량 정보를 확인했습니다.")
-        }
-        try {
-            awaitPhase(values, PlaybackPhase.COMPLETE)
-            instrumentation.runOnMainSync {
-                player.speak("읽기를 중지합니다. 차량 정보를 읽고 있습니다.")
-            }
-            awaitPhase(values, PlaybackPhase.PLAYING)
-            instrumentation.runOnMainSync { player.stop() }
-            awaitPhase(values, PlaybackPhase.STOPPED)
-            instrumentation.runOnMainSync {
-                assertEquals(PlaybackPhase.STOPPED, player.state.phase)
-            }
-            values.clear()
-            instrumentation.runOnMainSync { player.speak("다시 읽습니다.") }
-            awaitPhase(values, PlaybackPhase.COMPLETE)
-        } finally {
-            instrumentation.runOnMainSync { player.close() }
-        }
-    }
-
-    private fun awaitPhase(values: LinkedBlockingQueue<PlaybackPhase>, expected: PlaybackPhase) {
-        val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(20)
-        while (System.nanoTime() < deadline) {
-            val phase = values.poll(1, TimeUnit.SECONDS) ?: continue
-            assertTrue("Speech SDK reported an error", phase != PlaybackPhase.ERROR)
-            if (phase == expected) return
-        }
-        throw AssertionError("No $expected callback from the actual speech service")
-    }
     companion object {
         @JvmStatic
         @BeforeClass

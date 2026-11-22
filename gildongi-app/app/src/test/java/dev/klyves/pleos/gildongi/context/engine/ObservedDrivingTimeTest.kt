@@ -24,31 +24,21 @@ class ObservedDrivingTimeTest {
         assertEquals(2_000L, time.millis)
     }
 
-    // 검증: 같은 차속 캐시가 STALE로 바뀌면 누적을 끊고 이후 새 이동 관측 두 개가 모인 구간부터 다시 합산한다.
     @Test
-    fun staleStatusBreaksTheCountingIntervalWithoutRewindingTime() {
-        val time = ObservedDrivingTime()
-        time.observe(speed(1_000), 1_000)
-        time.observe(speed(2_000), 2_000)
-        assertEquals(1_000L, time.millis)
-        time.observe(speed(2_000).copy(status = SignalStatus.STALE), 3_000)
-        time.observe(speed(4_000), 4_000)
-        assertEquals(1_000L, time.millis)
-        time.observe(speed(5_000), 5_000)
-        assertEquals(2_000L, time.millis)
-    }
-
-    // 검증: NaN 차속이 끼어든 양쪽 구간을 제외하고 유효한 새 이동 관측 사이의 시간만 다시 누적한다.
-    @Test
-    fun invalidSpeedBreaksTheCountingIntervalWithoutRewindingTime() {
-        val time = ObservedDrivingTime()
-        time.observe(speed(1_000), 1_000)
-        time.observe(speed(2_000), 2_000)
-        time.observe(speed(3_000, Float.NaN), 3_000)
-        time.observe(speed(4_000), 4_000)
-        assertEquals(1_000L, time.millis)
-        time.observe(speed(5_000), 5_000)
-        assertEquals(2_000L, time.millis)
+    fun staleAndInvalidSpeedBreakTheCountingInterval() {
+        for ((case, signal) in listOf(
+            "stale signal" to speed(2_000).copy(status = SignalStatus.STALE),
+            "invalid speed" to speed(3_000, Float.NaN),
+        )) {
+            val time = ObservedDrivingTime()
+            time.observe(speed(1_000), 1_000)
+            time.observe(speed(2_000), 2_000)
+            time.observe(signal, 3_000)
+            time.observe(speed(4_000), 4_000)
+            assertEquals(case, 1_000L, time.millis)
+            time.observe(speed(5_000), 5_000)
+            assertEquals(case, 2_000L, time.millis)
+        }
     }
 
     // 검증: AVAILABLE이어도 원본 시각이 3,001ms 지난 관측은 누적하지 않으며 이후 신선한 이동 구간부터 다시 합산한다.

@@ -1,7 +1,6 @@
 package dev.klyves.pleos.gildongi
 
 import android.content.Intent
-import android.graphics.Bitmap
 import android.view.ViewGroup
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.CompositionLocalProvider
@@ -14,6 +13,7 @@ import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
@@ -63,7 +63,6 @@ class SpeechCaptionIntegrationTest {
             val text = waitForCaption(scenario)
             assertTrue(text == context.getString(VehicleAdviceKind.GROUP_BREAK.speech))
             assertDrivingControlsLocked()
-            capture("vehicle-driving-auto-voice.png")
             waitForPhase(scenario, PlaybackPhase.COMPLETE)
             assertCleared(scenario)
             scenario.recreate()
@@ -156,7 +155,6 @@ class SpeechCaptionIntegrationTest {
         assertTrue(
             text.length < (context.getString(advice.title) + context.getString(advice.body)).length,
         )
-        capture("vehicle-auto-voice.png")
         waitForPhase(scenario, PlaybackPhase.COMPLETE)
         assertCleared(scenario)
         scenario.recreate()
@@ -167,11 +165,7 @@ class SpeechCaptionIntegrationTest {
             }
             restored
         }
-        val deadline = android.os.SystemClock.elapsedRealtime() + 4_000L
-        while (android.os.SystemClock.elapsedRealtime() < deadline) {
-            scenario.onActivity { assertFalse(it.serviceState.value.playback.isBusy) }
-            android.os.SystemClock.sleep(100)
-        }
+        assertQuietFor(scenario, 4_000L)
     }
 
     // 이전 이동 확인 이유·실제 시작 TTS·Gleo 계속 Intent 후 자동 낭독을 확인한다.
@@ -211,7 +205,6 @@ class SpeechCaptionIntegrationTest {
                         waitForCaption(scenario) ==
                             context.getString(R.string.entry_previous_prompt, text),
                     )
-                    capture("vehicle-confirming-voice.png")
                     waitForPhase(scenario, PlaybackPhase.COMPLETE)
 
                     context.startActivity(
@@ -243,7 +236,7 @@ class SpeechCaptionIntegrationTest {
 
     @Test
     fun actualSpeechCaptionClearsOnCompletionStopAndBackground() = withJourney { scenario ->
-        compose.onNodeWithTag("demo-speech-caption").assertDoesNotExist()
+        assertCleared(scenario)
         readVehicle()
         val firstText = waitForCaption(scenario)
         assertTrue(firstText.startsWith(context.getString(R.string.vehicle_read_intro)))
@@ -265,7 +258,6 @@ class SpeechCaptionIntegrationTest {
             caption.top > (home.top + home.bottom) / 2f,
         )
         assertTrue("Caption stays inside Home", caption.bottom <= home.bottom)
-        capture("demo-caption-wide.png")
         waitForPhase(scenario, PlaybackPhase.COMPLETE)
         assertCleared(scenario)
 
@@ -273,6 +265,11 @@ class SpeechCaptionIntegrationTest {
         waitForCaption(scenario)
         compose.onNodeWithTag("stop-speech").performClick()
         waitForPhase(scenario, PlaybackPhase.STOPPED)
+        assertCleared(scenario)
+
+        readVehicle()
+        waitForCaption(scenario)
+        waitForPhase(scenario, PlaybackPhase.COMPLETE)
         assertCleared(scenario)
 
         readVehicle()
@@ -324,7 +321,6 @@ class SpeechCaptionIntegrationTest {
                 assertTrue(getLayout(layouts))
                 assertFalse("The entire long subtitle must fit", layouts.single().hasVisualOverflow)
             }
-        capture("demo-caption-compact-dark.png")
     }
 
     private fun readVehicle() {
@@ -337,9 +333,10 @@ class SpeechCaptionIntegrationTest {
         compose.waitUntil(20_000) {
             scenario.onActivity {
                 val state = it.serviceState.value
-                if (state.playback.phase == PlaybackPhase.PLAYING) text = state.speechText
+                text = state.speechText.takeIf { state.playback.phase == PlaybackPhase.PLAYING }
             }
-            !text.isNullOrBlank()
+            !text.isNullOrBlank() &&
+                compose.onAllNodesWithTag("demo-speech-caption").fetchSemanticsNodes().isNotEmpty()
         }
         compose.onNodeWithTag("demo-speech-caption").assertIsDisplayed()
         return requireNotNull(text)
@@ -355,7 +352,9 @@ class SpeechCaptionIntegrationTest {
 
     private fun assertCleared(scenario: ActivityScenario<MainActivity>) {
         scenario.onActivity { assertNull(it.serviceState.value.speechText) }
-        compose.onNodeWithTag("demo-speech-caption").assertDoesNotExist()
+        compose.waitUntil("Speech caption is removed", 5_000) {
+            compose.onAllNodesWithTag("demo-speech-caption").fetchSemanticsNodes().isEmpty()
+        }
     }
 
     private fun withJourney(
@@ -388,18 +387,6 @@ class SpeechCaptionIntegrationTest {
         } finally {
             if (backup == null) recentFile.delete() else recentFile.writeBytes(backup)
         }
-    }
-
-    private fun capture(name: String) {
-        // Compose semantics can settle before the native window/splash transition is drawn.
-        compose.waitForIdle()
-        instrumentation.waitForIdleSync()
-        android.os.SystemClock.sleep(1_000)
-        val image = instrumentation.uiAutomation.takeScreenshot()
-        context.cacheDir.resolve(name).outputStream().use {
-            image.compress(Bitmap.CompressFormat.PNG, 100, it)
-        }
-        image.recycle()
     }
 
     companion object {

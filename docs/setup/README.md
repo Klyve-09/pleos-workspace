@@ -64,31 +64,31 @@ Gleo 이동 상황 접수와 차량 정보 TTS에는 Jev 설정이 필요하지 
 
 ## 길동이앱 차량·음성 연동 검증
 
-먼저 앱과 테스트 APK를 빌드·설치합니다. 아래 `-g`는 계측에 필요한 런타임 권한을 미리 부여하는 시험용 설치 옵션입니다.
+앱과 테스트 APK를 빌드한 뒤 현재 운전자 프로필에 설치합니다. 아래 `-g`는 계측에 필요한 런타임 권한을 미리 부여하는 시험용 설치 옵션입니다.
 
 ```sh
 source scripts/env.sh
 ./gildongi-app/gradlew -p gildongi-app :app:assembleDebug :app:lintDebug :app:testDebugUnitTest :app:assembleDebugAndroidTest :spotlessCheck
-adb -s emulator-5554 install -r -g gildongi-app/app/build/outputs/apk/debug/app-debug.apk
-adb -s emulator-5554 install -r -g gildongi-app/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+adb -s emulator-5554 install --user current -r -g gildongi-app/app/build/outputs/apk/debug/app-debug.apk
+adb -s emulator-5554 install --user current -r -g gildongi-app/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
 adb -s emulator-5554 forward tcp:8088 tcp:8088
 ```
 
 기본 계측 전에는 Virtual Console에서 P·0km/h 입력과 활성 콘솔 세션을 유지합니다. Home·Gleo·실행 상태·저장·고지·차량·TTS 계측을 실행합니다.
 
 ```sh
-adb -s emulator-5554 shell am instrument --user current -w -r -e class dev.klyves.pleos.gildongi.HomeScreenTest,dev.klyves.pleos.gildongi.JourneyContextIntegrationTest,dev.klyves.pleos.gildongi.app.entry.JourneyEntryModelTest,dev.klyves.pleos.gildongi.OpenSourceNoticesTest,dev.klyves.pleos.gildongi.SdkIntegrationTest dev.klyves.pleos.gildongi.test/androidx.test.runner.AndroidJUnitRunner
+adb -s emulator-5554 shell am instrument --user current -w -r -e class dev.klyves.pleos.gildongi.HomeScreenTest,dev.klyves.pleos.gildongi.JourneyContextIntegrationTest,dev.klyves.pleos.gildongi.app.entry.JourneyEntryModelTest,dev.klyves.pleos.gildongi.OpenSourceNoticesTest,dev.klyves.pleos.gildongi.SdkIntegrationTest,dev.klyves.pleos.gildongi.SpeechCaptionIntegrationTest dev.klyves.pleos.gildongi.test/androidx.test.runner.AndroidJUnitRunner
 ```
 
-`NavigationIntegrationTest`는 지도 키·위치 권한·유효한 GPS·정차 입력이 필요한 별도 시험입니다. 이 조건을 준비한 뒤 같은 명령의 class를 `dev.klyves.pleos.gildongi.NavigationIntegrationTest`로 지정합니다.
+`NavigationIntegrationTest`는 지도 키·위치 권한·유효한 GPS·정차 입력이 필요한 별도 시험입니다. 조건을 준비한 뒤 같은 명령에 `-e class dev.klyves.pleos.gildongi.NavigationIntegrationTest -e liveNavigation true`를 지정합니다.
 
 공모전 release를 시험할 때는 별도 빌드 명령으로 대상 변형을 지정합니다. `-PtestBuildType=release`는 계측·단위 테스트 대상을 release로 바꾸며 앱을 debuggable로 만들지 않습니다. 서명 설정은 Git 제외 `keystore/keystore.properties`에서 읽고 키스토어 상대 경로는 그 폴더를 기준으로 합니다.
 
 ```sh
 ./gildongi-app/gradlew -p gildongi-app :app:exportReleaseApk :app:lintRelease :app:testReleaseUnitTest :app:assembleReleaseAndroidTest -PteamName=klyve -PtestBuildType=release
-adb -s emulator-5554 install --user 10 -r -g apk/klyve_gildongi_release.apk
-adb -s emulator-5554 install --user 10 -r -g gildongi-app/app/build/outputs/apk/androidTest/release/app-release-androidTest.apk
-adb -s emulator-5554 shell am instrument --user current -w -r -e class dev.klyves.pleos.gildongi.data.config.RecommendationSettingsTest,dev.klyves.pleos.gildongi.HomeScreenTest,dev.klyves.pleos.gildongi.JourneyContextIntegrationTest,dev.klyves.pleos.gildongi.SdkIntegrationTest dev.klyves.pleos.gildongi.test/androidx.test.runner.AndroidJUnitRunner
+adb -s emulator-5554 install --user current -r -g apk/klyve_gildongi_release.apk
+adb -s emulator-5554 install --user current -r -g gildongi-app/app/build/outputs/apk/androidTest/release/app-release-androidTest.apk
+adb -s emulator-5554 shell am instrument --user current -w -r -e class dev.klyves.pleos.gildongi.data.config.RecommendationSettingsTest,dev.klyves.pleos.gildongi.HomeScreenTest,dev.klyves.pleos.gildongi.JourneyContextIntegrationTest,dev.klyves.pleos.gildongi.SdkIntegrationTest,dev.klyves.pleos.gildongi.SpeechCaptionIntegrationTest dev.klyves.pleos.gildongi.test/androidx.test.runner.AndroidJUnitRunner
 ```
 
 debug와 release의 서명이 다르면 덮어 설치할 수 없습니다. 기존 에뮬레이터 앱 데이터를 백업한 뒤 앱·계측 APK를 교체합니다. 실제 장소 추천은 앞서 설명한 GPS·차량 입력·권한·Kakao 서명 키 해시 등록을 준비한 뒤 별도 실서비스 시험으로 확인합니다.

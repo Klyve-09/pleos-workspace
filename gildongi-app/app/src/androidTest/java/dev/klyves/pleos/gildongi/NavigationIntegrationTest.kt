@@ -25,12 +25,12 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.kakaomobility.knsdk.map.knmapview.KNMapView
 import kotlin.math.abs
 import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
-// 범위: 실제 MainActivity·Pleos 위치·Kakao 지도/경로를 사용한다. 외부에서 P·0, GPS, 권한·키를 준비해야 한다.
-// 전용 실행 인수로 보호되지 않으므로 준비 없이 전체 계측에 포함하면 환경 의존 실패가 발생할 수 있다.
+// liveNavigation=true로 실행한다. P·0, GPS와 Kakao 지도 키·위치 권한이 필요하다.
 @RunWith(AndroidJUnit4::class)
 class NavigationIntegrationTest {
     @get:Rule val compose = createEmptyComposeRule()
@@ -40,6 +40,10 @@ class NavigationIntegrationTest {
     // 범위: Gleo 형식의 Intent를 직접 전송하며 실제 발화 인식이나 추천 카드의 목적지 선택 경로는 검사하지 않는다.
     @Test
     fun confirmedDestinationStartsGuidanceAndNewGleoContextClearsOnlyTheRoute() {
+        assumeTrue(
+            "Requires prepared GPS, parking and Kakao map configuration",
+            InstrumentationRegistry.getArguments().getString("liveNavigation") == "true",
+        )
         ActivityScenario.launch<MainActivity>(
             Intent(context.packageName + ".OPEN_JOURNEY_CONTEXT")
                 .setPackage(context.packageName)
@@ -70,14 +74,6 @@ class NavigationIntegrationTest {
                     hasAnyAncestor(hasTestTag("map-info-overlay")),
             ).assertIsDisplayed()
             assertMapCamera(scenario, tilt = 25f, zoom = 1.5f)
-            val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
-            automation.takeScreenshot()?.let { bitmap ->
-                val imageFile = context.getExternalFilesDir(null)?.resolve("navigation-guiding.png")
-                imageFile?.outputStream()?.use {
-                    bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it)
-                }
-                bitmap.recycle()
-            }
             compose.onNodeWithTag("navigation-destination").assertTextContains("서울역")
             val options = compose.onNodeWithTag("navigation-options")
             if (!options.isDisplayed()) options.performScrollTo()

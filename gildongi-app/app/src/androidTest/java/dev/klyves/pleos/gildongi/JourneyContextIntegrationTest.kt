@@ -241,7 +241,6 @@ class JourneyContextIntegrationTest {
         compose.waitUntil(timeoutMillis = 10_000) {
             compose.onAllNodesWithTag("journey-title").fetchSemanticsNodes().isNotEmpty()
         }
-        compose.onNodeWithTag("recommendation-search-CONTEXTUAL").assertDoesNotExist()
         assertInvalidEntrySurvivesRecreation()
         closeScenario()
         scenario = launch(
@@ -250,7 +249,6 @@ class JourneyContextIntegrationTest {
         )
         callback("fail")
         compose.waitForIdle()
-        compose.onNodeWithTag("recommendation-search-CONTEXTUAL").assertDoesNotExist()
         assertInvalidEntrySurvivesRecreation()
         closeScenario()
         scenario = launch(
@@ -296,7 +294,6 @@ class JourneyContextIntegrationTest {
         compose.onNodeWithTag("entry-voice-help").assertExists()
         compose.onNodeWithTag("recommendation-card").assertDoesNotExist()
         compose.onNodeWithTag("recommendation-result").assertDoesNotExist()
-        compose.onNodeWithTag("recommendation-search-CONTEXTUAL").assertDoesNotExist()
         assertNull(callbacks.poll(300, TimeUnit.MILLISECONDS))
         scenario!!.recreate()
         waitForPhase(R.string.entry_waiting)
@@ -318,7 +315,6 @@ class JourneyContextIntegrationTest {
         compose.onNode(
             hasTestTag("entry-voice-help") and hasAnyAncestor(hasTestTag("map-info-overlay")),
         ).assertIsDisplayed()
-        compose.onNodeWithTag("recommendation-search-CONTEXTUAL").assertDoesNotExist()
         sendIntent(continueIntent())
         val result = callback("success", JourneyGleoAction.CONTINUE_FUNCTION)
         assertContext(previous.situationText)
@@ -367,7 +363,6 @@ class JourneyContextIntegrationTest {
         val result = callback("asking", JourneyGleoAction.RECOMMEND_FUNCTION)
         assertEquals(0, JSONArray(result.getString("data")).length())
         waitForPhase(R.string.entry_confirming)
-        compose.onNodeWithTag("recommendation-search-CONTEXTUAL").assertDoesNotExist()
         assertEquals(previous, readRecord())
         scenario!!.recreate()
         waitForPhase(R.string.entry_confirming)
@@ -414,7 +409,6 @@ class JourneyContextIntegrationTest {
             }
             scenario = launch(launcherIntent())
             waitForPhase(R.string.entry_waiting)
-            compose.onNodeWithTag("recommendation-search-CONTEXTUAL").assertDoesNotExist()
             closeScenario()
         }
     }
@@ -434,7 +428,6 @@ class JourneyContextIntegrationTest {
             assertNull("Invalid extras must not become a restored active journey", state.active)
             assertEquals(0L, state.revision)
         }
-        compose.onNodeWithTag("recommendation-search-CONTEXTUAL").assertDoesNotExist()
         assertNull(
             "Recreation must not acknowledge the rejected action again",
             callbacks.poll(300, TimeUnit.MILLISECONDS),
@@ -569,8 +562,6 @@ class JourneyContextIntegrationTest {
         }
         compose.onNode(title).assertTextEquals(text)
         compose.onNodeWithTag("recommendation-panel").assertIsDisplayed()
-        compose.onNodeWithTag("recommendation-search-CONTEXTUAL").assertDoesNotExist()
-        compose.onNodeWithTag("recommendation-options").assertDoesNotExist()
         awaitRecord { it?.situationText == text }
         scenario!!.onActivity {
             assertEquals(

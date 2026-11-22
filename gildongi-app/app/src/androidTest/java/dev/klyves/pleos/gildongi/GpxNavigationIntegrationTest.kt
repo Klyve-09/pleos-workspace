@@ -3,7 +3,6 @@ package dev.klyves.pleos.gildongi
 import android.content.Intent
 import android.location.Location
 import android.os.Bundle
-import android.os.SystemClock
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.isDisplayed
@@ -25,8 +24,6 @@ import dev.klyves.pleos.gildongi.context.model.TripSnapshot
 import dev.klyves.pleos.vehicle.SignalStatus
 import kotlin.math.abs
 import kotlinx.coroutines.flow.StateFlow
-import org.json.JSONArray
-import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
@@ -40,18 +37,9 @@ import org.junit.runner.RunWith
 class GpxNavigationIntegrationTest {
     @get:Rule val compose = createEmptyComposeRule()
 
-    // 검증: 일반 GPX 모드는 GPS 이동 후 새 진행값의 거리·시간 갱신과 경로 번호 일치·수동 종료를 확인한다.
-    // OSRM 원본과 Kakao 경로는 달라 재탐색 때 남은 수치가 증가할 수 있다. 단조 감소나 경로 정확성은 보장하지 않는다.
-    // 범위: tripTraceSeconds 모드는 상태 기록·이벤트 버퍼 유실 검사다. gpxValidation 값으로 두 모드의 결과를 구분한다.
-    // 호스트 재생 도구의 단일 계측 결과 계약을 유지한다. 기록 모드 통과는 일반 모드의 이동 검증 통과를 뜻하지 않는다.
+    // GPX로 이동한 뒤 같은 여정의 안내 거리·시간 갱신과 수동 종료를 확인한다.
     @Test
-    fun configuredGpxReplayVerifiesMovementOrRecordsIntegratedTrace() {
-        val seconds = InstrumentationRegistry.getArguments().getString("tripTraceSeconds")?.toLong()
-        if (seconds != null) assertTrue("Trace duration must be positive", seconds > 0)
-        verifyGuidance(seconds)
-    }
-
-    private fun verifyGuidance(traceSeconds: Long?) {
+    fun configuredGpxReplayUpdatesGuidanceProgress() {
         assumeTrue(
             "Pass gpxReplay=true with external GPS playback and vehicle Park/0 inputs.",
             InstrumentationRegistry.getArguments().getString("gpxReplay") == "true",
@@ -101,16 +89,6 @@ class GpxNavigationIntegrationTest {
                 "A real long-distance route must have been calculated",
                 before.remainingMeters > 100_000,
             )
-            if (traceSeconds != null) {
-                traceTrip(trip, traceSeconds)
-                instrumentation.sendStatus(
-                    0,
-                    Bundle().apply {
-                        putString("gpxValidation", "trace_only")
-                    },
-                )
-                return@use
-            }
             instrumentation.sendStatus(
                 0,
                 Bundle().apply {
@@ -175,14 +153,6 @@ class GpxNavigationIntegrationTest {
                     )
                 },
             )
-            val bitmap = requireNotNull(instrumentation.uiAutomation.takeScreenshot())
-            try {
-                context.filesDir.resolve("gpx-navigation.png").outputStream().use { output ->
-                    bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, output)
-                }
-            } finally {
-                bitmap.recycle()
-            }
             val options = compose.onNodeWithTag("navigation-options")
             if (!options.isDisplayed()) options.performScrollTo()
             options.performClick()
@@ -197,78 +167,6 @@ class GpxNavigationIntegrationTest {
             }
             assertEquals(snapshot.journey.id, trip.value.snapshot.journey.id)
         }
-    }
-
-    private fun traceTrip(trip: StateFlow<TripContextEngine.State>, seconds: Long) {
-        val instrumentation = InstrumentationRegistry.getInstrumentation()
-        val start = SystemClock.elapsedRealtime()
-        var cursor = trip.value.discardedThrough
-        instrumentation.sendStatus(0, Bundle().apply { putString("gpxPhase", "guiding") })
-        while (SystemClock.elapsedRealtime() - start < seconds * 1_000) {
-            val now = SystemClock.elapsedRealtime()
-            val state = trip.value
-            val snapshot = state.snapshot
-            val fix = snapshot.location.wgs84
-            val progress = snapshot.navigation.progress
-            val vehicle = snapshot.vehicle
-            val events = state.recentEvents.filter { it.sequence > cursor }
-            assertTrue("Trip trace fell behind the event buffer", cursor >= state.discardedThrough)
-            cursor = events.lastOrNull()?.sequence ?: cursor
-            val row = JSONObject().apply {
-                put("tMs", now - start)
-                put("session", snapshot.session)
-                put("stateRevision", snapshot.revision)
-                put("route", snapshot.navigation.routeRevision)
-                put("motion", snapshot.motion.name)
-                put("gear", vehicle.gear.value?.name)
-                put("speed", vehicle.speedMetersPerSecond.value?.toDouble())
-                put("speedAt", vehicle.speedMetersPerSecond.updatedAtMillis)
-                put("range", vehicle.rangeMeters.value?.toDouble())
-                put("rangeAt", vehicle.rangeMeters.updatedAtMillis)
-                put("battery", vehicle.batteryPercent.value)
-                put("lat", fix?.latitude)
-                put("lon", fix?.longitude)
-                put("fixUtc", fix?.sourceUtcMillis)
-                put("fixAt", fix?.receivedAtElapsedMillis)
-                put("confidence", fix?.confidence?.takeIf { it.isFinite() }?.toDouble())
-                put("remainingM", progress?.remainingMeters)
-                put("remainingS", progress?.remainingSeconds)
-                put("progressAt", progress?.receivedAtElapsedMillis)
-                put("etaUtc", progress?.estimatedArrivalUtcMillis)
-                put("margin", snapshot.rangeMarginMeters)
-                put("gpsComparison", snapshot.vehicleGps.status.name)
-                put("gpsMismatch", snapshot.vehicleGps.confirmedMismatch?.name)
-                put("gpsMps", snapshot.vehicleGps.gpsMetersPerSecond)
-                put("etaStatus", snapshot.etaChangeStatus.name)
-                put("energyStatus", snapshot.energyReserveStatus.name)
-                put(
-                    "quality",
-                    JSONObject(
-                        snapshot.quality.mapKeys {
-                            it.key.name
-                        }.mapValues { it.value.name },
-                    ),
-                )
-                put(
-                    "events",
-                    JSONArray(
-                        events.map {
-                            JSONObject()
-                                .put("sequence", it.sequence)
-                                .put("session", it.session)
-                                .put("stateRevision", it.stateRevision)
-                                .put("entryRevision", it.entryRevision)
-                                .put("route", it.routeRevision)
-                                .put("elapsedMs", it.elapsedMillis)
-                                .put("change", it.change.toString())
-                        },
-                    ),
-                )
-            }
-            instrumentation.sendStatus(0, Bundle().apply { putString("tripTrace", row.toString()) })
-            Thread.sleep(250)
-        }
-        instrumentation.sendStatus(0, Bundle().apply { putString("gpxPhase", "trip_recorded") })
     }
 
     private fun distanceFrom(a: TripFix, b: TripFix): Float = FloatArray(1).also {

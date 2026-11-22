@@ -12,6 +12,8 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
@@ -93,17 +95,18 @@ class RemotePhotoCardTest {
     )
 
     // 검증: 실제 원격 사진 로딩 후 UI에 전달된 메타데이터의 공급자·저작자·라이선스·권리 링크를 화면과 대조한다.
-    // 장소 정보 출처는 tour 연결 여부로 별도 검사하며, 요약 카드로 바꾸면 사진과 사진 출처가 사라진다.
+    // 장소 정보 출처를 따로 확인하고, 카드를 닫으면 사진과 권리 표기가 사라지는지 검사한다.
     // 범위: livePhotos=true일 때만 실행한다. 기본 실행에서는 건너뛰며 네트워크·공급자 데이터·선택한 장소·런타임 키에 영향을 받는다.
     @Test
-    fun actualNetworkPhotoIsShownInA2uiAndRemovedOnCardChange() {
+    fun actualNetworkPhotoIsShownInA2uiAndRemovedWithTheCard() {
         assumeTrue(InstrumentationRegistry.getArguments().getString("livePhotos") == "true")
         val content = RecordingPlaceContent(GildongiPlaceContentAdapter(context))
-        val current = mutableStateOf(original)
+        val current = mutableStateOf<RecommendationCardEntry?>(original)
         withCard {
             GildongiTheme {
-                GildongiResultCard(current.value, RecommendationOutput(), { _, _, _ ->
-                }, content)
+                current.value?.let { entry ->
+                    GildongiResultCard(entry, RecommendationOutput(), { _, _, _ -> }, content)
+                }
             }
         }.use {
             compose.onNodeWithTag("recommendation-title").assertTextContains(place.name)
@@ -123,14 +126,10 @@ class RemotePhotoCardTest {
                 0,
                 Bundle().apply { putString("photoOutcome", photo.source.name) },
             )
-            val screen = InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot()
-            context.cacheDir.resolve(
-                if (museum) "tour-place-photo.png" else "remote-place-photo.png",
-            ).outputStream().use { output ->
-                screen.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, output)
+            compose.runOnIdle { current.value = null }
+            compose.waitUntil(3_000) {
+                compose.onAllNodesWithTag("recommendation-result").fetchSemanticsNodes().isEmpty()
             }
-            screen.recycle()
-            compose.runOnIdle { current.value = summary() }
             compose.onNodeWithTag("recommendation-place-photo").assertDoesNotExist()
             compose.onNodeWithTag("recommendation-photo-credit").assertDoesNotExist()
         }
@@ -181,13 +180,13 @@ class RemotePhotoCardTest {
                     )
                 }
             }.use {
-                awaitPhoto()
+                awaitPhoto(tourPhoto)
                 assertPlaceSource(kakao)
                 compose.onNodeWithTag("recommendation-photo-credit")
                     .assertPhotoCredit(context, tourPhoto)
                 assertEquals(tourPhoto, content.completed(kakao.id)?.photo)
                 compose.runOnIdle { current.value = entry(tour, 2) }
-                awaitPhoto()
+                awaitPhoto(wikiPhoto)
                 assertPlaceSource(tour)
                 compose.onNodeWithTag("recommendation-photo-credit")
                     .assertPhotoCredit(context, wikiPhoto)
@@ -296,7 +295,7 @@ class RemotePhotoCardTest {
         }
     }
 
-    // 검증: 사진 메타데이터 HTTP 조회가 진행 중인 카드를 요약으로 바꾸면 Call이 취소되고 새 카드에는 사진을 표시하지 않는다.
+    // 카드를 닫으면 진행 중인 사진 조회가 취소되고 사진도 사라지는지 확인한다.
     // 범위: 응답을 주지 않는 interceptor로 조회를 붙잡는다. Coil 이미지 다운로드 취소·차량 제한·세션 교체에 따른 취소는 이 항목에서 확인하지 않는다.
     @Test
     fun leavingTheCardCancelsAnUnfinishedPhotoLookup() {
@@ -309,26 +308,26 @@ class RemotePhotoCardTest {
             throw IOException("Cancelled")
         }.build()
         val provider = PlacePhotoProvider(RecommendationHttp(client))
-        val current = mutableStateOf(original)
+        val current = mutableStateOf<RecommendationCardEntry?>(original)
         withCard {
             GildongiTheme {
-                GildongiResultCard(current.value, RecommendationOutput(), { _, _, _ ->
-                }, GildongiPlaceContentAdapter(provider, TourApi()))
+                current.value?.let { entry ->
+                    GildongiResultCard(
+                        entry,
+                        RecommendationOutput(),
+                        { _, _, _ -> },
+                        GildongiPlaceContentAdapter(provider, TourApi()),
+                    )
+                }
             }
         }.use {
             compose.waitUntil(3_000) { started.get() }
-            compose.runOnIdle { current.value = summary() }
+            compose.runOnIdle { current.value = null }
             compose.waitUntil(3_000) { cancelled.get() }
             compose.onNodeWithTag("recommendation-place-photo").assertDoesNotExist()
-            compose.onNodeWithTag("recommendation-title").assertTextContains("Summary")
-            assertTrue(cancelled.get())
+            compose.onNodeWithTag("recommendation-result").assertDoesNotExist()
         }
     }
-
-    private fun summary() = original.copy(
-        id = 2,
-        card = RecommendationCard.Summary("Summary", 1_000, 60, null),
-    )
 
     private fun entry(place: RecommendationPlace, id: Long) = original.copy(
         id = id,
@@ -345,10 +344,11 @@ class RemotePhotoCardTest {
         override suspend fun details(tour: TourPlace): TourPlaceDetails? = null
     }
 
-    private fun awaitPhoto() {
-        compose.waitUntil(3_000) {
-            compose.onAllNodesWithTag("recommendation-place-photo")
-                .fetchSemanticsNodes().isNotEmpty()
+    private fun awaitPhoto(photo: PlacePhoto) {
+        val credit = hasTestTag("recommendation-photo-credit") and
+            hasText(photo.license, substring = true)
+        compose.waitUntil("Photo with ${photo.license} credit is rendered", 10_000) {
+            compose.onAllNodes(credit).fetchSemanticsNodes().isNotEmpty()
         }
         compose.onNodeWithTag("recommendation-place-photo").assertIsDisplayed()
     }
