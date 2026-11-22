@@ -30,15 +30,15 @@
 | `input` · `ui` · `context` · `agent` · `a2ui` | 입력·화면·여정 상태·추천·렌더링 |
 | `app` · `output` · `data` | 실행 연결·출력 정책·외부 어댑터 |
 
-- 책임 분리: [ADR 0019](docs/adr.md#adr-0019)·[0020](docs/adr.md#adr-0020).
+- 책임 분리: [ADR 0019](docs/adr.md#adr-0019).
 - 폴더 = Kotlin package. 검사: `:app:verifyPackageBoundaries`.
 
 ## SDK·입출력
 
-- 차량·TTS: [ADR 0008](docs/adr.md#adr-0008). 위치·지도·안내: [ADR 0009](docs/adr.md#adr-0009).
+- 차량: [ADR 0008](docs/adr.md#adr-0008). TTS: [ADR 0016](docs/adr.md#adr-0016). 위치·지도·안내: [ADR 0009](docs/adr.md#adr-0009).
 - 지도: Kakao 내장형 SDK. NaviHelper·기본 Navigation 앱 의존 금지.
 - 위치: GPX → 에뮬레이터 GPS → Pleos FusedLocation → Kakao 외부 GPS.
-- GPX와 차량 차속·기어 입력은 별개([ADR 0012](docs/adr.md#adr-0012)).
+- GPX와 차량 차속·기어 입력은 별개([ADR 0009](docs/adr.md#adr-0009)).
 - 음성 입력: Gleo만 사용. 직접 STT 코드는 STT 샘플에만 유지. TTS 출력 유지([ADR 0011](docs/adr.md#adr-0011)).
 - Gleo 공통 모듈: Intent 해석·Action 정규화·Callback 전송 공유.
 - A2UI: alpha02 / v0.9.1. 공통 렌더러는 `gildongi-app/pleos/a2ui`, 앱 카드·이벤트 정책은 앱 소유([ADR 0010](docs/adr.md#adr-0010)).

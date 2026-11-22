@@ -12,11 +12,11 @@
 - 앱은 메인 스레드에서 `start()`, `attachMap(view, night)`, `updateLocation(fix)`, `navigate(destination)`를 호출합니다. 화면 이탈 시 `stop()`, 네이티브 뷰 해제 시 `detachMap(view)`와 뷰 수명 정리를 수행합니다.
 - `navigate()`는 진행 중인 안내를 먼저 종료한 뒤 새 경로를 요청합니다. 장소 미리보기나 후보 평가에 쓰지 않고, 사용자가 확정한 목적지에만 씁니다.
 - 호스트가 `setMarkers()`로 WGS84 마커와 선택 ID를 전달하면 모듈이 자체 마커만 갱신합니다. 탭 콜백에는 마커 ID와 지도 세대가 포함됩니다. `showMarker()`는 현재 위치와 핀을 화면에 맞춥니다.
-- `navigate(destination, allowed)`는 경로 결과 적용과 SDK 안내 시작 콜백에서 허용 여부를 다시 확인합니다. 호스트는 상태 변경 때 `recheckPendingRoute()`로 미완료 요청을 즉시 무효화할 수 있습니다. 계약은 [ADR 0017](../../../docs/adr.md#adr-0017)을 따릅니다.
+- `navigate(destination, allowed)`는 경로 결과 적용과 SDK 안내 시작 콜백에서 허용 여부를 다시 확인합니다. 호스트는 상태 변경 때 `recheckPendingRoute()`로 미완료 요청을 즉시 무효화할 수 있습니다. 계약은 [ADR 0016](../../../docs/adr.md#adr-0016)을 따릅니다.
 
 공통 모듈은 위치 권한 창, 목적지 선택 UI, 이동 상황 해석, 추천이나 차량 상태 정책을 소유하지 않습니다. 지도 표시와 경로 수치는 같은 Kakao 엔진에서 가져오며 NaviHelper 경로와 합치지 않습니다. 카카오 샘플의 with UI 비교 화면은 별도 SDK UI 어댑터를 유지하고 위치·GPS 변환은 공통 모듈을 사용합니다.
 
-길동이앱의 에뮬레이터 기준은 GPX → Android Emulator GPS → `pleos/location` → `PleosGpsAdapter` → Kakao 내장형 지도·안내입니다. NaviHelper나 기본 내비 앱의 GPS 파이프라인을 경유하지 않습니다. [ADR 0012](../../../docs/adr.md#adr-0012)와 [GPX 재생 안내](../../../apk/데모_주행_매뉴얼.md)를 봅니다.
+길동이앱의 에뮬레이터 기준은 GPX → Android Emulator GPS → `pleos/location` → `PleosGpsAdapter` → Kakao 내장형 지도·안내입니다. NaviHelper나 기본 내비 앱의 GPS 파이프라인을 경유하지 않습니다. [ADR 0009](../../../docs/adr.md#adr-0009)와 [GPX 재생 안내](../../../apk/데모_주행_매뉴얼.md)를 봅니다.
 
 ## SDK 의존성
 
