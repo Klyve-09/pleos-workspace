@@ -66,10 +66,15 @@
 - 서명: Git 제외 `keystore/keystore.properties`와 `keystore/gildongi-release.jks`.
 - 동의서·연락처: Git 제외 `submission/`에만 보관.
 
+## 커밋 메시지
+
+- 커밋 제목은 변경 내용에 맞는 Conventional Commits 타입과 간결한 한글 요약으로 작성합니다. 예시는 `test: 계측·단위 테스트 정리`입니다.
+
 ## 문서 기준
 
 - 데모 자료·도구·시연 안내는 `apk/` 하위에서 관리. 현재 위치: `apk/demo-drive-replayer/`.
 
 - 문서는 루트 `docs/`의 주제별 폴더에 짧게 관리. 폴더 진입점은 `README.md`. [문서 안내](docs/README.md).
 - 단일 도메인: 루트 [용어집](GLOSSARY.md)·[통합 ADR](docs/adr/README.md).
-- 코드 탐색 전 관련 용어·ADR 확인. 상세: [도메인 지침](docs/agents/README.md).
+- 코드 탐색 전 관련 용어·ADR 확인. 이슈·테스트·설계 설명에도 용어집 표현 사용, 피한 동의어 금지.
+- 기존 결정과 다른 제안은 ADR 번호·변경 이유 명시. 대체된 과거 정책 복원 금지.

@@ -24,7 +24,7 @@ gildongi-app/       # 길동이앱 Android 프로젝트
 └── pleos/          # 디자인·A2UI·차량·음성·위치·지도 공통 모듈
 apk/                # 배포·데모 자료
 └── demo-drive-replayer/ # GPS·차량 입력·주행 재생기
-docs/               # 환경·개발·검증·설계·제출 문서
+docs/               # 환경·개발·검증·설계 문서
 scripts/            # 환경 설정·에뮬레이터 실행
 ```
 

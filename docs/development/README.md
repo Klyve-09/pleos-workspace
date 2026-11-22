@@ -1,6 +1,6 @@
 # 현재 구현
 
-2026-11-14 기준. 계약은 [ADR](../adr/README.md), 확인 범위는 [검증 기록](../verification/README.md)을 따릅니다.
+계약은 [ADR](../adr/README.md), 확인 범위는 [검증 기록](../verification/README.md)을 따릅니다.
 
 | 영역 | 구현 범위 |
 |---|---|
@@ -33,14 +33,17 @@
 
 상세 조건은 [ADR 0022](../adr/README.md#adr-0022)를 따릅니다.
 
-## 진행 순서와 완료 기준
+## 후속 범위
 
-1. 최신 APK의 통합 회귀·성능·음성·UI·추천 품질을 보완합니다([남은 이슈](remaining-issues.md)).
-2. 개인화 입력·전체 여행/출근 시나리오의 계약을 확정합니다.
-3. [다중 Agent 조율·복합 추천](agent-coordination.md)을 확장합니다.
-4. 변경 APK로 여행 시연과 [제출 자료](../submission/README.md)를 갱신합니다.
+| 구분 | 내용 |
+|---|---|
+| 검증 | 연속 통합 회귀(P/0→D/0→P/0→D/40·50분 GPX), 물리 호출어·마이크·스피커와 오디오 포커스, 창 크기·글자 확대·주야간·언어 조합, 공급원·모델별 선택/보류율 |
+| 성능 | 계측 부하를 제외한 CPU·메모리·지연·호출량과 장시간 누적. 목표: 정차 CPU ≤25%, 주행 중 내비 앱 ≤15%·그 외 <5%, RAM 400MB, 추천 P95 기본 5초·Claude 보조 7초 |
+| 입력 | 개인화·회사 위치·도착 기한, 불명확·부정 표현. 일정·날씨·실시간 주차 여유 같은 추가 정보원 |
+| 시나리오 | 여행 출발 전→주행→경유지 정차→도착, 출근 전체 여정·기한·신호 대기 전달 정책 |
+| Agent | [다중 Agent 조율·복합 추천](agent-coordination.md), Daily·Business 역할 |
 
-기능 변경 후 빌드·Lint·관련 검사와 에뮬레이터 실행 결과를 기록합니다.
+기능 변경 후 빌드·Lint·관련 검사와 에뮬레이터 실행 결과를 [검증 기록](../verification/README.md)에 남깁니다.
 
 ```sh
 ./gildongi-app/gradlew -p gildongi-app :app:assembleDebug :app:lintDebug

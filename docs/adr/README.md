@@ -1,6 +1,6 @@
 # 설계 결정
 
-2026-11-14 기준. 현재 계약만 요약하며 기존 참조용 ADR 번호를 유지합니다. [환경](../setup/README.md)·[구현](../development/README.md)·[검증](../verification/README.md)은 별도 문서를 따릅니다.
+현재 계약만 요약하며 기존 참조용 ADR 번호를 유지합니다. [환경](../setup/README.md)·[구현](../development/README.md)·[검증](../verification/README.md)은 별도 문서를 따릅니다.
 
 <a id="adr-0001"></a>
 ## 0001 · 규칙 검증 → Jev 선택 → 앱 조립
@@ -20,7 +20,7 @@
 <a id="adr-0004"></a>
 ## 0004 · APK에 언어 모델 미탑재
 
-한국어 정확도·메모리·통합 비용 때문에 온디바이스 모델은 후속 범위입니다. 추천 모델은 HTTPS 어댑터로 호출합니다. 과거 측정은 [조사 요약](../research/README.md#models)을 봅니다.
+한국어 정확도·메모리·통합 비용 때문에 온디바이스 모델은 후속 범위입니다. 추천 모델은 HTTPS 어댑터로 호출합니다. 과거 5건 시험에서 Qwen3 0.6B 선택 0/5, Gemma 4 E2B 5/5·PSS 약 1.58GB, FunctionGemma 270M 한국어 완전 일치 3/20·PSS 약 552MB였습니다.
 
 <a id="adr-0005"></a>
 ## 0005 · 여행 중·출근 중 우선
@@ -37,7 +37,7 @@
 <a id="adr-0007"></a>
 ## 0007 · Gleo 이동 상황 접수
 
-- 앱 `길동이앱` / `Gildongi App`, 호출 `길동이`, applicationId `dev.klyves.pleos.gildongi`. 공모전 release·debug는 같은 `src/main/assets/schema.json`을 포함합니다. 2026-11-14 제출본 추천·명령 동작을 맞추기 위해 debug 전용 배치를 변경했습니다.
+- 앱 `길동이앱` / `Gildongi App`, 호출 `길동이`, applicationId `dev.klyves.pleos.gildongi`. 공모전 release·debug는 같은 `src/main/assets/schema.json`을 포함합니다.
 - `OPEN_JOURNEY_CONTEXT.situationText`는 필수 문자열로 공백 정리 후 200 Unicode 문자까지 받습니다. 제목·추천 맥락에 함께 사용하며 STT 원문을 보장하지 않습니다. 제목은 한 줄, 정차 중 더보기로 원문을 확인합니다.
 - JSON·이중 JSON·개별 extra와 짧은/전체 Action을 지원합니다. 누락/공백은 asking, 타입/JSON/길이 오류는 fail이며 이전 상태를 유지합니다.
 - 유효 접수마다 revision을 올리고 이전 목적지·경로를 지웁니다. 재생성 시 Intent·Callback을 반복하지 않습니다. 접수 자체는 추천·목적지 추출·경로 변경을 뜻하지 않습니다.
@@ -120,7 +120,7 @@ GPX→에뮬레이터 GPS→FusedLocation→검증한 LocationFix→Kakao 외부
 - Jev는 허용 ID 하나·추천 없음·보류만 반환하며 확신도 ≥0.70을 요구합니다. Claude는 등록 조회 도구 선택만 보조합니다. 모델에는 임시 ID·필요 수치/유형만 보내고 상황 문장·이름·좌표는 보내지 않습니다.
 - 선택 순서는 여행의 관심 유형→행사 우선순위→시간→거리→ID, 출근의 우회 시간→거리→ID입니다. eventDayPriority는 비행사/진행 행사 0·예정 행사 시작까지 날짜 수입니다. 비교 필드를 생략하지 않고 진단 로그는 허용 ID·0~1 확률만 남깁니다.
 - 같은 여정·맥락·목적지의 최근 세 장소 ID를 메모리에 유지해 새로운 적합 후보를 우선합니다. 재수집·경로 계산·재생성으로 지우지 않으며 새 여정/맥락/목적지에서 초기화합니다. 적합한 대안이 없으면 기존 장소도 허용합니다.
-- 공모전 제출 release는 debug·diagnostics와 같은 장소·차량 추천을 실행합니다. 세 변형 모두 Git 제외 local.properties의 추천 설정 다섯 항목만 생성 assets에 포함합니다. 2026-11-14 제출본 기능 일치 요청으로 기존 release 제외 결정을 변경했습니다. 런타임 주입은 없으며 키 값은 소스·문서·로그에 기록하지 않습니다.
+- 공모전 제출 release는 debug·diagnostics와 같은 장소·차량 추천을 실행합니다. 세 변형 모두 Git 제외 local.properties의 추천 설정 다섯 항목만 생성 assets에 포함합니다. 런타임 주입은 없으며 키 값은 소스·문서·로그에 기록하지 않습니다.
 - `RECOMMEND_CURRENT_JOURNEY`는 인수 없이 정차 중 요청하며 복귀 준비 최대 4.5초를 기다립니다. 접수 Callback은 success/searching/silent, 입력 부족 asking·시작 불가 fail입니다. 추천 완료와 분리합니다.
 - 자동 조회는 활성 여정·RESUMED·P/0·UX 제한 없음이 1.5초 유지되고 지도·위치·출근 경로가 준비되면 실행합니다. 안내 요청/경로 계산 중 대기, 유효 카드 유지·만료 후 갱신, 실패/보류/키 오류는 같은 정차에서 반복하지 않습니다. 출발·이탈 시 취소하고 명시 요청을 우선합니다.
 
@@ -133,7 +133,7 @@ GPX→에뮬레이터 GPS→FusedLocation→검증한 LocationFix→Kakao 외부
 - 포커스 거절은 무음, 상실·새 Intent·결과 무효화·이탈·새 내비 음성은 중단하며 자동 재시도하지 않습니다. 자동 장소는 최대 8초, Gleo 결과는 3초 내비/앱 TTS/계산 종료를 기다립니다. 대기 장소 결과를 차량 음성보다 우선합니다.
 - 자동 SELECTED만 한 번 읽고 같은 장소 연속 자동 발화를 생략합니다. 오류/추천 없음/보류는 자동 낭독하지 않으며 명시 Gleo 응답은 별도입니다.
 - 장소 음성은 장소명+이동/추가 시간의 1~2문장, 차량은 상태+행동의 별도 문구입니다. 화면은 주소·경로·기간 등 핵심값만 표시합니다.
-- debug·diagnostics·공모전 release 자막은 실제 PLAYING 문장만 표시하고 종료/오류/이탈 시 지웁니다. 2026-11-14 제출본 자막 표시 요청으로 기존 release 제외 결정을 변경했습니다. Gleo·Kakao 음성은 제외이며 주행 차량 음성은 0022를 따릅니다.
+- debug·diagnostics·공모전 release 자막은 실제 PLAYING 문장만 표시하고 종료/오류/이탈 시 지웁니다. Gleo·Kakao 음성은 제외이며 주행 차량 음성은 0022를 따릅니다.
 
 <a id="adr-0017"></a>
 ## 0017 · 카드·핀과 목적지 확인
