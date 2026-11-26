@@ -1,5 +1,7 @@
 # gildongi-app — 길동이앱 Android 프로젝트
 
+# 예선 탈락으로 개발 종료합니다... 
+
 **기준:** 기본 골격·Pleos SDK 연동 위에 여행·출근 추천을 순서대로 개발.
 관련 문서: [개발 진행 순서](../docs/development.md)(현재 상태·다음 단계) · [검증 기록](../docs/verification.md)(확인 결과)
 
