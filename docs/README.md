@@ -6,7 +6,7 @@
 |---|---|
 | [setup](setup.md) | 환경·설치·실행·계측 |
 | [development](development.md) | 현재 구현·후속 범위 |
-| [architecture](architecture.md) | C4 시스템 구조·BPMN 여정 및 추천 흐름 |
+| [architecture](architecture.md) | UI/UX 입력 흐름, C4 시스템 구조, BPMN 여정 및 추천 흐름 |
 | [verification](verification.md) | release 검증 결과·한계 |
 | [adr](adr.md) | 설계 결정 |
 

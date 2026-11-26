@@ -5,6 +5,8 @@
 
 ## 목차
 
+**UI/UX** · [입력 흐름](#ui-ux)
+
 **C4 Model** · [C1 시스템 컨텍스트](#c4-system-context) · [C2 컨테이너](#c4-container) · [C3 컴포넌트](#c4-component)
 
 **BPMN**
@@ -20,6 +22,16 @@
 | 7 | [차량 상태 전환·카드와 지도 조작](#bpmn-vehicle-state-interaction) | 16 | [화면 이탈·복귀와 추천 카드 복원](#bpmn-foreground-lifecycle) |
 | 8 | [Kakao 경로 변경·목적지 도착 표시](#bpmn-kakao-route-arrival) | 17 | [Gleo·추천·내비 음성 우선순위와 중단](#bpmn-speech-priority) |
 | 9 | [차량·위치·경로 신호 단절·복구](#bpmn-trip-signal-recovery) | 18 | [실제 장소 사진·출처 검증과 텍스트 카드](#bpmn-place-photo-resolution) |
+
+<a id="ui-ux"></a>
+
+## 입력 흐름
+
+[draw.io 편집 원본](<architecture/ui-ux/길동이앱 입력흐름.drawio>) · 현재 구현 검토 초안
+
+![Gleo 음성 명령·앱 아이콘·Home 터치에서 운전자 동작과 앱 반응으로 이어지는 흐름](<architecture/ui-ux/길동이앱 입력흐름.svg>)
+
+[ADR 0007 이동 상황 접수](adr.md#adr-0007) · [ADR 0011 Gleo 음성 진입](adr.md#adr-0011) · [ADR 0013 최근 이동](adr.md#adr-0013) · [ADR 0008 차량 제한](adr.md#adr-0008) · [ADR 0021 Home 배치](adr.md#adr-0021) · [검증 기록](verification.md)
 
 <a id="c4-system-context"></a>
 
@@ -477,5 +489,5 @@
 
 ## 다이어그램 수정
 
-- 편집: draw.io Desktop에서 [C4 원본](architecture/c4model/gildongi-c4.drawio)·[BPMN 원본](architecture/bpmn/gildongi-bpmn.drawio)의 각 페이지
+- 편집: draw.io Desktop에서 [UI/UX 원본](<architecture/ui-ux/길동이앱 입력흐름.drawio>)·[C4 원본](architecture/c4model/gildongi-c4.drawio)·[BPMN 원본](architecture/bpmn/gildongi-bpmn.drawio)의 각 페이지
 - 갱신: 수정한 페이지를 **File → Export as → SVG**로 내보내 이 문서가 참조하는 SVG 교체
